@@ -1,0 +1,93 @@
+{
+  "title": "How my plant-watering bot works",
+  "theme": "midnight",
+  "voice": "af_heart",
+  "music": { "track": "calm", "volume": 0.12 },
+  "scenes": [
+    {
+      "id": "title",
+      "component": "title",
+      "chapter": "Introduction",
+      "props": {
+        "heading": "How my plant-watering bot works",
+        "subheading": "A weekend project",
+        "media": "inputs/dashboard.png"
+      },
+      "sentences": [
+        { "text": "This is my plant-watering bot," },
+        { "text": "and here's how it decides when to water.", "cue": "subheading" }
+      ]
+    },
+    {
+      "id": "problem",
+      "component": "title",
+      "props": { "heading": "Too much water, or none at all" },
+      "sentences": [
+        { "text": "I used to water my plants whenever I remembered." },
+        { "text": "Some weeks that was every day, and some weeks it was never." },
+        { "text": "The plants were not impressed." }
+      ]
+    },
+    {
+      "id": "readings",
+      "component": "stat",
+      "chapter": "What it measures",
+      "props": {
+        "to": 12480,
+        "label": "soil readings so far",
+        "note": "One every five minutes"
+      },
+      "sentences": [
+        { "text": "So I put a sensor in the soil." },
+        { "text": "It has taken more than twelve thousand readings.", "cue": "count-up" },
+        { "text": "That's one every five minutes, day and night.", "cue": "note" }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "component": "media",
+      "props": {
+        "media": "inputs/dashboard.png",
+        "heading": "Everything in one place",
+        "zoom": { "x": 0.95, "y": 0.2, "scale": 2.2 }
+      },
+      "sentences": [
+        { "text": "The readings go to a small dashboard." },
+        { "text": "The green band is the range this plant likes, from thirty to sixty percent." },
+        { "text": "And up here, you can see the moisture right now.", "cue": "zoom" },
+        { "text": "At a glance, I know whether the plant is happy.", "cue": "zoom-out" }
+      ]
+    },
+    {
+      "id": "watering",
+      "component": "media",
+      "chapter": "When it waters",
+      "props": { "media": "inputs/watering.gif", "heading": "A day in ten seconds" },
+      "sentences": [
+        { "text": "Here's a whole day, sped up." },
+        { "text": "As the soil dries out, the line drops." },
+        { "text": "When it reaches thirty percent, the pump turns on, and at sixty percent, it stops." }
+      ]
+    },
+    {
+      "id": "result",
+      "component": "stat",
+      "chapter": "The result",
+      "props": { "from": 3, "to": 0, "label": "plants lost since spring", "note": "Down from three last year" },
+      "sentences": [
+        { "text": "Since spring, I haven't lost a single plant.", "cue": "count-up" },
+        { "text": "Last year, I lost three.", "cue": "note" },
+        { "text": "And I only fill the water tank every other week." }
+      ]
+    },
+    {
+      "id": "closing",
+      "component": "title",
+      "props": { "heading": "Happy plants, less guessing", "subheading": "Next: a bot for the balcony" },
+      "sentences": [
+        { "text": "Happy plants, and a lot less guessing." },
+        { "text": "Next up, the balcony.", "cue": "subheading" }
+      ]
+    }
+  ]
+}
