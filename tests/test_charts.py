@@ -41,6 +41,11 @@ class ChartTest(unittest.TestCase):
         self.assertEqual(self.accept("progress", items=[{"label": "A", "value": 40}]), {"fill", "item-1"})
         self.refuse("larger than max (100)", "progress", items=[{"label": "A", "value": 140}])
 
+    def test_stacked_bars(self):
+        rows = [{"label": "Spring", "values": [1, 2]}]
+        self.assertEqual(self.accept("stacked-bars", parts=["A", "B"], rows=rows), {"draw", "item-1"})
+        self.refuse("each of the 3 parts", "stacked-bars", parts=["A", "B", "C"], rows=rows)
+
 
 if __name__ == "__main__":
     unittest.main()
