@@ -1,0 +1,96 @@
+"""Turn a storyboard into exact timings and a soundtrack.
+
+The narration drives everything: each sentence's clip has a known length, so
+scenes, captions and animation cues are placed from those lengths.
+"""
+
+import json
+import math
+import os
+from pathlib import Path
+
+import soundfile as sf
+
+from yolin import media, mix, music, storyboard, voice
+
+LEAD_IN = 0.7  # silence before the first sentence
+SENTENCE_GAP = 0.3
+SCENE_GAP = 0.9
+SCENE_LEAD = 0.45  # how long a scene is on screen before its first sentence
+TAIL = 1.4  # time after the last sentence
+
+
+def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
+    """Place every scene and sentence, given the length of each clip in seconds."""
+    scenes = []
+    now = LEAD_IN
+    for scene, scene_lengths in zip(board.scenes, lengths, strict=True):
+        start = max(0.0, now - SCENE_LEAD) if scenes else 0.0
+        sentences = []
+        for sentence, length in zip(scene.sentences, scene_lengths, strict=True):
+            sentences.append({
+                "text": sentence.text,
+                "start": round(now, 4),
+                "end": round(now + length, 4),
+                "cue": sentence.cue,
+                "cueTime": round(now + length * sentence.cue_at, 4),
+            })
+            last = sentence is scene.sentences[-1]
+            gap = SCENE_GAP if last else SENTENCE_GAP
+            now += length + (gap if sentence.pause is None else sentence.pause)
+        scenes.append({"id": scene.id, "component": scene.component, "props": scene.props,
+                       "chapter": scene.chapter, "start": round(start, 4), "sentences": sentences})
+    # A whole number of frames at 15, 30 and 60 fps.
+    duration = math.ceil((scenes[-1]["sentences"][-1]["end"] + TAIL) * 15) / 15
+    for scene, following in zip(scenes, scenes[1:]):
+        scene["end"] = following["start"]
+    scenes[-1]["end"] = duration
+    return {"title": board.title, "theme": board.theme, "duration": duration, "scenes": scenes}
+
+
+def build(project: Path, speak=voice.synthesize) -> dict:
+    """Voice what changed, then write cache/timeline.json and cache/audio.wav."""
+    project = project.resolve()
+    board = storyboard.load(project)
+    files = {
+        scene.props["media"]: media.prepare(project, scene.props["media"])
+        for scene in board.scenes if scene.props.get("media")
+    }
+    clips = [
+        [voice.clip(board.spoken(s), board.voice, board.speed, project / "cache" / "voice", speak)
+         for s in scene.sentences]
+        for scene in board.scenes
+    ]
+    timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
+    for scene in timeline["scenes"]:
+        if scene["props"].get("media"):
+            scene["props"]["media"] = files[scene["props"]["media"]]
+
+    placed = [
+        (sentence["start"], audio)
+        for scene, scene_clips in zip(timeline["scenes"], clips)
+        for sentence, audio in zip(scene["sentences"], scene_clips)
+    ]
+    duration = timeline["duration"]
+    track = music.compose(board.music.track, round(duration * voice.RATE)) if board.music else None
+    audio = mix.soundtrack(placed, duration, track, board.music.volume if board.music else 0)
+
+    cache = project / "cache"
+    sf.write(cache / "audio.part", audio, voice.RATE, format="WAV", subtype="PCM_16")
+    os.replace(cache / "audio.part", cache / "audio.wav")
+    (cache / "timeline.part").write_text(json.dumps(timeline, indent=1))
+    os.replace(cache / "timeline.part", cache / "timeline.json")
+    return timeline
+
+
+def to_srt(timeline: dict) -> str:
+    """Return the narration as subtitles."""
+    def stamp(seconds: float) -> str:
+        ms = round(seconds * 1000)
+        return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
+
+    sentences = [s for scene in timeline["scenes"] for s in scene["sentences"]]
+    return "\n".join(
+        f"{n}\n{stamp(s['start'])} --> {stamp(s['end'])}\n{s['text']}\n"
+        for n, s in enumerate(sentences, 1)
+    )
