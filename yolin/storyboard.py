@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from yolin import YolinError
+from yolin import YolinError, custom
 from yolin.components import COMPONENTS, Model
 
 THEMES = ("midnight", "daylight")
@@ -37,7 +37,7 @@ class Scene(Model):
         cues = component.cues_for(props)
         self.props = props.model_dump(by_alias=True)
         for sentence in self.sentences:
-            if sentence.cue and sentence.cue not in cues:
+            if sentence.cue and sentence.cue not in cues and not component.own_cues:
                 raise ValueError(
                     f"'{self.component}' has no cue '{sentence.cue}' (use {', '.join(sorted(cues))})"
                 )
@@ -69,8 +69,11 @@ class Storyboard(Model):
     def prepare(self, project: Path) -> None:
         """Turn the props of scenes that need it into what the page draws."""
         for scene in self.scenes:
-            if prepare := COMPONENTS[scene.component].prepare:
-                scene.props = prepare(project, scene.props)
+            component = COMPONENTS[scene.component]
+            if component.own_cues:
+                custom.check_cues(project, scene.props["file"], {s.cue for s in scene.sentences if s.cue})
+            if component.prepare:
+                scene.props = component.prepare(project, scene.props)
 
     def spoken(self, sentence: Sentence) -> str:
         text = sentence.say or sentence.text

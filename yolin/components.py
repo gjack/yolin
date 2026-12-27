@@ -6,7 +6,7 @@ from typing import Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from yolin import code, diagram, media
+from yolin import code, custom, diagram, media
 
 
 class Model(BaseModel):
@@ -54,6 +54,7 @@ class Component(NamedTuple):
     items: str | None = None  # the list whose entries have cues: item-1, item-2, ...
     arrows: str | None = None  # the same, for arrow-1, arrow-2, ...
     prepare: Callable[[Path, dict], dict] | None = None  # turns the props into what the page needs
+    own_cues: bool = False  # the scene's script decides its cues
 
     def cues_for(self, props: Model) -> set[str]:
         cues = set(self.cues)
@@ -339,3 +340,12 @@ def lay_out(_project: Path | None, props: dict) -> dict:
 
 
 COMPONENTS["diagram"] = Component(DiagramProps, items="boxes", arrows="arrows", prepare=lay_out)
+
+
+class CustomProps(Model):
+    file: str  # a script in the project's scenes folder
+    data: dict = {}  # anything the script wants to know
+    media: dict[str, str] = {}  # names for files in inputs
+
+
+COMPONENTS["custom"] = Component(CustomProps, prepare=custom.prepare, own_cues=True)

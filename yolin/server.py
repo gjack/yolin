@@ -46,6 +46,7 @@ class Server(ThreadingHTTPServer):
         for prefix, folder in (
             ("/runtime/", RUNTIME),
             ("/project/inputs/", self.project / "inputs"),
+            ("/project/scenes/", self.project / "scenes"),
             ("/project/cache/", self.project / "cache"),
         ):
             if path.startswith(prefix):
@@ -57,9 +58,10 @@ class Server(ThreadingHTTPServer):
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     def fingerprint(self) -> tuple:
-        """Changes whenever the storyboard, the styles or an input file does."""
+        """Changes whenever the storyboard, the styles, a scene or an input file does."""
         files = [self.project / "storyboard.json", self.project / "style.css",
-                 *sorted((self.project / "inputs").rglob("*"))]
+                 *sorted((self.project / "inputs").rglob("*")),
+                 *sorted((self.project / "scenes").rglob("*"))]
         found = []
         for file in files:
             try:

@@ -77,11 +77,27 @@ class Scene {
     this.loading = [];
     this.el = element("section", `scene scene-${data.component}`);
     this.el.dataset.scene = data.id; // lets a video's style.css pick out one scene
-    components[data.component](this, data.props);
+    this.guard(() => (data.draw ?? components[data.component])(this, data.props));
+  }
+
+  // Say where a mistake is when it's in a scene written for this video.
+  guard(run) {
+    try {
+      return run();
+    } catch (error) {
+      if (!this.data.draw) throw error;
+      const line = error.stack?.match(/\/project\/(scenes\/[^\s:]+):(\d+)/);
+      const place = line ? `${line[1]}, line ${line[2]}` : this.data.props.src.replace("/project/", "");
+      throw new Error(`${place}: ${error.message}`);
+    }
   }
 
   get start() {
     return this.data.start;
+  }
+
+  get end() {
+    return this.data.end;
   }
 
   // When a cue fires, or the fallback if no sentence uses it.
@@ -139,11 +155,26 @@ class Scene {
       if (opacity !== undefined) el.style.opacity = opacity;
       el.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
     }
-    for (const draw of this.frames) draw(t);
+    this.guard(() => this.frames.forEach((draw) => draw(t)));
   }
 }
 
+// Get the function that draws a scene written for this video.
+async function loadCustom({ src }) {
+  const file = src.replace("/project/", "");
+  let module;
+  try {
+    module = await import(src);
+  } catch (error) {
+    throw new Error(`${file} can't be loaded: ${error.message}`);
+  }
+  if (typeof module.default !== "function") throw new Error(`${file} needs an "export default function"`);
+  return module.default;
+}
+
 export async function createPlayer(stage, timeline) {
+  const custom = timeline.scenes.filter((data) => data.component === "custom");
+  await Promise.all(custom.map(async (data) => (data.draw = await loadCustom(data.props))));
   const holder = element("div", "scenes");
   const scenes = timeline.scenes.map((data) => new Scene(data));
   holder.append(...scenes.map((scene) => scene.el));
