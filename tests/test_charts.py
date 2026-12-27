@@ -59,6 +59,11 @@ class ChartTest(unittest.TestCase):
         self.refuse("min must be -2 or less", "line-chart", labels=["x", "y"], series=series)
         self.refuse("each of the 3 labels", "line-chart", labels=["x", "y", "z"], series=series)
 
+    def test_status(self):
+        self.assertEqual(self.accept("status", items=[{"text": "A", "status": "done"}]), {"item-1"})
+        self.refuse("'done', 'doing', 'todo' or 'blocked'", "status",
+                    items=[{"text": "A", "status": "maybe"}])
+
 
 if __name__ == "__main__":
     unittest.main()

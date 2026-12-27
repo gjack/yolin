@@ -226,3 +226,17 @@ class LineChartProps(Numbers):
 
 
 COMPONENTS["line-chart"] = Component(LineChartProps, {"draw", "note"})
+
+
+class StatusItem(Model):
+    text: str
+    status: Literal["done", "doing", "todo", "blocked"]
+    note: str | None = None
+
+
+class StatusProps(Model):
+    heading: str | None = None
+    items: list[StatusItem] = Field(min_length=1, max_length=6)
+
+
+COMPONENTS["status"] = Component(StatusProps, items="items")

@@ -77,3 +77,19 @@
 .line-chart .end-value { font-size: 42px; font-weight: 700; fill: var(--text); }
 .scene-line-chart .legend { margin-bottom: 20px; }
 .line-chart + .chip { margin-top: 12px; padding: 14px 34px; font-size: 36px; }
+
+/* Status rows */
+.status-list { width: 1400px; display: flex; flex-direction: column; }
+.status-row { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 20px 0; border-bottom: 2px solid var(--grid); text-align: left; }
+.status-row:last-child { border-bottom: 0; }
+.status-text { display: flex; flex-direction: column; gap: 4px; }
+.status-text strong { font-size: 44px; font-weight: 600; line-height: 1.2; }
+.status-text span { font-size: 32px; color: var(--muted); line-height: 1.25; }
+.badge { flex: none; width: 280px; display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 600; }
+.badge i { width: 48px; height: 48px; border-radius: 50%; font: 700 30px/48px var(--font); text-align: center; background: var(--track); }
+.badge.done i { color: #fff; background: var(--good); }
+.badge.doing i { color: var(--on-chart-1); background: var(--chart-1); }
+.badge.blocked i { color: #fff; background: var(--bad); }
+.compact .status-row { padding: 11px 0; }
+.compact strong { font-size: 40px; }
+.compact .status-text span { font-size: 28px; }
