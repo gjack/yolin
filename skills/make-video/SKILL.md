@@ -50,6 +50,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none |
+| `sounds` | `{"pack": "subtle"}`, or `null` for none. See Sound effects |
 | `motion` | `calm`, `normal` (default) or `lively` |
 | `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter`, `transition` and `effects` |
 
@@ -253,6 +254,32 @@ never where they end up.
 - `calm`: they move less and take longer, without bouncing. For serious or detailed topics.
 - `normal`: the default.
 - `lively`: they come from further away, faster, and bounce into place. For fun or short videos.
+
+## Sound effects
+
+Without `sounds` on the storyboard, only the effects that stand out are heard: `confetti`,
+`pop`, `shake` and `shine`. When the user asks for sound effects, add `sounds`:
+
+```json
+"sounds": {"pack": "playful"}
+```
+
+| Pack | Sounds like | Good for |
+|---|---|---|
+| `subtle` | Short and quiet. The default | Most videos |
+| `playful` | Higher and bouncier | Fun or short videos |
+| `cinematic` | Deeper, with longer whooshes | Launches, big reveals |
+
+- Then these are heard too: transitions other than `fade` and `cut`, zooms, typing, numbers
+  counting up, notes, the other effects, and items with their own cue. Items marked done get a
+  chime, and blocked or crossed ones two falling notes.
+- `"amount": "some"` goes back to only the effects that stand out, with the pack you choose.
+- `volume` is 1 by default, up to 2. `"sounds": null` means none at all.
+- `"sounds": false` on a scene keeps that scene quiet.
+- What appears without its own cue is silent, and so is what a custom scene draws. If the user
+  misses a sound, give that thing a cue.
+
+`${CLAUDE_PLUGIN_ROOT}/examples/sounds/` has them all.
 
 ## Custom scenes
 
