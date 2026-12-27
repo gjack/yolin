@@ -12,7 +12,7 @@ from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
 
 # How a scene comes in after the one before it (runtime/transitions.js)
-TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur")
+TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur", "move")
 THEMES = ("midnight", "daylight", "paper", "mono", "aurora")
 
 

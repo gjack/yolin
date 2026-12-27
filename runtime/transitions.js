@@ -3,7 +3,7 @@
 import { progress } from "./parts.js";
 
 // In seconds. The new scene's time starts when the transition does.
-export const LENGTHS = { cut: 0, fade: 0.5, blur: 0.6, slide: 0.7, "slide-up": 0.7, wipe: 0.7, zoom: 0.7 };
+export const LENGTHS = { cut: 0, fade: 0.5, blur: 0.6, slide: 0.7, "slide-up": 0.7, wipe: 0.7, zoom: 0.7, move: 0.9 };
 
 const ease = (p) => progress(p, 0, 1, "inOut");
 

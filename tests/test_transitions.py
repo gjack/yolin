@@ -20,6 +20,13 @@ SCENES = [
     {"component": "code", "props": {"heading": "Code", "code": f"while True:\n    {CODE.replace(chr(10), chr(10) + '    ')}"}},
     {"component": "stat", "props": {"to": 5, "label": "nothing in common"}},
 ]
+# Where some words are on the page: the last place they're visible, since scenes overlap
+WHERE = """words => {
+  const all = [...document.querySelectorAll("h1, h2, .code-content")];
+  const el = all.filter((el) => el.textContent.trim() === words && el.checkVisibility({ visibilityProperty: true })).at(-1);
+  const box = el.getBoundingClientRect();
+  return [box.top + box.height / 2, box.height];
+}"""
 
 
 class TransitionsTest(unittest.TestCase):
@@ -68,6 +75,21 @@ class TransitionsTest(unittest.TestCase):
                 with self.subTest(kind, scene=scene["component"]):
                     self.assertFalse(looks_different(usual, picture))
 
+    def test_move_glides_what_two_scenes_share(self):
+        page = self.open("move")
+        for n, words in ((1, "Same words"), (3, "water(plant)")):
+            with self.subTest(words):
+                start = self.scenes[n]["start"]
+                places = []
+                for t in (start - 0.01, start + 0.001, start + 0.45, start + 0.899, start + 1):
+                    self.seek(page, t)
+                    places.append(page.evaluate(WHERE, words))
+                before, first, middle, last, after = places
+                np.testing.assert_allclose(first, before, atol=1)
+                np.testing.assert_allclose(last, after, atol=1)
+                self.assertGreater(abs(after[0] - before[0]), 5)
+                self.assertAlmostEqual(middle[0], (before[0] + after[0]) / 2, delta=1.5)
+
     def test_changing_the_theme_keeps_the_moment(self):
         page = self.open("fade")
         t = self.scenes[1]["start"] + 0.2
@@ -75,6 +97,10 @@ class TransitionsTest(unittest.TestCase):
         changed = page.screenshot()
         self.seek(page, t)
         self.assertFalse(looks_different(changed, page.screenshot()))
+
+    def test_move_says_when_there_is_nothing_to_move(self):
+        notes = self.open("move").evaluate("window.yolin.notes")
+        self.assertEqual([note.split("'")[1] for note in notes], ["s2", "s4"])
 
 
 if __name__ == "__main__":

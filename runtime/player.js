@@ -3,6 +3,7 @@
 
 import { components } from "./components.js";
 import { createCaptions } from "./captions.js";
+import { drawMove, planMove, undoMove } from "./move.js";
 import { element, overshoot, progress } from "./parts.js";
 import { LENGTHS, clear, draw } from "./transitions.js";
 
@@ -79,6 +80,7 @@ class Scene {
     this.frames = [];
     this.clips = [];
     this.loading = [];
+    this.arrived = new Set(); // what a "move" brings in, so it doesn't appear a second time
     this.transition = data.transition;
     this.el = element("section", `scene scene-${data.component}`);
     this.el.dataset.scene = data.id; // lets a video's style.css pick out one scene
@@ -142,6 +144,7 @@ class Scene {
       picture.src = info.src;
       this.loading.push(picture.decode());
     }
+    if (info.kind === "image") frame.dataset.src = info.src;
     frame.append(picture);
     return { frame, picture };
   }
@@ -149,9 +152,9 @@ class Scene {
   update(t) {
     const states = new Map();
     // A scene that slides or zooms in brings its first things along, instead of fading them in.
-    const brings = this.transition !== "fade";
+    const brings = !["fade", "move"].includes(this.transition);
     for (const { el, start, length, values, ease } of this.tweens) {
-      const here = "opacity" in values && brings && start < this.start + 0.2;
+      const here = "opacity" in values && (this.arrived.has(el) || (brings && start < this.start + 0.2));
       const state = states.get(el) ?? {};
       states.set(el, state);
       const p = here ? 1 : progress(t, start, length, ease);
@@ -205,6 +208,8 @@ export async function createPlayer(stage, timeline, shape) {
   const captions = createCaptions(timeline);
   const edge = element("div", "wipe-edge");
   stage.replaceChildren(element("div", "backdrop"), holder, edge, captions.el);
+  const moves = new Map(); // for each scene that comes in with a "move", what moves
+  const notes = []; // things worth telling whoever wrote the storyboard
   await Promise.all([document.fonts.ready, ...scenes.flatMap((scene) => scene.loading)]);
 
   let now = 0;
@@ -213,6 +218,7 @@ export async function createPlayer(stage, timeline, shape) {
   async function seek(t, { playing = false } = {}) {
     now = t;
     const waiting = [];
+    undoMove();
     edge.style.display = "none";
     scenes.forEach((scene, i) => {
       const next = scenes[i + 1];
@@ -233,7 +239,8 @@ export async function createPlayer(stage, timeline, shape) {
     const { el, start, transition } = scenes[i];
     if (i && t < start + LENGTHS[transition]) {
       const p = (t - start) / LENGTHS[transition];
-      draw(transition, p, scenes[i - 1].el, el, edge);
+      if (moves.has(scenes[i])) drawMove(moves.get(scenes[i]), p);
+      else draw(transition, p, scenes[i - 1].el, el, edge);
     }
     captions.update(t);
     await Promise.all(waiting);
@@ -243,8 +250,9 @@ export async function createPlayer(stage, timeline, shape) {
   // since a wrapped line leaves its box wider than the words.
   function measure() {
     bounce = Number(getComputedStyle(document.documentElement).getPropertyValue("--bounce")) || 0;
-    const { width } = stage.getBoundingClientRect();
+    const { left, top, width } = stage.getBoundingClientRect();
     const scale = width / stage.offsetWidth;
+    undoMove();
     for (const scene of scenes) clear(scene.el);
     for (const scene of scenes) {
       const { el, data, room } = scene;
@@ -260,6 +268,19 @@ export async function createPlayer(stage, timeline, shape) {
       }
       el.style.display = display;
     }
+    scenes.forEach((scene, i) => {
+      if (scene.data.transition !== "move" || !i) return;
+      const pair = [scenes[i - 1], scene];
+      const shown = pair.map(({ el }) => el.style.display);
+      for (const { el } of pair) el.style.display = "";
+      const move = planMove(...pair, scene.start, LENGTHS.move, { left, top, scale });
+      pair.forEach(({ el }, n) => (el.style.display = shown[n]));
+      if (move) moves.set(scene, move);
+      else if (scene.transition === "move") {
+        scene.transition = "fade";
+        notes.push(`Scene '${scene.data.id}' shares nothing that can move with the scene before it, so it fades in instead.`);
+      }
+    });
   }
 
   // Measuring draws other moments, so go back to the one that was showing.
@@ -269,5 +290,5 @@ export async function createPlayer(stage, timeline, shape) {
   }
 
   await refresh();
-  return { timeline, duration: timeline.duration, seek, captions, refresh };
+  return { timeline, duration: timeline.duration, seek, captions, refresh, notes };
 }
