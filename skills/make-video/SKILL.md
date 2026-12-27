@@ -14,7 +14,8 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
    `<name>/inputs/` for screenshots, GIFs and recordings, `<name>/storyboard.json`, and
    optionally `<name>/style.css` and `<name>/scenes/`. Look
    at every image. For clips, sample a few frames with FFmpeg. Tell the user if you see
-   names, emails, keys or other personal data, and ask before using that file.
+   names, emails, keys or other personal data, and offer to blur them (see Hiding private
+   details).
 2. **Agree on the script.** Show the user the scenes and the full narration. Wait for their
    approval before building.
 3. **Build.** Write `storyboard.json`, then run `yolin check <project>`.
@@ -58,7 +59,34 @@ far into the sentence), `pause` (seconds of silence afterwards) and `say`.
 |---|---|---|
 | `title` | `heading`, `subheading`, `media` | `subheading`, `media` |
 | `stat` | `to`, `label`, `from`, `prefix`, `suffix`, `decimals`, `note` | `count-up`, `note` |
+| `stats` | `items` (2 or 3 of `to`, `label`, `from`, `prefix`, `suffix`, `decimals`), `heading`, `note` | `count-up`, `item-1`..., `note` |
+| `summary` | `items` (1 to 5 of `text`, `note`), `heading`, `next` (a link or next step) | `item-1`..., `next` |
 | `media` | `media`, `heading`, `zoom` (`x` and `y` from 0 to 1, and `scale`) | `zoom`, `zoom-out` |
+
+End most videos with a `summary` or a `title`. A summary repeats the main points in a few
+words each, and adds nothing new. `${CLAUDE_PLUGIN_ROOT}/examples/everything` has every kind
+of scene.
+
+### Hiding private details
+
+`blur` in the storyboard makes parts of a file in `inputs` unreadable, in every scene that
+uses it, custom scenes included:
+
+```json
+"blur": {
+  "inputs/team.png": [{ "x": 0.04, "y": 0.2, "width": 0.4, "height": 0.7 }],
+  "inputs/demo.mov": [{ "x": 0.7, "y": 0, "width": 0.3, "height": 0.1, "from": 2, "to": 5.5 }]
+}
+```
+
+- Boxes are fractions of the picture, measured from its top left corner. Make them a little
+  larger than the text.
+- In a clip, `from` and `to` are seconds into the clip. Without them, the box stays for all of
+  it. A box doesn't follow things that move or scroll, so cover everywhere they go.
+- The page gets a copy with the blur already in it, and the original stays unchanged.
+- Check it closely: `yolin frames <project> --at` with several times, zoomed-in moments
+  included. For clips, check the first and last moment each detail is visible. Then ask the
+  user to confirm that nothing private is left. Passwords and keys are better cropped out.
 
 Charts and lists. All of them take an optional `heading`:
 

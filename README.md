@@ -5,9 +5,9 @@ animated videos, with voiceover, music and captions. Rendering runs on your own 
 with free, open-source software.
 
 **Status:** early development. The core engine works, with titles, big numbers,
-screenshots, clips, nine kinds of chart or list, code panels, diagrams and scenes
-written for one video, in five themes. Videos can be wide, vertical or square. Progress
-is tracked in the issues.
+screenshots, clips, nine kinds of chart or list, code panels, diagrams, summaries and
+scenes written for one video, in five themes. Private details in screenshots and clips can
+be blurred. Videos can be wide, vertical or square. Progress is tracked in the issues.
 
 ## Try the sample
 
@@ -22,8 +22,9 @@ bin/yolin render examples/plant-bot
 `storyboard.json`, or `style.css`, which holds the looks for that one video. `render` saves
 an MP4 and subtitles in `examples/plant-bot/out/`. Add `--help` to see the options.
 
-`examples/charts`, `examples/code-and-diagrams` and `examples/custom-scenes` show the other
-kinds of scene. `bin/yolin frames` saves pictures of every scene, to check them quickly.
+`examples/everything` has every kind of scene in one video. `examples/charts`,
+`examples/code-and-diagrams` and `examples/custom-scenes` show more of some of them.
+`bin/yolin frames` saves pictures of every scene, to check them quickly.
 
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
