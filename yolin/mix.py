@@ -32,9 +32,10 @@ def limit(audio: np.ndarray, knee: float = 0.8, ceiling: float = 0.97) -> np.nda
 
 
 def soundtrack(
-    clips: list[tuple[float, np.ndarray]], duration: float, music: np.ndarray | None, volume: float
+    clips: list[tuple[float, np.ndarray]], duration: float, music: np.ndarray | None, volume: float,
+    sounds: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Mix (start time, clip) pairs and optional music into stereo audio."""
+    """Mix (start time, clip) pairs, optional music and optional sound effects into stereo audio."""
     samples = round(duration * RATE)
     voice = np.zeros(samples, dtype=np.float32)
     for start, audio in clips:
@@ -48,4 +49,6 @@ def soundtrack(
     if music is not None and volume:
         spans = [(start, start + len(audio) / RATE) for start, audio in clips]
         mixed += music[:samples] * (music_curve(spans, samples) * VOICE_LEVEL * volume)[:, None]
+    if sounds is not None:
+        mixed += sounds * VOICE_LEVEL
     return limit(mixed).astype(np.float32)
