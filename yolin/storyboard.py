@@ -10,7 +10,7 @@ from pydantic import Field, ValidationError, model_validator
 from yolin import YolinError, custom
 from yolin.components import COMPONENTS, Model
 
-THEMES = ("midnight", "daylight")
+THEMES = ("midnight", "daylight", "paper")
 
 
 class Sentence(Model):
