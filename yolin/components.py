@@ -198,3 +198,31 @@ class CompareProps(Numbers):
 
 
 COMPONENTS["compare"] = Component(CompareProps, {"before", "after", "note"})
+
+
+class Series(Model):
+    name: str
+    values: list[float] = Field(min_length=2)
+
+
+class LineChartProps(Numbers):
+    heading: str | None = None
+    labels: list[str] = Field(min_length=2)
+    series: list[Series] = Field(min_length=1, max_length=4)
+    min: float = 0  # where the vertical axis starts
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def check_values(self):
+        for series in self.series:
+            if len(series.values) != len(self.labels):
+                raise ValueError(f"'{series.name}' needs one value for each of the {len(self.labels)} labels")
+        values = [value for series in self.series for value in series.values]
+        if min(values) < self.min:
+            raise ValueError(f"min must be {min(values):g} or less, to fit every value")
+        if max(values) <= self.min:
+            raise ValueError("at least one value must be above min")
+        return self
+
+
+COMPONENTS["line-chart"] = Component(LineChartProps, {"draw", "note"})

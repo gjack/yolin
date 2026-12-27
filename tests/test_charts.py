@@ -52,6 +52,13 @@ class ChartTest(unittest.TestCase):
                          {"before", "after", "note"})
         self.refuse("both be zero", "compare", before=zero, after=zero)
 
+    def test_line_chart(self):
+        series = [{"name": "A", "values": [-2, 5]}]
+        self.assertEqual(self.accept("line-chart", labels=["x", "y"], series=series, min=-5),
+                         {"draw", "note"})
+        self.refuse("min must be -2 or less", "line-chart", labels=["x", "y"], series=series)
+        self.refuse("each of the 3 labels", "line-chart", labels=["x", "y", "z"], series=series)
+
 
 if __name__ == "__main__":
     unittest.main()
