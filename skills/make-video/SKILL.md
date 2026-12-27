@@ -58,6 +58,30 @@ far into the sentence), `pause` (seconds of silence afterwards) and `say`.
 | `stat` | `to`, `label`, `from`, `prefix`, `suffix`, `decimals`, `note` | `count-up`, `note` |
 | `media` | `media`, `heading`, `zoom` (`x` and `y` from 0 to 1, and `scale`) | `zoom`, `zoom-out` |
 
+Charts and lists. All of them take an optional `heading`:
+
+| Component | Shows | Props | Cues |
+|---|---|---|---|
+| `number-line` | Where values sit on a scale | `max`, `min`, `markers` (`at`, `label`, `color`), `range` (`from`, `to`, `label`) | `draw`, `item-1`... |
+| `timeline` | Events in order, 2 to 6 | `events` (`when`, `label`) | `item-1`... |
+| `bars` | Amounts side by side, 2 to 8 | `items` (`label`, `value`, `highlight`), `max` | `draw`, `item-1`... |
+| `progress` | How far along things are, up to 4 | `items` (`label`, `value`, `note`), `max` (100) | `fill`, `item-1`... |
+| `stacked-bars` | Totals split into 2 to 4 parts | `parts` (names), `rows` (`label`, `values`) | `draw`, `item-1`... |
+| `compare` | One number before and after | `before` and `after` (`label`, `value`), `note` | `before`, `after`, `note` |
+| `line-chart` | Change over time, up to 4 lines | `labels`, `series` (`name`, `values`), `min` (0), `note` | `draw`, `note` |
+| `status` | Where things stand, up to 6 | `items` (`text`, `status`, `note`) | `item-1`... |
+| `checklist` | Things ticked off, up to 7 | `items` (`text`, `ok`) | `item-1`... |
+
+- `item-2` is the second entry in the list. Entries without a cue follow the one before.
+- `status` is `done`, `doing`, `todo` or `blocked`. `"ok": false` shows a cross.
+- `color` is 1 to 4, from the theme's chart colors.
+- Charts with numbers also take `prefix`, `suffix` and `decimals`.
+- `${CLAUDE_PLUGIN_ROOT}/examples/charts/storyboard.json` uses every one of them.
+
+Choose the chart by what the viewer should notice, and say that in the narration. A single
+number is a `stat`, not a chart. Only show numbers the user gave you or that you worked out
+from their data. Never invent any to fill a chart, and if some are examples, say so on screen.
+
 `media` is a path such as `inputs/dashboard.png`. PNG, JPG, WebP, GIF, MOV, MP4 and WebM
 work. Clips play from the start of their scene without sound, and hold their last frame.
 
