@@ -88,13 +88,18 @@ class StoryboardTest(Project):
         for theme in storyboard.THEMES:
             self.assertTrue((ROOT / "runtime" / "themes" / f"{theme}.css").exists())
 
-    def test_themes_define_the_same_variables(self):
+    def test_themes_define_every_variable(self):
         themes = [set(re.findall(r"--[\w-]+(?=:)", (ROOT / "runtime/themes" / f"{t}.css").read_text()))
                   for t in storyboard.THEMES]
-        css = (ROOT / "runtime/stage.css").read_text()
-        used = set(re.findall(r"var\((--[\w-]+)\)", css)) - {"--progress", "--text-width"}
+        files = [f for kind in ("*.css", "*.js") for f in (ROOT / "runtime").rglob(kind)
+                 if f.parent.name != "themes" and "preview" not in f.name]
+        used = set(re.findall(r"var\((--[\w-]+)[,)]", "".join(f.read_text() for f in files)))
+        # These are set by the components, not the themes.
+        used -= {"--progress", "--rule-width", "--text-width", "--share", "--color"}
+        used |= {f"--chart-{n}" for n in range(1, 5)}  # picked by number
         for theme in themes:
-            self.assertEqual(theme, used)
+            self.assertEqual(theme, themes[0])
+            self.assertLessEqual(used, theme)
 
 
 class StyleTest(Project):
