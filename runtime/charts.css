@@ -93,3 +93,12 @@
 .compact .status-row { padding: 11px 0; }
 .compact strong { font-size: 40px; }
 .compact .status-text span { font-size: 28px; }
+
+/* Checklist */
+.checklist { display: flex; flex-direction: column; gap: 34px; }
+.check-row { display: flex; align-items: center; gap: 30px; font-size: 48px; line-height: 1.2; text-align: left; }
+.check-row svg { flex: none; }
+.check-row .ring { fill: none; stroke: var(--muted); stroke-width: 3; }
+.check-row .disc { fill: var(--good); }
+.check-row .no .disc { fill: var(--bad); }
+.check-row path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }

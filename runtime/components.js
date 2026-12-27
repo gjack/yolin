@@ -1,6 +1,7 @@
 // The building blocks for scenes. Colors, fonts and shapes come from the theme.
 
 import { bars } from "./components/bars.js";
+import { checklist } from "./components/checklist.js";
 import { compare } from "./components/compare.js";
 import { lineChart } from "./components/line-chart.js";
 import { media } from "./components/media.js";
@@ -14,6 +15,7 @@ import { title } from "./components/title.js";
 
 export const components = {
   bars,
+  checklist,
   compare,
   "line-chart": lineChart,
   media,
