@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: #fff;
+    background: radial-gradient(circle at 50% 40%, #17386e, #0a1428 65%);
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  h1 { font-size: 180px; margin: 0; }
+  #track { width: 900px; height: 24px; margin-top: 60px; border-radius: 12px; background: #22365c; }
+  #fill { height: 100%; width: 0; border-radius: 12px; background: #4da3ff; }
+  #count { margin-top: 36px; font-size: 72px; color: #ffb84d; font-variant-numeric: tabular-nums; }
+</style>
+<h1 id="title">Yolin</h1>
+<div id="track"><div id="fill"></div></div>
+<div id="count">0%</div>
+<script>
+  const ease = (p) => 1 - Math.pow(1 - p, 3);
+  const progress = (t, start, end) => ease(Math.min(1, Math.max(0, (t - start) / (end - start))));
+  // Every frame depends only on t, so each render comes out the same.
+  window.seek = (t) => {
+    const intro = progress(t, 0, 0.8);
+    const bar = progress(t, 0.5, 2.5);
+    title.style.opacity = intro;
+    title.style.transform = `translateY(${(1 - intro) * 80}px)`;
+    fill.style.width = `${bar * 100}%`;
+    count.textContent = `${Math.round(bar * 100)}%`;
+  };
+  seek(0);
+</script>
