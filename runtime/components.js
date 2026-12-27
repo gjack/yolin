@@ -3,6 +3,7 @@
 import { bars } from "./components/bars.js";
 import { media } from "./components/media.js";
 import { numberLine } from "./components/number-line.js";
+import { progressBars } from "./components/progress.js";
 import { stat } from "./components/stat.js";
 import { timeline } from "./components/timeline.js";
 import { title } from "./components/title.js";
@@ -11,6 +12,7 @@ export const components = {
   bars,
   media,
   "number-line": numberLine,
+  progress: progressBars,
   stat,
   timeline,
   title,

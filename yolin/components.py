@@ -132,3 +132,25 @@ class BarsProps(Numbers):
 
 
 COMPONENTS["bars"] = Component(BarsProps, {"draw"}, "items")
+
+
+class ProgressItem(Model):
+    label: str
+    value: float = Field(ge=0)
+    note: str | None = None
+
+
+class ProgressProps(Numbers):
+    heading: str | None = None
+    items: list[ProgressItem] = Field(min_length=1, max_length=4)
+    max: float = Field(100, gt=0)
+    suffix: str = "%"
+
+    @model_validator(mode="after")
+    def check_max(self):
+        if any(item.value > self.max for item in self.items):
+            raise ValueError(f"no value can be larger than max ({self.max:g})")
+        return self
+
+
+COMPONENTS["progress"] = Component(ProgressProps, {"fill"}, "items")

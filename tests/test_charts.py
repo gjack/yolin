@@ -37,6 +37,10 @@ class ChartTest(unittest.TestCase):
         self.refuse("larger than max", "bars", items=items, max=5)
         self.refuse("greater than or equal to 0", "bars", items=[items[0], {"label": "C", "value": -1}])
 
+    def test_progress(self):
+        self.assertEqual(self.accept("progress", items=[{"label": "A", "value": 40}]), {"fill", "item-1"})
+        self.refuse("larger than max (100)", "progress", items=[{"label": "A", "value": 140}])
+
 
 if __name__ == "__main__":
     unittest.main()
