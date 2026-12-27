@@ -1,0 +1,47 @@
+:root {
+  --font: "Helvetica Neue", Arial, sans-serif;
+  --heading-font: var(--font);
+  --heading-weight: 800;
+  --bounce: 0; /* how far things overshoot as they arrive: 0 for none, 1 for a lot */
+  --background: #000;
+  --surface: #0d0d0d;
+  --grain: 0;
+  --text: #fff;
+  --muted: #b4b4b4;
+  --accent: #ffd400;
+  --highlight: #ffd400;
+  --highlight-text: #000;
+  --radius: 0px;
+  --frame-border: rgb(255 255 255 / 0.5);
+  --frame-shadow: none;
+  --caption-text: #000;
+  --caption-background: #fff;
+
+  /* Chart colors, in a fixed order that stays distinct for color-blind viewers. */
+  --chart-1: #ffd400;
+  --chart-2: #6e6e6e;
+  --chart-3: #ffffff;
+  --chart-4: #a6a6a6;
+  --on-chart-1: #000;
+  --on-chart: #000;
+  --chart-muted: #6e6e6e;
+  --track: rgb(255 255 255 / 0.18);
+  --grid: rgb(255 255 255 / 0.28);
+  --good: #fff;
+  --bad: #ffd400;
+  --on-good: #000;
+  --on-bad: #000;
+
+  /* Code */
+  --code-font: ui-monospace, Menlo, monospace;
+  --code-background: #0d0d0d;
+  --code-keyword: #ffd400;
+  --code-string: #bdbdbd;
+  --code-number: #ffffff;
+  --code-comment: #8c8c8c;
+  --code-function: #ffffff;
+  --code-type: #dcdcdc;
+}
+
+/* Square corners everywhere. The chart colors differ in lightness, not hue. */
+.chip, .captions span, .rule, .bar, .column-bar, .track, .fill, .stack span:last-child, .arrow-label { border-radius: 0; }
