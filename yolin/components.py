@@ -1,8 +1,8 @@
 """What each kind of scene accepts: its props, and the cues it responds to."""
 
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Model(BaseModel):
@@ -59,3 +59,42 @@ COMPONENTS: dict[str, Component] = {
     "stat": Component(StatProps, {"count-up", "note"}),
     "media": Component(MediaProps, {"zoom", "zoom-out"}),
 }
+
+
+Color = Literal[1, 2, 3, 4]  # the theme's chart colors
+
+
+class Marker(Model):
+    at: float
+    label: str
+    color: Color = 1
+
+
+class Range(Model):
+    from_: float = Field(alias="from")
+    to: float
+    label: str | None = None
+
+
+class NumberLineProps(Numbers):
+    heading: str | None = None
+    min: float = 0
+    max: float
+    markers: list[Marker] = Field(min_length=1, max_length=5)
+    range: Range | None = None
+
+    @model_validator(mode="after")
+    def check_values(self):
+        if self.min >= self.max:
+            raise ValueError("min must be less than max")
+        values = [marker.at for marker in self.markers]
+        if self.range:
+            values += [self.range.from_, self.range.to]
+            if self.range.from_ >= self.range.to:
+                raise ValueError("the range must go from a lower to a higher number")
+        if not all(self.min <= value <= self.max for value in values):
+            raise ValueError(f"markers and ranges must be between {self.min:g} and {self.max:g}")
+        return self
+
+
+COMPONENTS["number-line"] = Component(NumberLineProps, {"draw"}, "markers")
