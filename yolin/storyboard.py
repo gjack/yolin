@@ -9,6 +9,7 @@ from pydantic import Field, ValidationError, model_validator
 
 from yolin import YolinError, custom
 from yolin.components import COMPONENTS, Model
+from yolin.shapes import SHAPES
 
 THEMES = ("midnight", "daylight", "paper", "mono", "aurora")
 
@@ -52,6 +53,7 @@ class Music(Model):
 class Storyboard(Model):
     title: str
     theme: Literal[THEMES] = "midnight"
+    shape: Literal[tuple(SHAPES)] = "wide"
     voice: str = "af_heart"
     speed: float = Field(1.0, ge=0.5, le=2)
     pronunciations: dict[str, str] = {}  # word -> spelling that the voice reads correctly

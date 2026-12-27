@@ -70,8 +70,11 @@ class Clip {
 }
 
 class Scene {
-  constructor(data) {
+  constructor(data, { name, room: [width, height] }) {
     this.data = data;
+    this.shape = name;
+    this.room = { width, height }; // the space above the captions
+    this.narrow = width < 1200; // true for vertical and square videos
     this.tweens = [];
     this.frames = [];
     this.clips = [];
@@ -175,11 +178,24 @@ async function loadCustom({ src }) {
   return module.default;
 }
 
-export async function createPlayer(stage, timeline) {
+// Make a scene that's too tall for its space a little smaller, until it fits.
+function shrinkToFit(el, room, scale) {
+  el.classList.add("measuring");
+  for (let zoom = 1; zoom > 0.5; zoom -= 0.03) {
+    el.style.zoom = zoom;
+    el.style.setProperty("--zoom", zoom);
+    const boxes = [...el.children].map((child) => child.getBoundingClientRect());
+    const height = Math.max(...boxes.map((b) => b.bottom)) - Math.min(...boxes.map((b) => b.top));
+    if (height / scale <= room.height + 1) break;
+  }
+  el.classList.remove("measuring");
+}
+
+export async function createPlayer(stage, timeline, shape) {
   const custom = timeline.scenes.filter((data) => data.component === "custom");
   await Promise.all(custom.map(async (data) => (data.draw = await loadCustom(data.props))));
   const holder = element("div", "scenes");
-  const scenes = timeline.scenes.map((data) => new Scene(data));
+  const scenes = timeline.scenes.map((data) => new Scene(data, shape));
   holder.append(...scenes.map((scene) => scene.el));
   const captions = createCaptions(timeline);
   stage.replaceChildren(element("div", "backdrop"), holder, captions.el);
@@ -213,14 +229,15 @@ export async function createPlayer(stage, timeline) {
   // since a wrapped line leaves its box wider than the words.
   function measure() {
     bounce = Number(getComputedStyle(document.documentElement).getPropertyValue("--bounce")) || 0;
-    for (const { el } of scenes) {
+    const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
+    for (const { el, data, room } of scenes) {
       const { display } = el.style;
       el.style.display = "";
+      if (!data.draw) shrinkToFit(el, room, scale);
       for (const heading of el.querySelectorAll("h1")) {
         const range = document.createRange();
         range.selectNodeContents(heading);
-        const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
-        const width = range.getBoundingClientRect().width / scale;
+        const width = range.getBoundingClientRect().width / scale / (el.style.zoom || 1);
         heading.parentElement.style.setProperty("--text-width", `${Math.round(width)}px`);
       }
       el.style.display = display;

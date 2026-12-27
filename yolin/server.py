@@ -10,6 +10,7 @@ from socketserver import TCPServer
 from urllib.parse import unquote, urlsplit
 
 from yolin import RUNTIME, YolinError, timeline
+from yolin.shapes import SHAPES
 from yolin.storyboard import THEMES
 
 mimetypes.add_type("text/javascript", ".js")
@@ -26,7 +27,8 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, project: Path, port: int = 0):
         self.project = project.resolve()
-        self.status = {"version": None, "error": None, "building": False, "themes": THEMES}
+        self.status = {"version": None, "error": None, "building": False,
+                       "themes": THEMES, "shapes": list(SHAPES)}
         super().__init__(("127.0.0.1", port), Handler)
         self.url = f"http://127.0.0.1:{self.server_port}"
 

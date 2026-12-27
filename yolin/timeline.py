@@ -12,6 +12,7 @@ from pathlib import Path
 import soundfile as sf
 
 from yolin import mix, music, storyboard, voice
+from yolin.shapes import SHAPES
 
 LEAD_IN = 0.7  # silence before the first sentence
 SENTENCE_GAP = 0.3
@@ -45,7 +46,10 @@ def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
     for scene, following in zip(scenes, scenes[1:]):
         scene["end"] = following["start"]
     scenes[-1]["end"] = duration
-    return {"title": board.title, "theme": board.theme, "duration": duration, "scenes": scenes}
+    shapes = {name: {"width": s.width, "height": s.height, "room": s.room,
+                     "padding": [s.top, s.side, s.bottom]} for name, s in SHAPES.items()}
+    return {"title": board.title, "theme": board.theme, "shape": board.shape, "shapes": shapes,
+            "duration": duration, "scenes": scenes}
 
 
 def build(project: Path, speak=voice.synthesize) -> dict:
