@@ -6,7 +6,7 @@ with free, open-source software.
 
 **Status:** early development. The core engine works, with titles, big numbers,
 screenshots, clips, nine kinds of chart or list, code panels, diagrams and scenes
-written for one video, in two themes. Progress is tracked in the issues.
+written for one video, in five themes. Progress is tracked in the issues.
 
 ## Try the sample
 
