@@ -13,6 +13,9 @@ from yolin.shapes import SHAPES
 
 # How a scene comes in after the one before it (runtime/transitions.js)
 TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur", "move")
+# Ways to draw attention and ways to appear (runtime/effects.js)
+ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake")
+APPEARING = ("typewriter", "words", "pop", "slide-in", "reveal")
 THEMES = ("midnight", "daylight", "paper", "mono", "aurora")
 
 
@@ -24,6 +27,33 @@ class Sentence(Model):
     pause: float | None = Field(None, ge=0, le=10)  # seconds of silence afterwards
 
 
+class Effect(Model):
+    """Something extra on part of a scene, timed to words in its narration."""
+
+    effect: Literal[(*ATTENTION, *APPEARING)]
+    on: str = Field(min_length=1)  # words on screen, or one of NAMED
+    when: str | None = None  # words in the scene's narration
+    until: str | None = None  # the same, for when a ring goes away
+    x: float | None = Field(None, ge=0, le=1)  # where a ring goes on a picture
+    y: float | None = Field(None, ge=0, le=1)
+    size: float = Field(0.12, gt=0, le=1)  # how wide it is there, compared with the picture
+
+    @model_validator(mode="after")
+    def check_effect(self):
+        if self.effect in ATTENTION and not self.when:
+            raise ValueError(f"'{self.effect}' needs 'when': the words in the narration it goes with")
+        if self.effect in ("highlight", "underline", "typewriter", "words") and self.on in ("picture", "number", "code"):
+            raise ValueError(f"'{self.effect}' works on words, not on '{self.on}'")
+        ring_on_picture = self.effect == "ring" and self.on == "picture"
+        if ring_on_picture != (self.x is not None and self.y is not None):
+            raise ValueError("a ring on a picture needs x and y, and nothing else takes them")
+        if self.effect == "ring" and self.on in ("number", "code"):
+            raise ValueError(f"a ring goes around words or a spot on a picture, not around '{self.on}'")
+        if self.until and self.effect != "ring":
+            raise ValueError("only a ring takes 'until'")
+        return self
+
+
 class Scene(Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
     component: str
@@ -31,6 +61,7 @@ class Scene(Model):
     sentences: list[Sentence] = Field(min_length=1)
     chapter: str | None = None
     transition: Literal[TRANSITIONS] | None = None  # the storyboard's, unless it has its own
+    effects: list[Effect] = []
 
     @model_validator(mode="after")
     def check_component(self):
@@ -45,7 +76,19 @@ class Scene(Model):
                 raise ValueError(
                     f"'{self.component}' has no cue '{sentence.cue}' (use {', '.join(sorted(cues))})"
                 )
+        for effect in self.effects:
+            for words in filter(None, (effect.when, effect.until)):
+                self.find_words(words)
         return self
+
+    def find_words(self, words: str) -> tuple[int, float]:
+        """Which sentence says some words, and how far through it they start."""
+        for n, sentence in enumerate(self.sentences):
+            for text in filter(None, (sentence.say, sentence.text)):
+                found = re.search(rf"(?<!\w){re.escape(words)}(?!\w)", text, re.I)
+                if found:
+                    return n, found.start() / len(text)
+        raise ValueError(f"no sentence in this scene says '{words}'")
 
 
 class Music(Model):
