@@ -1,0 +1,27 @@
+/* Code panels. The size of the text is worked out in code.js, to fit the longest line. */
+
+.code-panel {
+  flex: none; width: 1600px; overflow: hidden; text-align: left; border-radius: var(--radius);
+  background: var(--code-background); border: 1px solid var(--frame-border); box-shadow: var(--frame-shadow);
+}
+.code-title { height: 64px; padding: 0 32px; font: 500 28px/64px var(--code-font); color: var(--muted); border-bottom: 2px solid var(--grid); }
+.code-view { position: relative; overflow: hidden; }
+/* Fade out lines at the edges, so none looks cut in half. */
+.code-view.scrolls { mask-image: linear-gradient(transparent, #000 36px calc(100% - 36px), transparent); }
+.code-text { position: absolute; left: 0; right: 0; font-family: var(--code-font); font-variant-ligatures: none; }
+.code-line { position: relative; display: flex; white-space: pre; }
+.code-line-number { flex: none; box-sizing: content-box; padding-right: 2ch; text-align: right; color: var(--muted); opacity: 0.7; }
+.code-content { flex: 1; }
+.code-band { position: absolute; left: 0; right: 0; background: var(--track); border-left: 8px solid var(--accent); }
+.code-caret { position: absolute; width: 0.12em; background: var(--accent); }
+
+.code-keyword { color: var(--code-keyword); }
+.code-string { color: var(--code-string); }
+.code-number { color: var(--code-number); }
+.code-comment { color: var(--code-comment); font-style: italic; }
+.code-function { color: var(--code-function); }
+.code-type { color: var(--code-type); }
+
+/* Notes take turns in the same place. */
+.code-notes { flex: none; position: relative; width: 1600px; height: 88px; }
+.code-notes p { position: absolute; inset: 24px 0 0; font-size: 42px; line-height: 64px; white-space: nowrap; }

@@ -6,6 +6,8 @@ from typing import Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from yolin import code
+
 
 class Model(BaseModel):
     model_config = ConfigDict(extra="forbid")  # catch typos in field names
@@ -256,3 +258,31 @@ class ChecklistProps(Model):
 
 
 COMPONENTS["checklist"] = Component(ChecklistProps, items="items")
+
+
+class CodeStep(Model):
+    lines: str  # such as "4" or "4-9", counted as in the file
+    note: str | None = None
+
+
+class CodeProps(Model):
+    heading: str | None = None
+    code: str | None = None
+    file: str | None = None  # a text file in inputs, instead of code
+    lines: str | None = None  # the part to show, such as "10-40"
+    language: str | None = None  # worked out from the file name if not given
+    title: str | None = None  # shown above the code; the file's name if not given
+    typing: bool = False
+    steps: list[CodeStep] = Field([], max_length=12)
+
+    @model_validator(mode="after")
+    def check_values(self):
+        if (self.code is None) == (self.file is None):
+            raise ValueError("give either code or file")
+        for lines in [self.lines, *(step.lines for step in self.steps)]:
+            if lines is not None:
+                code.line_range(lines)
+        return self
+
+
+COMPONENTS["code"] = Component(CodeProps, {"type"}, "steps", prepare=code.prepare)

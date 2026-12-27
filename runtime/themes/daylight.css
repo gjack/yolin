@@ -27,4 +27,14 @@
   --grid: rgb(23 32 46 / 0.16);
   --good: #0a8f1e;
   --bad: #dc3c3d;
+
+  /* Code */
+  --code-font: ui-monospace, Menlo, monospace;
+  --code-background: #ffffff;
+  --code-keyword: #c2255c;
+  --code-string: #1a7431;
+  --code-number: #a34700;
+  --code-comment: #66718a;
+  --code-function: #1a56c4;
+  --code-type: #7a3fc0;
 }
