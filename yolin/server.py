@@ -1,0 +1,117 @@
+"""A small local web server for the preview and the recorder."""
+
+import json
+import mimetypes
+import threading
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from socketserver import TCPServer
+from urllib.parse import unquote, urlsplit
+
+from yolin import RUNTIME, YolinError, timeline
+from yolin.storyboard import THEMES
+
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("video/webm", ".webm")
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128  # several browsers load the page at once while recording
+
+    def __init__(self, project: Path, port: int = 0):
+        self.project = project.resolve()
+        self.status = {"version": None, "error": None, "building": False, "themes": THEMES}
+        super().__init__(("127.0.0.1", port), Handler)
+        self.url = f"http://127.0.0.1:{self.server_port}"
+
+    def server_bind(self):
+        # The standard version also looks up this computer's network name. We don't
+        # need it, and on a Mac it can bring up the "find devices" permission prompt.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+    def find(self, path: str) -> Path | None:
+        """Map a URL path to a file. Only the runtime, inputs and cache are served."""
+        if path == "/":
+            return RUNTIME / "preview.html"
+        for prefix, folder in (
+            ("/runtime/", RUNTIME),
+            ("/project/inputs/", self.project / "inputs"),
+            ("/project/cache/", self.project / "cache"),
+        ):
+            if path.startswith(prefix):
+                file = (folder / path.removeprefix(prefix)).resolve()
+                return file if file.is_relative_to(folder.resolve()) and file.is_file() else None
+        return None
+
+    def start(self) -> None:
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+    def fingerprint(self) -> tuple:
+        """Changes whenever the storyboard or an input file does."""
+        files = [self.project / "storyboard.json", *sorted((self.project / "inputs").rglob("*"))]
+        found = []
+        for file in files:
+            try:
+                stat = file.stat()
+                found.append((str(file), stat.st_mtime_ns, stat.st_size))
+            except FileNotFoundError:
+                pass
+        return tuple(found)
+
+    def watch(self, stop: threading.Event) -> None:
+        """Rebuild after each change until told to stop."""
+        seen = None
+        version = 0
+        while not stop.is_set():
+            current = self.fingerprint()
+            if current != seen:
+                seen = current
+                self.status = {**self.status, "building": True}
+                try:
+                    timeline.build(self.project)
+                    version += 1
+                    result = {"version": version, "error": None}
+                    print(f"Built version {version}", flush=True)
+                except YolinError as error:
+                    result = {"error": str(error)}
+                    print(error, flush=True)
+                except Exception as error:  # keep the preview alive and show what happened
+                    traceback.print_exc()
+                    result = {"error": f"Unexpected problem: {error}"}
+                self.status = {**self.status, **result, "building": False}
+            stop.wait(0.5)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server: Server
+
+    def do_GET(self):
+        # Refuse other host names, so a website can't reach this server through DNS tricks.
+        host = self.headers.get("Host", "").rsplit(":", 1)[0]
+        if host not in ("127.0.0.1", "localhost"):
+            return self.send_error(403)
+        path = unquote(urlsplit(self.path).path)
+        if path == "/status":
+            return self.reply(json.dumps(self.server.status).encode(), "application/json")
+        file = self.server.find(path)
+        if file is None:
+            return self.send_error(404)
+        kind = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+        self.reply(file.read_bytes(), kind)
+
+    def reply(self, body: bytes, kind: str) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the page moved on
+
+    def log_message(self, *args):
+        pass
