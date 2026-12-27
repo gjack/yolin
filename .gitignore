@@ -19,11 +19,14 @@ node_modules/
 /projects/
 /music/
 /voices/
-/out/
+
+# Generated
+out/
+cache/
 *.mp4
 *.mov
 *.webm
 
 # Local settings
-.claude/settings.local.json
+/.claude/
 .DS_Store
