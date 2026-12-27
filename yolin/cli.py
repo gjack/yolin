@@ -18,6 +18,20 @@ def check(args) -> None:
     print(f"'{board.title}' is valid: {len(board.scenes)} scenes, {count} sentences")
 
 
+def inspect(args) -> None:
+    from yolin import inspect
+
+    project = args.project.resolve()
+    if bool(args.file) != bool(args.at):
+        raise YolinError("--file and --at go together")
+    if args.file:
+        for picture in inspect.closely(project, args.file, args.at):
+            print(f"Saved {picture}")
+        return
+    for path in inspect.files(project):
+        print("\n".join(inspect.describe(project, path)), flush=True)
+
+
 def preview(args) -> None:
     from yolin.server import Server
 
@@ -71,6 +85,9 @@ def main() -> None:
         sub.set_defaults(run=run)
         return sub
 
+    see = command("inspect", inspect, "Look through the inputs, with pictures of what happens in each clip")
+    see.add_argument("--file", help="look closely at one clip, such as inputs/demo.mov")
+    see.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="the moments to look at")
     command("check", check, "Check the storyboard for mistakes")
     command("preview", preview, "Open a live preview that updates as you edit").add_argument(
         "--port", type=int, default=8765)
