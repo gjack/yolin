@@ -1,0 +1,14 @@
+{
+  "title": "Custom scenes",
+  "theme": "midnight",
+  "scenes": [
+    { "id": "title", "component": "title", "props": { "heading": "Custom scenes", "subheading": "Drawn from scratch for one video" },
+      "sentences": [ { "text": "Sometimes a story needs a scene of its own." }, { "text": "These two were drawn just for this video.", "cue": "subheading" } ] },
+    { "id": "thirst", "component": "custom",
+      "props": { "file": "scenes/thirst.js", "data": { "heading": "A plant can't tell you it's thirsty", "wet": 62, "dry": 18, "limit": 30 } },
+      "sentences": [ { "text": "A plant can't tell you it's thirsty." }, { "text": "The soil dries out, and little by little, the plant starts to droop.", "cue": "dry" }, { "text": "A few seconds of water is all it needs,", "cue": "water" }, { "text": "and soon it's standing tall again.", "cue": "recover" } ] },
+    { "id": "night", "component": "custom",
+      "props": { "file": "scenes/night.js", "data": { "heading": "The bot works while you sleep", "plants": 5 } },
+      "sentences": [ { "text": "And it doesn't have to be your job." }, { "text": "The sun goes down, and you go to bed.", "cue": "sunset" }, { "text": "One by one, each plant gets its water,", "cue": "item-1" }, { "text": "and in the morning, they're all fine.", "cue": "morning" } ] }
+  ]
+}

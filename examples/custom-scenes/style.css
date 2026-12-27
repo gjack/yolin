@@ -1,0 +1,10 @@
+.thirst text { fill: var(--text); font-size: 38px; }
+.thirst .name { text-anchor: middle; font-weight: 600; }
+.thirst .value { font-size: 68px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.thirst .limit { stroke: var(--muted); stroke-width: 4; }
+.thirst .limit-name { text-anchor: end; fill: var(--muted); font-size: 32px; }
+.thirst .tube { fill: var(--track); }
+.thirst .shadow { fill: rgb(0 0 0 / 0.18); }
+.thirst .drop { fill: var(--chart-1); }
+
+.night { width: 1640px; height: 640px; }
