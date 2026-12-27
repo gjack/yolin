@@ -111,3 +111,24 @@ class TimelineProps(Model):
 
 
 COMPONENTS["timeline"] = Component(TimelineProps, items="events")
+
+
+class Bar(Model):
+    label: str
+    value: float = Field(ge=0)
+    highlight: bool = False
+
+
+class BarsProps(Numbers):
+    heading: str | None = None
+    items: list[Bar] = Field(min_length=2, max_length=8)
+    max: float | None = Field(None, gt=0)  # the full width; the largest value if not given
+
+    @model_validator(mode="after")
+    def check_max(self):
+        if self.max is not None and any(item.value > self.max for item in self.items):
+            raise ValueError("no value can be larger than max")
+        return self
+
+
+COMPONENTS["bars"] = Component(BarsProps, {"draw"}, "items")
