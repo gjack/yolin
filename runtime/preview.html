@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Yolin preview</title>
+<link rel="stylesheet" href="/runtime/preview.css">
+<main>
+  <div id="screen"><iframe id="stage" title="Video" tabindex="-1"></iframe></div>
+  <p id="message" role="status" hidden></p>
+  <div id="timeline">
+    <div id="scenes" aria-hidden="true"></div>
+    <div id="ticks" aria-hidden="true"></div>
+    <input id="scrubber" type="range" min="0" step="0.01" value="0" aria-label="Position in the video">
+  </div>
+  <div id="controls">
+    <button id="play" type="button">Play</button>
+    <output id="clock">0:00.0</output>
+    <span id="where"></span>
+    <label><input id="captions" type="checkbox" checked> Captions</label>
+    <label>Theme <select id="theme"></select></label>
+  </div>
+</main>
+<script type="module" src="/runtime/preview.js"></script>
+</html>
