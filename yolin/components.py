@@ -177,3 +177,24 @@ class StackedBarsProps(Numbers):
 
 
 COMPONENTS["stacked-bars"] = Component(StackedBarsProps, {"draw"}, "rows")
+
+
+class Side(Model):
+    label: str
+    value: float = Field(ge=0)
+
+
+class CompareProps(Numbers):
+    heading: str | None = None
+    before: Side
+    after: Side
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def check_values(self):
+        if not self.before.value and not self.after.value:
+            raise ValueError("before and after can't both be zero")
+        return self
+
+
+COMPONENTS["compare"] = Component(CompareProps, {"before", "after", "note"})

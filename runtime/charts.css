@@ -55,3 +55,14 @@
 .stack { display: flex; clip-path: inset(0 calc(100% * (1 - var(--progress))) 0 0); }
 .stack span { height: 76px; line-height: 76px; font-size: 34px; font-weight: 600; text-align: center; border-right: 4px solid transparent; background-clip: padding-box !important; }
 .stack span:last-child { border-right: 0; border-radius: 0 10px 10px 0; }
+
+/* Before and after */
+.compare { display: grid; grid-template: 434px auto / 440px 440px; gap: 0 160px; }
+/* Both columns share the same rows, so a label that wraps can't shift its bar. */
+.column { grid-row: span 2; display: grid; grid-template-rows: subgrid; }
+.column-top { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.column strong { font-size: 84px; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.column-bar { width: 170px; border-radius: 12px 12px 0 0; background: var(--chart-1); }
+.before .column-bar { background: var(--chart-muted); }
+.column span { text-wrap: balance; padding-top: 18px; border-top: 3px solid var(--grid); font-size: 40px; }
+.compare + .chip { margin-top: 32px; }
