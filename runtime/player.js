@@ -8,7 +8,15 @@ import { drawMove, planMove, undoMove } from "./move.js";
 import { element, overshoot, progress } from "./parts.js";
 import { LENGTHS, clear, draw } from "./transitions.js";
 
-let bounce = 0; // set by the theme
+let bounce = 0; // set by the theme and the motion
+
+// How lively a video is: how far and how long things travel as they arrive, how much they
+// overshoot (null for what the theme says), and how strong some effects are.
+const MOTION = {
+  calm: { distance: 0.4, length: 1.3, bounce: 0, pop: 0, size: 0.6 },
+  normal: { distance: 1, length: 1, bounce: null, pop: 2, size: 1 },
+  lively: { distance: 1.4, length: 0.9, bounce: 1.6, pop: 3, size: 1.3 },
+};
 
 // Clips are drawn onto a canvas, which always shows the frame we asked for.
 class Clip {
@@ -72,10 +80,11 @@ class Clip {
 }
 
 class Scene {
-  constructor(data, { name, room: [width, height] }) {
+  constructor(data, { name, room: [width, height] }, motion) {
     this.data = data;
     this.shape = name;
     this.room = { width, height }; // the space above the captions
+    this.motion = motion;
     this.narrow = width < 1200; // true for vertical and square videos
     this.tweens = [];
     this.frames = [];
@@ -121,6 +130,12 @@ class Scene {
 
   // Animate opacity, x, y or scale, each given as [from, to].
   tween(el, start, length, values, ease) {
+    if (!ease) {
+      // Something arriving, so how lively the video is decides how.
+      length *= this.motion.length;
+      const shorter = ([name, [from, to]]) => [name, name === "opacity" ? [from, to] : [to + (from - to) * this.motion.distance, to]];
+      if (this.motion.distance !== 1) values = Object.fromEntries(Object.entries(values).map(shorter));
+    }
     this.tweens.push({ el, start, length, values, ease });
   }
 
@@ -203,7 +218,8 @@ export async function createPlayer(stage, timeline, shape) {
   const custom = timeline.scenes.filter((data) => data.component === "custom");
   await Promise.all(custom.map(async (data) => (data.draw = await loadCustom(data.props))));
   const holder = element("div", "scenes");
-  const scenes = timeline.scenes.map((data) => new Scene(data, shape));
+  const motion = MOTION[timeline.motion] ?? MOTION.normal;
+  const scenes = timeline.scenes.map((data) => new Scene(data, shape, motion));
   holder.append(...scenes.map((scene) => scene.el));
   scenes[0].transition = "fade"; // there's nothing before it
   const captions = createCaptions(timeline);
@@ -251,7 +267,8 @@ export async function createPlayer(stage, timeline, shape) {
   // Read the theme's bounce, and tell the styles how wide each title's text really is,
   // since a wrapped line leaves its box wider than the words.
   function measure() {
-    bounce = Number(getComputedStyle(document.documentElement).getPropertyValue("--bounce")) || 0;
+    const usual = Number(getComputedStyle(document.documentElement).getPropertyValue("--bounce")) || 0;
+    bounce = motion.bounce ?? usual;
     const { left, top, width } = stage.getBoundingClientRect();
     const scale = width / stage.offsetWidth;
     undoMove();

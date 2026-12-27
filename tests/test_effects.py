@@ -10,7 +10,7 @@ import numpy as np
 from yolin import YolinError, timeline, voice
 from yolin.frames import looks_different
 from yolin.server import Server
-from yolin.storyboard import APPEARING, ATTENTION
+from yolin.storyboard import APPEARING, ATTENTION, MOTIONS
 
 
 class EffectsTest(unittest.TestCase):
@@ -19,10 +19,11 @@ class EffectsTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.project = Path(folder.name).resolve()
 
-    def build(self, *effects, component="title", props=None, sentences=({"text": "One two three four."},)):
+    def build(self, *effects, component="title", props=None, sentences=({"text": "One two three four."},),
+              motion="normal"):
         scene = {"id": "a", "component": component, "props": props or {"heading": "Some nice words"},
                  "sentences": list(sentences), "effects": list(effects)}
-        (self.project / "storyboard.json").write_text(json.dumps({"title": "T", "music": None, "scenes": [scene]}))
+        (self.project / "storyboard.json").write_text(json.dumps({"title": "T", "music": None, "motion": motion, "scenes": [scene]}))
         silence = np.zeros(2 * voice.RATE, dtype=np.float32)
         return timeline.build(self.project, lambda text, name, speed: silence)["scenes"][0]
 
@@ -88,6 +89,15 @@ class EffectsTest(unittest.TestCase):
                     self.build()
                     self.assertFalse(looks_different(plain, shots(0.65)[0]))  # nothing before its words
                     self.assertTrue(looks_different(during, shots(1.2)[0]))
+
+            with self.subTest("motion"):
+                pictures = {}
+                for motion in MOTIONS:
+                    self.build(motion=motion)
+                    pictures[motion] = shots(0.4, 3.9)
+                for motion in ("calm", "lively"):
+                    self.assertTrue(looks_different(pictures["normal"][0], pictures[motion][0]))
+                    self.assertFalse(looks_different(pictures["normal"][1], pictures[motion][1]))
 
             with self.subTest("marks cross colored code"):
                 self.build({"effect": "highlight", "on": "water(plant) < 3", "when": "One"},

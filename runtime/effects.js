@@ -147,7 +147,7 @@ const ATTENTION = {
     const el = block(scene, fx);
     scene.onFrame((t) => {
       const p = (t - fx.at) / 0.6;
-      el.style.translate = p > 0 && p < 1 ? `${16 * (1 - p) * Math.sin(p * 8 * Math.PI)}px 0` : "";
+      el.style.translate = p > 0 && p < 1 ? `${16 * scene.motion.size * (1 - p) * Math.sin(p * 8 * Math.PI)}px 0` : "";
     });
   },
 };
@@ -212,7 +212,7 @@ const APPEARING = {
     const el = block(scene, fx);
     appear(scene, fx, el, (t, start) => {
       el.style.opacity = progress(t, start, 0.15);
-      el.style.scale = Math.max(0, overshoot(progress(t, start, 0.55, "linear"), 2));
+      el.style.scale = Math.max(0, overshoot(progress(t, start, 0.55, "linear"), scene.motion.pop));
     });
   },
 
