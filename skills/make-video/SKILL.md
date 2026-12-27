@@ -50,6 +50,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none |
+| `motion` | `calm`, `normal` (default) or `lively` |
 | `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter`, `transition` and `effects` |
 
 A sentence has `text`, and optionally `cue` (the animation it starts), `cue_at` (0 to 1, how
@@ -210,6 +211,8 @@ or when a moment really calls for one. One or two per scene is plenty, and most 
 | `glow` | Two soft pulses of light |
 | `shine` | A light sweeps across once |
 | `shake` | A small shake, for something that went wrong |
+| `focus` | Everything else goes out of focus. `until` brings it back |
+| `confetti` | Thrown from both sides, for about four seconds. No `on`. At most once in a video |
 
 | To appear (without `when`, at the usual moment) | What it does |
 |---|---|
@@ -219,6 +222,19 @@ or when a moment really calls for one. One or two per scene is plenty, and most 
 | `slide-in` | In from the left |
 | `reveal` | Uncovered from left to right |
 
+| Camera moves on a picture or clip | What it does |
+|---|---|
+| `drift` | Slowly closer to `x` and `y` (the middle by default) |
+| `pan` | Across it, from `x` and `y` to `to_x` and `to_y` |
+| `tilt` | Seen a little from the side, turning slowly back. Can also be `on` something else |
+
+- Camera moves go on for the whole scene, unless `when` and `until` say otherwise (`tilt` only
+  takes `when`). `scale` is how close `drift` and `pan` get: 1.12 and 1.6 by default.
+- A scene can have one of `drift`, `pan` or the `zoom` cue. Zoom in to show a detail, pan for
+  a picture with several, and drift to keep a still picture from feeling stuck.
+- Don't use camera moves on a picture that comes in or leaves with a `move` transition.
+- `focus` on words keeps their whole row, bar, box or line of code. On a `picture`, `x`, `y`
+  and `size` say which spot to keep.
 - A ring on a picture needs `x` and `y`, the middle of the spot from 0 to 1 across and down the
   picture. `size` is how wide the ring is compared with the picture. It follows zooms.
 - On words inside a box, a row or a note, `glow`, `shine`, `shake`, `pop`, `slide-in` and
@@ -226,7 +242,17 @@ or when a moment really calls for one. One or two per scene is plenty, and most 
 - `when` has to come after the thing it's on has appeared. Check with `yolin frames`, which
   includes a moment after each effect.
 
-`${CLAUDE_PLUGIN_ROOT}/examples/effects/` shows them all.
+`${CLAUDE_PLUGIN_ROOT}/examples/effects/` shows the ways to draw attention and appear, and
+`${CLAUDE_PLUGIN_ROOT}/examples/camera/` the camera moves, focus and confetti.
+
+### Motion
+
+`motion` on the storyboard is how lively the whole video feels. It changes how things arrive,
+never where they end up.
+
+- `calm`: they move less and take longer, without bouncing. For serious or detailed topics.
+- `normal`: the default.
+- `lively`: they come from further away, faster, and bounce into place. For fun or short videos.
 
 ## Custom scenes
 
