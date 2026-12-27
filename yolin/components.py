@@ -1,6 +1,6 @@
 """What each kind of scene accepts: its props, and the cues it responds to."""
 
-from typing import Literal, NamedTuple
+from typing import Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -154,3 +154,26 @@ class ProgressProps(Numbers):
 
 
 COMPONENTS["progress"] = Component(ProgressProps, {"fill"}, "items")
+
+
+class Stack(Model):
+    label: str
+    values: list[Annotated[float, Field(ge=0)]]
+
+
+class StackedBarsProps(Numbers):
+    heading: str | None = None
+    parts: list[str] = Field(min_length=2, max_length=4)
+    rows: list[Stack] = Field(min_length=1, max_length=5)
+
+    @model_validator(mode="after")
+    def check_values(self):
+        for row in self.rows:
+            if len(row.values) != len(self.parts):
+                raise ValueError(f"'{row.label}' needs one value for each of the {len(self.parts)} parts")
+        if not any(sum(row.values) for row in self.rows):
+            raise ValueError("at least one value must be above zero")
+        return self
+
+
+COMPONENTS["stacked-bars"] = Component(StackedBarsProps, {"draw"}, "rows")

@@ -47,3 +47,11 @@
 .track { grid-column: 1 / -1; height: 26px; border-radius: 13px; background: var(--track); overflow: hidden; }
 .fill { width: calc(100% * var(--share) * var(--progress)); height: 100%; border-radius: 13px; background: var(--chart-1); }
 .progress-note { grid-column: 1 / -1; font-size: 32px; color: var(--muted); }
+
+/* Stacked bars */
+.stacks { display: grid; grid-template-columns: fit-content(380px) auto; gap: 34px 32px; align-items: center; }
+.stack-row { display: flex; align-items: center; gap: 22px; }
+.stack-row strong { font-size: 40px; font-variant-numeric: tabular-nums; }
+.stack { display: flex; clip-path: inset(0 calc(100% * (1 - var(--progress))) 0 0); }
+.stack span { height: 76px; line-height: 76px; font-size: 34px; font-weight: 600; text-align: center; border-right: 4px solid transparent; background-clip: padding-box !important; }
+.stack span:last-child { border-right: 0; border-radius: 0 10px 10px 0; }
