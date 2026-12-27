@@ -6,6 +6,9 @@ const EASES = {
   inOut: (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
 };
 
+// Like "out", but goes a little too far and settles back. Used by lively themes.
+export const overshoot = (p, amount) => 1 + (amount + 1) * (p - 1) ** 3 + amount * (p - 1) ** 2;
+
 export const progress = (t, start, length, ease = "out") =>
   EASES[ease](Math.min(1, Math.max(0, (t - start) / length)));
 
