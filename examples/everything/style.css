@@ -1,0 +1,5 @@
+/* The sunflower scene */
+.petal { fill: #f5b301; stroke: #d98f00; stroke-width: 3; }
+.center { fill: #3a200b; }
+.seed { fill: #6b3f18; }
+.seed.light { fill: #9c6428; }
