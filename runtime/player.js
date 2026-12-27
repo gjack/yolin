@@ -201,8 +201,11 @@ export async function createPlayer(stage, timeline, shape) {
   stage.replaceChildren(element("div", "backdrop"), holder, captions.el);
   await Promise.all([document.fonts.ready, ...scenes.flatMap((scene) => scene.loading)]);
 
+  let now = 0;
+
   // Resolves once every clip shows the right frame.
   async function seek(t, { playing = false } = {}) {
+    now = t;
     const waiting = [];
     scenes.forEach((scene, i) => {
       const next = scenes[i + 1];
@@ -246,7 +249,12 @@ export async function createPlayer(stage, timeline, shape) {
     }
   }
 
-  measure();
-  await seek(0);
-  return { timeline, duration: timeline.duration, seek, captions, measure };
+  // Measuring draws other moments, so go back to the one that was showing.
+  async function refresh() {
+    measure();
+    await seek(now);
+  }
+
+  await refresh();
+  return { timeline, duration: timeline.duration, seek, captions, refresh };
 }
