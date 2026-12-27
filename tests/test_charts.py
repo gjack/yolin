@@ -68,6 +68,15 @@ class ChartTest(unittest.TestCase):
         self.assertEqual(self.accept("checklist", items=[{"text": "A"}, {"text": "B", "ok": False}]),
                          {"item-1", "item-2"})
 
+    def test_diagram(self):
+        boxes = [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]
+        arrow = {"from": "a", "to": "b"}
+        self.assertEqual(self.accept("diagram", boxes=boxes, arrows=[arrow]),
+                         {"item-1", "item-2", "arrow-1"})
+        self.refuse("'c', which isn't a box", "diagram", boxes=boxes, arrows=[{"from": "a", "to": "c"}])
+        self.refuse("its own box", "diagram", boxes=boxes, arrows=[{"from": "a", "to": "a"}])
+        self.refuse("same way", "diagram", boxes=boxes, arrows=[arrow, arrow])
+
 
 if __name__ == "__main__":
     unittest.main()

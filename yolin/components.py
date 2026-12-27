@@ -6,7 +6,7 @@ from typing import Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from yolin import code
+from yolin import code, diagram
 
 
 class Model(BaseModel):
@@ -52,11 +52,15 @@ class Component(NamedTuple):
     props: type[Model]
     cues: set[str] = set()
     items: str | None = None  # the list whose entries have cues: item-1, item-2, ...
+    arrows: str | None = None  # the same, for arrow-1, arrow-2, ...
     prepare: Callable[[Path, dict], dict] | None = None  # turns the props into what the page needs
 
     def cues_for(self, props: Model) -> set[str]:
-        count = len(getattr(props, self.items)) if self.items else 0
-        return self.cues | {f"item-{n}" for n in range(1, count + 1)}
+        cues = set(self.cues)
+        for name, field in (("item", self.items), ("arrow", self.arrows)):
+            if field:
+                cues |= {f"{name}-{n}" for n in range(1, len(getattr(props, field)) + 1)}
+        return cues
 
 
 COMPONENTS: dict[str, Component] = {
@@ -286,3 +290,48 @@ class CodeProps(Model):
 
 
 COMPONENTS["code"] = Component(CodeProps, {"type"}, "steps", prepare=code.prepare)
+
+
+class Box(Model):
+    id: str
+    label: str = Field(min_length=1)
+    note: str | None = None
+    color: Color | None = None
+
+
+class Arrow(Model):
+    from_: str = Field(alias="from")
+    to: str
+    label: str | None = Field(None, max_length=24)
+    both: bool = False  # an arrowhead at each end
+
+
+class DiagramProps(Model):
+    heading: str | None = None
+    boxes: list[Box] = Field(min_length=2, max_length=12)
+    arrows: list[Arrow] = Field(min_length=1, max_length=16)
+    direction: Literal["right", "down"] | None = None  # whichever fits best if not given
+
+    @model_validator(mode="after")
+    def check_values(self):
+        ids = [box.id for box in self.boxes]
+        if len(set(ids)) < len(ids):
+            raise ValueError("each box needs its own id")
+        ends = [(arrow.from_, arrow.to) for arrow in self.arrows]
+        for box in {box for pair in ends for box in pair}:
+            if box not in ids:
+                raise ValueError(f"an arrow mentions '{box}', which isn't a box")
+        if any(start == end for start, end in ends):
+            raise ValueError("an arrow can't lead back to its own box")
+        if len(set(ends)) < len(ends):
+            raise ValueError("two arrows go the same way between the same boxes")
+        lay_out(None, self.model_dump(by_alias=True))  # explains if it can't fit
+        return self
+
+
+def lay_out(_project: Path | None, props: dict) -> dict:
+    return {"heading": props["heading"],
+            **diagram.layout(props["boxes"], props["arrows"], props["direction"])}
+
+
+COMPONENTS["diagram"] = Component(DiagramProps, items="boxes", arrows="arrows", prepare=lay_out)
