@@ -1,0 +1,71 @@
+"""Voiceover: one cached clip per sentence, spoken by Kokoro."""
+
+import hashlib
+import json
+import urllib.request
+from functools import cache
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+from yolin import YolinError
+
+RATE = 24_000
+
+# Voice files live outside the plugin, so updating it doesn't remove them.
+MODELS = Path.home() / ".cache" / "yolin" / "kokoro"
+MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1"
+MODEL_FILES = {
+    "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+}
+
+
+def get_model(name: str) -> Path:
+    """Return a voice file, downloading and verifying it the first time."""
+    path = MODELS / name
+    if path.exists():
+        return path
+    MODELS.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(name + ".part")
+    print(f"Downloading {name}...", flush=True)
+    try:
+        urllib.request.urlretrieve(f"{MODEL_URL}/{name}", partial)
+    except OSError as error:
+        raise YolinError(f"Couldn't download {name}: {error}") from None
+    with partial.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    if digest != MODEL_FILES[name]:
+        partial.unlink()
+        raise YolinError(f"{name} didn't download correctly. Please try again.")
+    partial.rename(path)
+    return path
+
+
+@cache
+def _kokoro():
+    from kokoro_onnx import Kokoro
+
+    return Kokoro(*(str(get_model(name)) for name in MODEL_FILES))
+
+
+def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
+    kokoro = _kokoro()
+    if voice not in kokoro.get_voices():
+        raise YolinError(f"Unknown voice '{voice}'. Available: {', '.join(kokoro.get_voices())}")
+    lang = "en-gb" if voice.startswith("b") else "en-us"
+    audio, _ = kokoro.create(text, voice=voice, speed=speed, lang=lang)
+    return np.asarray(audio, dtype=np.float32).squeeze()
+
+
+def clip(text: str, voice: str, speed: float, cache_dir: Path, speak=synthesize) -> np.ndarray:
+    """Return the audio for one sentence, speaking it only if it isn't cached."""
+    key = json.dumps([text, voice, speed, MODEL_FILES["kokoro-v1.0.onnx"]])
+    path = cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.wav"
+    if not path.exists():
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        partial = path.with_suffix(".part")
+        sf.write(partial, speak(text, voice, speed), RATE, format="WAV", subtype="FLOAT")
+        partial.rename(path)
+    return sf.read(path, dtype="float32")[0]

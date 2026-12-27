@@ -3,56 +3,29 @@
 Run from the repo root: .venv/bin/python scripts/check_setup.py
 """
 
-import hashlib
 import shutil
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
+
+import soundfile as sf
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from yolin import voice as voices  # noqa: E402
 
 FPS = 30
 MIN_SECONDS = 3.0
-VOICE = "af_heart"
 TEXT = "Hello from Yolin. Your setup is working."
-ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
-
-# Voice files live outside the repo, so updating the plugin doesn't remove them.
-MODELS = Path.home() / ".cache" / "yolin" / "kokoro"
-MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1"
-MODEL_FILES = {
-    "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
-    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
-}
-
-
-def get_model(name: str) -> Path:
-    """Return a voice file, downloading and verifying it the first time."""
-    path = MODELS / name
-    if path.exists():
-        return path
-    MODELS.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(name + ".part")
-    print(f"Downloading {name}...")
-    urllib.request.urlretrieve(f"{MODEL_URL}/{name}", partial)
-    with partial.open("rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
-    if digest != MODEL_FILES[name]:
-        partial.unlink()
-        sys.exit(f"{name} didn't download correctly. Please try again.")
-    partial.rename(path)
-    return path
 
 
 def make_voice(path: Path) -> float:
     """Speak TEXT into a WAV file and return its length in seconds."""
-    import soundfile as sf
-    from kokoro_onnx import Kokoro
-
-    kokoro = Kokoro(*(str(get_model(name)) for name in MODEL_FILES))
-    audio, sample_rate = kokoro.create(TEXT, voice=VOICE)
-    sf.write(path, audio, sample_rate)
-    return len(audio) / sample_rate
+    audio = voices.synthesize(TEXT, "af_heart", 1.0)
+    sf.write(path, audio, voices.RATE)
+    return len(audio) / voices.RATE
 
 
 def record(voice: Path, video: Path, seconds: float) -> None:
