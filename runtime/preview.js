@@ -5,6 +5,7 @@ const audio = new Audio();
 let player;
 let version;
 let reloading = false;
+let problem = ""; // why the current build can't be shown
 
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
@@ -34,7 +35,7 @@ function drawTimeline({ scenes, duration }) {
 function update() {
   if (!player) return;
   const t = Math.min(audio.currentTime, player.duration);
-  player.seek(t, { playing: !audio.paused });
+  player.seek(t, { playing: !audio.paused }).catch((error) => (problem = error.message));
   if (document.activeElement !== $("scrubber") || !audio.paused) $("scrubber").value = t;
   $("scrubber").setAttribute("aria-valuetext", clock(t));
   $("clock").textContent = `${clock(t)} / ${clock(player.duration)}`;
@@ -79,10 +80,12 @@ async function watch() {
     const status = await (await fetch("/status")).json();
     if (!$("theme").options.length) $("theme").append(...status.themes.map((t) => new Option(t[0].toUpperCase() + t.slice(1), t)));
     if (status.version && status.version !== version) {
-      await load();
       version = status.version;
+      problem = "";
+      await load().catch((error) => (problem = error.message));
     }
-    show(status.error ?? (status.building ? "Updating…" : ""), Boolean(status.error));
+    const error = status.error ?? problem;
+    show(error || (status.building ? "Updating…" : ""), Boolean(error));
   } catch (error) {
     show(error instanceof TypeError ? "The preview server has stopped." : error.message, true);
   } finally {
