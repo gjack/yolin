@@ -4,8 +4,9 @@ A Claude Code plugin that turns prompts, screenshots, recordings and notes into 
 animated videos, with voiceover, music and captions. Rendering runs on your own computer
 with free, open-source software.
 
-**Status:** early development. The core engine works, with three kinds of scene and two
-themes. Progress is tracked in the issues.
+**Status:** early development. The core engine works, with titles, big numbers,
+screenshots, clips and nine kinds of chart or list, in two themes. Progress is tracked in
+the issues.
 
 ## Try the sample
 
@@ -17,8 +18,10 @@ bin/yolin render examples/plant-bot
 ```
 
 `preview` opens a live version at http://127.0.0.1:8765 that updates as you edit
-`storyboard.json` or `style.css`, which holds the looks for that one video. `render` saves an MP4 and subtitles in `examples/plant-bot/out/`. Add
-`--help` to see the options.
+`storyboard.json`, or `style.css`, which holds the looks for that one video. `render` saves
+an MP4 and subtitles in `examples/plant-bot/out/`. Add `--help` to see the options.
+
+`examples/charts` shows every chart.
 
 ## Development setup
 
