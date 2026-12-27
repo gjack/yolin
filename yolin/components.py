@@ -98,3 +98,16 @@ class NumberLineProps(Numbers):
 
 
 COMPONENTS["number-line"] = Component(NumberLineProps, {"draw"}, "markers")
+
+
+class Event(Model):
+    when: str
+    label: str
+
+
+class TimelineProps(Model):
+    heading: str | None = None
+    events: list[Event] = Field(min_length=2, max_length=6)
+
+
+COMPONENTS["timeline"] = Component(TimelineProps, items="events")

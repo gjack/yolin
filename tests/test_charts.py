@@ -26,6 +26,11 @@ class ChartTest(unittest.TestCase):
         self.refuse("lower to a higher", "number-line", max=100, markers=[marker],
                     range={"from": 60, "to": 30})
 
+    def test_timeline(self):
+        event = {"when": "May", "label": "Launch"}
+        self.assertEqual(self.accept("timeline", events=[event] * 3), {"item-1", "item-2", "item-3"})
+        self.refuse("at most 6", "timeline", events=[event] * 7)
+
 
 if __name__ == "__main__":
     unittest.main()
