@@ -1,7 +1,7 @@
 /* Code panels. The size of the text is worked out in code.js, to fit the longest line. */
 
 .code-panel {
-  flex: none; width: 1600px; overflow: hidden; text-align: left; border-radius: var(--radius);
+  flex: none; width: 1600px; max-width: 100%; overflow: hidden; text-align: left; border-radius: var(--radius);
   background: var(--code-background); border: 1px solid var(--frame-border); box-shadow: var(--frame-shadow);
 }
 .code-title { height: 64px; padding: 0 32px; font: 500 28px/64px var(--code-font); color: var(--muted); border-bottom: 2px solid var(--grid); }
@@ -23,5 +23,7 @@
 .code-type { color: var(--code-type); }
 
 /* Notes take turns in the same place. */
-.code-notes { flex: none; position: relative; width: 1600px; height: 88px; }
+.code-notes { flex: none; position: relative; width: 1600px; max-width: 100%; height: 88px; }
 .code-notes p { position: absolute; inset: 24px 0 0; font-size: 42px; line-height: 64px; white-space: nowrap; }
+:where(.narrow) .code-notes { height: 136px; }
+:where(.narrow) .code-notes p { font-size: 40px; line-height: 52px; white-space: normal; text-wrap: balance; }

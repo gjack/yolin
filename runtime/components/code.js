@@ -1,6 +1,5 @@
-import { addHeading, itemTimes, progress } from "../parts.js";
+import { addHeading, itemTimes, progress, roomBelow } from "../parts.js";
 
-const [WIDTH, HEIGHT] = [1600, 760];
 const LARGEST = 40;
 const COMFORTABLE = 32; // scroll rather than go smaller than this to fit more lines
 const LINE = 1.55; // line height
@@ -12,11 +11,13 @@ export function code(scene, { heading, title, first, lines, steps, typing }) {
   const lengths = lines.map((line) => line.reduce((sum, [, text]) => sum + text.length, 0));
   const digits = String(first + lines.length - 1).length;
   const hasNotes = steps.some((step) => step.note);
-  const room = HEIGHT - (heading ? 117 : 0) - (title ? 64 : 0) - (hasNotes ? 88 : 0) - 2 * PADDING;
+  const width = Math.min(1600, scene.room.width);
+  const forNotes = !hasNotes ? 0 : scene.narrow ? 136 : 88; // notes can take two lines when narrow
+  const room = roomBelow(scene, heading) - 50 - (title ? 64 : 0) - forNotes - 2 * PADDING;
 
   // As large as the longest line allows, scrolling if there are too many lines.
   const columns = Math.max(36, ...lengths) + digits + 5;
-  const toFitWidth = (WIDTH - 2 * PADDING) / (columns * CHARACTER);
+  const toFitWidth = (width - 2 * PADDING) / (columns * CHARACTER);
   const toFitHeight = room / (lines.length * LINE);
   const size = Math.floor(Math.min(LARGEST, toFitWidth, Math.max(COMFORTABLE, toFitHeight)));
   const lineHeight = Math.round(size * LINE);
