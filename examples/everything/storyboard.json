@@ -1,0 +1,590 @@
+{
+ "title": "Everything Yolin can show",
+ "theme": "midnight",
+ "pronunciations": {
+  "Yolin": "YAH-lin"
+ },
+ "music": {
+  "track": "calm",
+  "volume": 0.12
+ },
+ "blur": {
+  "inputs/club.png": [
+   {
+    "x": 0.035,
+    "y": 0.195,
+    "width": 0.43,
+    "height": 0.77
+   }
+  ]
+ },
+ "scenes": [
+  {
+   "id": "title",
+   "component": "title",
+   "chapter": "Introduction",
+   "props": {
+    "heading": "Everything Yolin can show",
+    "subheading": "With a plant bot and made-up numbers"
+   },
+   "sentences": [
+    {
+     "text": "Here's every kind of scene that Yolin can make."
+    },
+    {
+     "text": "The numbers are made up, but the plant bot is happy.",
+     "cue": "subheading"
+    }
+   ]
+  },
+  {
+   "id": "stat",
+   "component": "stat",
+   "chapter": "Numbers",
+   "props": {
+    "to": 12480,
+    "label": "soil readings",
+    "note": "One every five minutes"
+   },
+   "sentences": [
+    {
+     "text": "A big number counts up,",
+     "cue": "count-up"
+    },
+    {
+     "text": "with a note if it needs one.",
+     "cue": "note"
+    }
+   ]
+  },
+  {
+   "id": "stats",
+   "component": "stats",
+   "props": {
+    "heading": "One year of watering",
+    "items": [
+     {
+      "to": 6,
+      "label": "plants connected"
+     },
+     {
+      "to": 214,
+      "label": "waterings"
+     },
+     {
+      "to": 98,
+      "suffix": "%",
+      "label": "of days without a problem"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Two or three numbers can share the screen.",
+     "cue": "count-up"
+    },
+    {
+     "text": "They all count up together."
+    }
+   ]
+  },
+  {
+   "id": "compare",
+   "component": "compare",
+   "props": {
+    "heading": "Time spent watering",
+    "before": {
+     "label": "By hand, each week",
+     "value": 45
+    },
+    "after": {
+     "label": "With the bot",
+     "value": 5
+    },
+    "suffix": " min",
+    "note": "40 minutes saved"
+   },
+   "sentences": [
+    {
+     "text": "Or compare one number, before",
+     "cue": "before"
+    },
+    {
+     "text": "and after.",
+     "cue": "after"
+    },
+    {
+     "text": "That's forty minutes saved.",
+     "cue": "note"
+    }
+   ]
+  },
+  {
+   "id": "media",
+   "component": "media",
+   "chapter": "Pictures",
+   "props": {
+    "media": "inputs/club.png",
+    "heading": "Private details stay private",
+    "zoom": {
+     "x": 0.95,
+     "y": 0.35,
+     "scale": 1.7
+    }
+   },
+   "sentences": [
+    {
+     "text": "Screenshots come in a frame, and anything private can be blurred."
+    },
+    {
+     "text": "Zoom in on the part that matters.",
+     "cue": "zoom"
+    },
+    {
+     "text": "Then back out.",
+     "cue": "zoom-out"
+    }
+   ]
+  },
+  {
+   "id": "clip",
+   "component": "media",
+   "props": {
+    "media": "inputs/watering.gif",
+    "heading": "A day in ten seconds"
+   },
+   "sentences": [
+    {
+     "text": "Recordings and GIFs play right in the video."
+    }
+   ]
+  },
+  {
+   "id": "line-chart",
+   "component": "line-chart",
+   "chapter": "Charts",
+   "props": {
+    "heading": "Soil moisture",
+    "labels": [
+     "Mon",
+     "Tue",
+     "Wed",
+     "Thu",
+     "Fri",
+     "Sat",
+     "Sun"
+    ],
+    "series": [
+     {
+      "name": "Monstera",
+      "values": [
+       58,
+       49,
+       41,
+       33,
+       59,
+       51,
+       44
+      ]
+     }
+    ],
+    "suffix": "%",
+    "note": "Watered on Friday"
+   },
+   "sentences": [
+    {
+     "text": "Line charts show change over time.",
+     "cue": "draw"
+    },
+    {
+     "text": "Here's the day it was watered.",
+     "cue": "note"
+    }
+   ]
+  },
+  {
+   "id": "bars",
+   "component": "bars",
+   "props": {
+    "heading": "Water used last month",
+    "suffix": " L",
+    "items": [
+     {
+      "label": "Peace lily",
+      "value": 6.4,
+      "highlight": true
+     },
+     {
+      "label": "Monstera",
+      "value": 4.1
+     },
+     {
+      "label": "Fern",
+      "value": 3.8
+     },
+     {
+      "label": "Pothos",
+      "value": 2.2
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Bars compare amounts.",
+     "cue": "draw"
+    },
+    {
+     "text": "One can stand out from the rest."
+    }
+   ]
+  },
+  {
+   "id": "stacked-bars",
+   "component": "stacked-bars",
+   "props": {
+    "heading": "Waterings by time of day",
+    "parts": [
+     "Morning",
+     "Afternoon",
+     "Evening"
+    ],
+    "rows": [
+     {
+      "label": "Spring",
+      "values": [
+       18,
+       6,
+       9
+      ]
+     },
+     {
+      "label": "Summer",
+      "values": [
+       31,
+       14,
+       22
+      ]
+     },
+     {
+      "label": "Fall",
+      "values": [
+       15,
+       4,
+       7
+      ]
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Stacked bars split a total into parts.",
+     "cue": "draw"
+    }
+   ]
+  },
+  {
+   "id": "progress",
+   "component": "progress",
+   "props": {
+    "heading": "Balcony bot",
+    "items": [
+     {
+      "label": "Hardware",
+      "value": 90
+     },
+     {
+      "label": "Software",
+      "value": 65
+     },
+     {
+      "label": "Weatherproofing",
+      "value": 20
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Progress bars show how far along things are.",
+     "cue": "fill"
+    }
+   ]
+  },
+  {
+   "id": "number-line",
+   "component": "number-line",
+   "props": {
+    "heading": "When the pump turns on",
+    "max": 100,
+    "suffix": "%",
+    "range": {
+     "from": 30,
+     "to": 60,
+     "label": "Healthy range"
+    },
+    "markers": [
+     {
+      "at": 30,
+      "label": "Start watering",
+      "color": 2
+     },
+     {
+      "at": 60,
+      "label": "Stop"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "A number line shows where values sit.",
+     "cue": "draw"
+    },
+    {
+     "text": "Watering starts here,",
+     "cue": "item-1"
+    },
+    {
+     "text": "and stops here.",
+     "cue": "item-2"
+    }
+   ]
+  },
+  {
+   "id": "timeline",
+   "component": "timeline",
+   "chapter": "Lists and steps",
+   "props": {
+    "heading": "How the project went",
+    "events": [
+     {
+      "when": "March",
+      "label": "First sensor"
+     },
+     {
+      "when": "April",
+      "label": "Pump and dashboard"
+     },
+     {
+      "when": "June",
+      "label": "Alerts on my phone"
+     },
+     {
+      "when": "September",
+      "label": "Six plants connected"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Timelines put events in order, one at a time.",
+     "cue": "item-1"
+    }
+   ]
+  },
+  {
+   "id": "status",
+   "component": "status",
+   "props": {
+    "heading": "Where things stand",
+    "items": [
+     {
+      "text": "Soil sensor",
+      "status": "done"
+     },
+     {
+      "text": "Balcony version",
+      "status": "doing",
+      "note": "Waiting for warmer weather"
+     },
+     {
+      "text": "Solar power",
+      "status": "todo"
+     },
+     {
+      "text": "Rain forecast",
+      "status": "blocked",
+      "note": "Needs a weather service"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Status rows show what's done, and what isn't.",
+     "cue": "item-1"
+    }
+   ]
+  },
+  {
+   "id": "checklist",
+   "component": "checklist",
+   "props": {
+    "heading": "Before going on vacation",
+    "items": [
+     {
+      "text": "Fill the water tank"
+     },
+     {
+      "text": "Test the pump"
+     },
+     {
+      "text": "Check the battery"
+     },
+     {
+      "text": "Ask a neighbor to help",
+      "ok": false
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "And checklists tick themselves off.",
+     "cue": "item-1"
+    },
+    {
+     "text": "No neighbor needed.",
+     "cue": "item-4"
+    }
+   ]
+  },
+  {
+   "id": "code",
+   "component": "code",
+   "chapter": "Code and diagrams",
+   "props": {
+    "heading": "The code behind it",
+    "language": "python",
+    "title": "water.py",
+    "code": "while True:\n    for plant in plants:\n        if plant.moisture() < 30:\n            pump.run(plant.valve)\n    time.sleep(600)",
+    "steps": [
+     {
+      "lines": "3-4",
+      "note": "Water only the thirsty ones"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Code panels walk through what matters,"
+    },
+    {
+     "text": "line by line.",
+     "cue": "item-1"
+    }
+   ]
+  },
+  {
+   "id": "diagram",
+   "component": "diagram",
+   "props": {
+    "heading": "How a reading travels",
+    "boxes": [
+     {
+      "id": "sensor",
+      "label": "Soil sensor",
+      "color": 3
+     },
+     {
+      "id": "pi",
+      "label": "Raspberry Pi",
+      "note": "Decides"
+     },
+     {
+      "id": "pump",
+      "label": "Pump",
+      "color": 1
+     },
+     {
+      "id": "phone",
+      "label": "Phone alert"
+     }
+    ],
+    "arrows": [
+     {
+      "from": "sensor",
+      "to": "pi",
+      "label": "moisture"
+     },
+     {
+      "from": "pi",
+      "to": "pump",
+      "label": "if dry"
+     },
+     {
+      "from": "pi",
+      "to": "phone"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Diagrams build up step by step,",
+     "cue": "item-1"
+    },
+    {
+     "text": "so each part makes sense before the next.",
+     "cue": "item-3"
+    }
+   ]
+  },
+  {
+   "id": "custom",
+   "component": "custom",
+   "chapter": "Your own scenes",
+   "props": {
+    "file": "scenes/sunflower.js",
+    "data": {
+     "heading": "Or anything you can describe",
+     "seeds": 260
+    }
+   },
+   "sentences": [
+    {
+     "text": "And when nothing fits, a scene can be drawn from scratch.",
+     "cue": "grow"
+    },
+    {
+     "text": "Just describe what you want to see."
+    }
+   ]
+  },
+  {
+   "id": "summary",
+   "component": "summary",
+   "chapter": "Summary",
+   "props": {
+    "heading": "To sum up",
+    "items": [
+     {
+      "text": "Describe your video",
+      "note": "Add screenshots, clips or notes"
+     },
+     {
+      "text": "Watch it in the preview",
+      "note": "Ask for changes in plain words"
+     },
+     {
+      "text": "Save it in any theme and shape"
+     }
+    ],
+    "next": "Try it with your own project"
+   },
+   "sentences": [
+    {
+     "text": "So, describe your video,",
+     "cue": "item-1"
+    },
+    {
+     "text": "watch it in the preview,",
+     "cue": "item-2"
+    },
+    {
+     "text": "and save it in any theme and shape.",
+     "cue": "item-3"
+    },
+    {
+     "text": "Now try it with your own project.",
+     "cue": "next"
+    }
+   ]
+  }
+ ]
+}
