@@ -2,6 +2,7 @@
   --font: -apple-system, "Helvetica Neue", Arial, sans-serif;
   --heading-weight: 700;
   --background: linear-gradient(180deg, #ffffff 0%, #eef1f6 100%);
+  --surface: #f8f9fc;
   --grain: 0.03;
   --text: #17202e;
   --muted: #56627a;
@@ -13,4 +14,17 @@
   --frame-shadow: 0 24px 60px rgb(23 32 46 / 0.18);
   --caption-text: #fff;
   --caption-background: rgb(23 32 46 / 0.88);
+
+  /* Chart colors, in a fixed order that stays distinct for color-blind viewers. */
+  --chart-1: #1f6fe0;
+  --chart-2: #e8641f;
+  --chart-3: #00a383;
+  --chart-4: #d98f00;
+  --on-chart-1: #ffffff;
+  --on-chart: #17202e;
+  --chart-muted: #a3adbf;
+  --track: rgb(23 32 46 / 0.1);
+  --grid: rgb(23 32 46 / 0.16);
+  --good: #0a8f1e;
+  --bad: #dc3c3d;
 }
