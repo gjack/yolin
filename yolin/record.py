@@ -7,8 +7,9 @@ from pathlib import Path
 
 from yolin import YolinError, timeline as timelines
 from yolin.server import Server
+from yolin.shapes import SHAPES, Shape
 
-RESOLUTIONS = {"720p": 720, "1080p": 1080, "4k": 2160}
+RESOLUTIONS = {"720p": 720, "1080p": 1080, "4k": 2160}  # the shorter side
 QUALITIES = {  # x264 quality (lower is better), x264 speed, JPEG quality of each frame
     "draft": ("28", "veryfast", 80),
     "standard": ("18", "medium", 95),
@@ -20,6 +21,7 @@ CAPTIONS = ("both", "burned", "srt", "off")
 @dataclass
 class Options:
     theme: str | None = None  # the storyboard's theme
+    shape: str | None = None  # the storyboard's shape
     resolution: str = "1080p"
     fps: int = 30
     quality: str = "standard"
@@ -31,13 +33,13 @@ class Options:
             self.resolution, self.fps = "720p", 15
 
 
-async def _capture(url: str, total: int, options: Options, write, report) -> None:
+async def _capture(url: str, shape: Shape, total: int, options: Options, write, report) -> None:
     """Take every frame in order, sharing the work between several browsers."""
     from playwright.async_api import Error, async_playwright
 
     async def open_page(browser):
         page = await browser.new_page(
-            viewport={"width": 1920, "height": 1080},
+            viewport={"width": shape.width, "height": shape.height},
             device_scale_factor=RESOLUTIONS[options.resolution] / 1080,
         )
         await page.goto(url)
@@ -76,9 +78,10 @@ def render(project: Path, options: Options, report=lambda done, total: None) -> 
     project = project.resolve()
     timeline = timelines.build(project)
     theme = options.theme or timeline["theme"]
+    shape = options.shape or timeline["shape"]
     out = project / "out"
     out.mkdir(exist_ok=True)
-    name = f"{project.name}_{theme}_{options.resolution}"
+    name = "_".join([project.name, theme, *([shape] if shape != "wide" else []), options.resolution])
     if options.quality == "draft":
         name += "_draft"
     elif options.fps != 30:
@@ -105,10 +108,11 @@ def render(project: Path, options: Options, report=lambda done, total: None) -> 
     except FileNotFoundError:
         server.shutdown()
         raise YolinError("FFmpeg is missing. Install it with: brew install ffmpeg") from None
-    url = f"{server.url}/runtime/stage.html?theme={theme}&captions={int(burned)}"
+    url = f"{server.url}/runtime/stage.html?theme={theme}&shape={shape}&captions={int(burned)}"
     try:
         asyncio.run(_capture(
-            url, round(timeline["duration"] * options.fps), options, ffmpeg.stdin.write, report
+            url, SHAPES[shape], round(timeline["duration"] * options.fps), options,
+            ffmpeg.stdin.write, report
         ))
         _, errors = ffmpeg.communicate()
         if ffmpeg.returncode:
