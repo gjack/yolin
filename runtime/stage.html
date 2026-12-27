@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Yolin stage</title>
+<link rel="stylesheet" href="/runtime/stage.css">
+<div id="stage"></div>
+<script type="module">
+  import { createPlayer } from "/runtime/player.js";
+
+  const options = new URLSearchParams(location.search);
+  const stage = document.getElementById("stage");
+  let themeLink;
+
+  // Swap the theme only once the new one has loaded, so nothing flashes unstyled.
+  function setTheme(name) {
+    return new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = `/runtime/themes/${name}.css`;
+      link.onload = () => {
+        themeLink?.remove();
+        themeLink = link;
+        resolve();
+      };
+      link.onerror = () => reject(new Error(`Can't load the theme ${name}`));
+      document.head.append(link);
+    });
+  }
+
+  function fit() {
+    const scale = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const x = (innerWidth - 1920 * scale) / 2;
+    const y = (innerHeight - 1080 * scale) / 2;
+    stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+  }
+
+  async function start() {
+    addEventListener("resize", fit);
+    fit();
+    const timeline = await (await fetch("/project/cache/timeline.json")).json();
+    await setTheme(options.get("theme") || timeline.theme);
+    const player = await createPlayer(stage, timeline);
+    player.captions.setVisible(options.get("captions") !== "0");
+    return { ...player, setTheme };
+  }
+
+  window.yolinReady = start();
+</script>
+</html>

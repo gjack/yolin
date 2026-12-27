@@ -1,0 +1,194 @@
+// The timeline engine. seek(t) puts every animation exactly where it belongs at
+// time t, so the live preview and the frame-by-frame recorder show the same thing.
+
+import { components } from "./components.js";
+import { createCaptions } from "./captions.js";
+
+const FADE = 0.5; // crossfade between scenes, in seconds
+
+const EASES = {
+  linear: (p) => p,
+  out: (p) => 1 - (1 - p) ** 3,
+  inOut: (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
+};
+
+export const progress = (t, start, length, ease = "out") =>
+  EASES[ease](Math.min(1, Math.max(0, (t - start) / length)));
+
+export function element(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+// Clips are drawn onto a canvas, which always shows the frame we asked for.
+class Clip {
+  constructor(info, start) {
+    this.info = info;
+    this.start = start;
+    this.el = element("canvas");
+    this.el.width = info.width;
+    this.el.height = info.height;
+    this.video = element("video");
+    this.video.muted = true;
+    this.video.playsInline = true;
+    this.video.preload = "auto";
+  }
+
+  async load() {
+    const blob = await (await fetch(this.info.src)).blob();
+    await new Promise((resolve, reject) => {
+      this.video.onloadeddata = resolve;
+      this.video.onerror = () => reject(new Error(`Can't play ${this.info.src}`));
+      this.video.src = URL.createObjectURL(blob);
+    });
+    this.draw();
+  }
+
+  draw() {
+    this.el.getContext("2d").drawImage(this.video, 0, 0, this.el.width, this.el.height);
+  }
+
+  // The middle of a frame, so rounding can't land on its neighbor.
+  frameTime(t) {
+    const { fps, duration } = this.info;
+    const last = Math.max(0, Math.round(duration * fps) - 1);
+    const frame = Math.min(last, Math.max(0, Math.floor((t - this.start) * fps + 1e-6)));
+    return (frame + 0.5) / fps;
+  }
+
+  async show(t) {
+    const target = this.frameTime(t);
+    this.video.pause();
+    this.wanted = target;
+    if (Math.abs(this.video.currentTime - target) > 1e-3) {
+      await new Promise((resolve) => {
+        this.video.addEventListener("seeked", resolve, { once: true });
+        this.video.currentTime = target;
+      });
+    }
+    if (this.wanted === target) this.draw();
+  }
+
+  // During live playback the clip runs by itself and is only nudged if it drifts.
+  play(t) {
+    const target = this.frameTime(t);
+    const local = t - this.start;
+    if (local < 0 || local >= this.info.duration) return void this.show(t);
+    this.wanted = null;
+    if (Math.abs(this.video.currentTime - target) > 0.15) this.video.currentTime = target;
+    if (this.video.paused) this.video.play().catch(() => {});
+    this.draw();
+  }
+}
+
+class Scene {
+  constructor(data) {
+    this.data = data;
+    this.tweens = [];
+    this.frames = [];
+    this.clips = [];
+    this.loading = [];
+    this.el = element("section", `scene scene-${data.component}`);
+    components[data.component](this, data.props);
+  }
+
+  get start() {
+    return this.data.start;
+  }
+
+  // When a cue fires, or the fallback if no sentence uses it.
+  cue(name, fallback) {
+    return this.data.sentences.find((s) => s.cue === name)?.cueTime ?? fallback;
+  }
+
+  add(parent, tag, className, text) {
+    const el = element(tag, className, text);
+    parent.append(el);
+    return el;
+  }
+
+  // Animate opacity, x, y or scale, each given as [from, to].
+  tween(el, start, length, values, ease) {
+    this.tweens.push({ el, start, length, values, ease });
+  }
+
+  onFrame(draw) {
+    this.frames.push(draw);
+  }
+
+  // A framed screenshot or clip that fits inside the given size.
+  media(parent, info, maxWidth, maxHeight) {
+    const fit = Math.min(maxWidth / info.width, maxHeight / info.height);
+    const frame = this.add(parent, "div", "frame");
+    frame.style.width = `${Math.round(info.width * fit)}px`;
+    frame.style.height = `${Math.round(info.height * fit)}px`;
+    let picture;
+    if (info.kind === "video") {
+      const clip = new Clip(info, this.start);
+      this.clips.push(clip);
+      this.loading.push(clip.load());
+      picture = clip.el;
+    } else {
+      picture = element("img");
+      picture.src = info.src;
+      this.loading.push(picture.decode());
+    }
+    frame.append(picture);
+    return { frame, picture };
+  }
+
+  update(t) {
+    const states = new Map();
+    for (const { el, start, length, values, ease } of this.tweens) {
+      const state = states.get(el) ?? {};
+      states.set(el, state);
+      const p = progress(t, start, length, ease);
+      for (const [name, [from, to]] of Object.entries(values)) {
+        if (t >= start || !(name in state)) state[name] = from + (to - from) * p;
+      }
+    }
+    for (const [el, { opacity, x = 0, y = 0, scale = 1 }] of states) {
+      if (opacity !== undefined) el.style.opacity = opacity;
+      el.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    }
+    for (const draw of this.frames) draw(t);
+  }
+}
+
+export async function createPlayer(stage, timeline) {
+  const holder = element("div", "scenes");
+  const scenes = timeline.scenes.map((data) => new Scene(data));
+  holder.append(...scenes.map((scene) => scene.el));
+  const captions = createCaptions(timeline);
+  stage.replaceChildren(element("div", "backdrop"), holder, captions.el);
+  await Promise.all([document.fonts.ready, ...scenes.flatMap((scene) => scene.loading)]);
+
+  // Resolves once every clip shows the right frame.
+  async function seek(t, { playing = false } = {}) {
+    const waiting = [];
+    scenes.forEach((scene, i) => {
+      const next = scenes[i + 1];
+      const visible = t >= scene.start && (!next || t < next.start + FADE);
+      scene.el.style.display = visible ? "" : "none";
+      if (!visible) {
+        for (const clip of scene.clips) clip.video.pause();
+        return;
+      }
+      const fadeIn = i ? progress(t, scene.start, FADE, "inOut") : 1;
+      const fadeOut = next ? progress(t, next.start, FADE, "inOut") : 0;
+      scene.el.style.opacity = fadeIn * (1 - fadeOut);
+      scene.update(t);
+      for (const clip of scene.clips) {
+        if (playing) clip.play(t);
+        else waiting.push(clip.show(t));
+      }
+    });
+    captions.update(t);
+    await Promise.all(waiting);
+  }
+
+  await seek(0);
+  return { timeline, duration: timeline.duration, seek, captions };
+}
