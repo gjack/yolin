@@ -52,6 +52,7 @@ def build(project: Path, speak=voice.synthesize) -> dict:
     """Voice what changed, then write cache/timeline.json and cache/audio.wav."""
     project = project.resolve()
     board = storyboard.load(project)
+    has_style = storyboard.check_style(project)
     files = {
         scene.props["media"]: media.prepare(project, scene.props["media"])
         for scene in board.scenes if scene.props.get("media")
@@ -62,6 +63,7 @@ def build(project: Path, speak=voice.synthesize) -> dict:
         for scene in board.scenes
     ]
     timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
+    timeline["style"] = has_style
     for scene in timeline["scenes"]:
         if scene["props"].get("media"):
             scene["props"]["media"] = files[scene["props"]["media"]]

@@ -112,6 +112,22 @@ class Storyboard(Model):
         return text
 
 
+def check_style(project: Path) -> bool:
+    """Return whether the project has a style.css, after checking it can be recorded."""
+    path = project / "style.css"
+    if not path.is_file():
+        return False
+    css = re.sub(r"/\*.*?\*/", "", path.read_text(), flags=re.S)
+    if re.search(r"(?<![\w-])(animation|transition)[\w-]*\s*:|@keyframes", css):
+        raise YolinError(
+            "style.css can't use CSS animations or transitions, because they wouldn't match "
+            "between the preview and the saved video. Use cues in the storyboard instead."
+        )
+    if re.search(r"@import|url\(\s*['\"]?\s*(https?:)?//", css, re.I):
+        raise YolinError("style.css can't load anything from the web. Put files in inputs instead.")
+    return True
+
+
 def load(project: Path) -> Storyboard:
     path = project / "storyboard.json"
     try:

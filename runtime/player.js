@@ -91,6 +91,7 @@ class Scene {
     this.clips = [];
     this.loading = [];
     this.el = element("section", `scene scene-${data.component}`);
+    this.el.dataset.scene = data.id; // lets a video's style.css pick out one scene
     components[data.component](this, data.props);
   }
 
@@ -189,6 +190,24 @@ export async function createPlayer(stage, timeline) {
     await Promise.all(waiting);
   }
 
+  // Tell the styles how wide each title's text really is, since a wrapped line
+  // leaves its box wider than the words.
+  function measure() {
+    for (const { el } of scenes) {
+      const { display } = el.style;
+      el.style.display = "";
+      for (const heading of el.querySelectorAll("h1")) {
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
+        const width = range.getBoundingClientRect().width / scale;
+        heading.parentElement.style.setProperty("--text-width", `${Math.round(width)}px`);
+      }
+      el.style.display = display;
+    }
+  }
+
+  measure();
   await seek(0);
-  return { timeline, duration: timeline.duration, seek, captions };
+  return { timeline, duration: timeline.duration, seek, captions, measure };
 }

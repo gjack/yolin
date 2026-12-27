@@ -16,7 +16,7 @@ function title(scene, { heading, subheading, media }) {
   h1.style.fontSize = headingSize(heading, media ? 116 : 148);
   scene.tween(h1, at + 0.15, 0.9, { opacity: [0, 1], y: [50, 0] });
   const rule = scene.add(text, "div", "rule");
-  scene.onFrame((t) => (rule.style.width = `${160 * progress(t, at + 0.5, 0.8)}px`));
+  scene.onFrame((t) => rule.style.setProperty("--progress", progress(t, at + 0.5, 0.8)));
   if (subheading) {
     const p = scene.add(text, "p", "", subheading);
     scene.tween(p, scene.cue("subheading", at + 0.6), 0.8, { opacity: [0, 1], y: [30, 0] });

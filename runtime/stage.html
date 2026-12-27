@@ -10,20 +10,24 @@
   const options = new URLSearchParams(location.search);
   const stage = document.getElementById("stage");
   let themeLink;
+  let styleLink = null; // the video's own styles, which always come after the theme
 
   // Swap the theme only once the new one has loaded, so nothing flashes unstyled.
-  function setTheme(name) {
+  async function setTheme(name) {
+    const link = await addStyles(`/runtime/themes/${name}.css`, styleLink);
+    themeLink?.remove();
+    themeLink = link;
+    document.documentElement.dataset.theme = name;
+  }
+
+  function addStyles(href, before = null) {
     return new Promise((resolve, reject) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `/runtime/themes/${name}.css`;
-      link.onload = () => {
-        themeLink?.remove();
-        themeLink = link;
-        resolve();
-      };
-      link.onerror = () => reject(new Error(`Can't load the theme ${name}`));
-      document.head.append(link);
+      link.href = href;
+      link.onload = () => resolve(link);
+      link.onerror = () => reject(new Error(`Can't load ${href}`));
+      document.head.insertBefore(link, before);
     });
   }
 
@@ -38,10 +42,17 @@
     addEventListener("resize", fit);
     fit();
     const timeline = await (await fetch("/project/cache/timeline.json")).json();
+    if (timeline.style) styleLink = await addStyles("/project/style.css");
     await setTheme(options.get("theme") || timeline.theme);
     const player = await createPlayer(stage, timeline);
     player.captions.setVisible(options.get("captions") !== "0");
-    return { ...player, setTheme };
+    return {
+      ...player,
+      async setTheme(name) {
+        await setTheme(name);
+        player.measure();
+      },
+    };
   }
 
   window.yolinReady = start();
