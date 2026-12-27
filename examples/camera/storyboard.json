@@ -1,0 +1,176 @@
+{
+ "title": "Camera moves",
+ "theme": "midnight",
+ "music": {
+  "track": "calm",
+  "volume": 0.12
+ },
+ "scenes": [
+  {
+   "id": "drift",
+   "component": "media",
+   "props": {
+    "media": "inputs/dashboard.png"
+   },
+   "effects": [
+    {
+     "effect": "drift",
+     "x": 0.8,
+     "y": 0.2,
+     "scale": 1.2
+    }
+   ],
+   "sentences": [
+    {
+     "text": "The camera can drift slowly closer, so a picture is never quite still."
+    }
+   ]
+  },
+  {
+   "id": "pan",
+   "component": "media",
+   "props": {
+    "media": "inputs/dashboard.png"
+   },
+   "effects": [
+    {
+     "effect": "pan",
+     "x": 0.2,
+     "y": 0.6,
+     "to_x": 0.85,
+     "to_y": 0.25,
+     "scale": 2
+    }
+   ],
+   "sentences": [
+    {
+     "text": "It can also travel across a picture, from one part of it to another."
+    }
+   ]
+  },
+  {
+   "id": "tilt",
+   "component": "title",
+   "props": {
+    "heading": "Seen from the side",
+    "media": "inputs/dashboard.png"
+   },
+   "effects": [
+    {
+     "effect": "tilt"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "A small tilt makes a screenshot feel like a real thing."
+    }
+   ]
+  },
+  {
+   "id": "focus-spot",
+   "component": "media",
+   "props": {
+    "media": "inputs/dashboard.png",
+    "heading": "Only this part"
+   },
+   "effects": [
+    {
+     "effect": "focus",
+     "on": "picture",
+     "x": 0.81,
+     "y": 0.21,
+     "size": 0.34,
+     "when": "everything else",
+     "until": "and then"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "To talk about one part, everything else can go out of focus,"
+    },
+    {
+     "text": "and then come back."
+    }
+   ]
+  },
+  {
+   "id": "focus-row",
+   "component": "bars",
+   "props": {
+    "heading": "Waterings this month",
+    "items": [
+     {
+      "label": "Monstera",
+      "value": 12
+     },
+     {
+      "label": "Basil",
+      "value": 21
+     },
+     {
+      "label": "Cactus",
+      "value": 2
+     }
+    ]
+   },
+   "effects": [
+    {
+     "effect": "focus",
+     "on": "Cactus",
+     "when": "charts"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "That works on charts too, for one bar at a time,"
+    }
+   ]
+  },
+  {
+   "id": "focus-code",
+   "component": "code",
+   "props": {
+    "language": "python",
+    "title": "water.py",
+    "code": "for plant in plants:\n    if plant.moisture() < 30:\n        pump.run(plant.valve)"
+   },
+   "effects": [
+    {
+     "effect": "focus",
+     "on": "pump.run",
+     "when": "code"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "and on code, where one line can stand out from the rest."
+    }
+   ]
+  },
+  {
+   "id": "confetti",
+   "component": "title",
+   "props": {
+    "heading": "All the plants are alive!"
+   },
+   "effects": [
+    {
+     "effect": "pop",
+     "on": "heading"
+    },
+    {
+     "effect": "confetti",
+     "when": "confetti"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "And when something deserves it, there's confetti!"
+    },
+    {
+     "text": "Once in a video is enough."
+    }
+   ]
+  }
+ ]
+}
