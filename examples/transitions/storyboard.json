@@ -1,0 +1,355 @@
+{
+ "title": "From one scene to the next",
+ "theme": "midnight",
+ "music": {
+  "track": "calm",
+  "volume": 0.12
+ },
+ "scenes": [
+  {
+   "id": "opening",
+   "component": "title",
+   "props": {
+    "heading": "From one scene to the next",
+    "subheading": "Every transition in Yolin"
+   },
+   "sentences": [
+    {
+     "text": "Here's every way to get from one scene to the next.",
+     "cue": "subheading"
+    }
+   ]
+  },
+  {
+   "id": "slide",
+   "component": "stat",
+   "transition": "slide",
+   "props": {
+    "to": 12480,
+    "label": "soil readings",
+    "note": "slide"
+   },
+   "sentences": [
+    {
+     "text": "A slide moves things along.",
+     "cue": "note"
+    }
+   ]
+  },
+  {
+   "id": "slide-up",
+   "component": "stat",
+   "transition": "slide-up",
+   "props": {
+    "to": 214,
+    "label": "waterings",
+    "note": "slide-up"
+   },
+   "sentences": [
+    {
+     "text": "It can also go up, which suits vertical videos.",
+     "cue": "note"
+    }
+   ]
+  },
+  {
+   "id": "wipe",
+   "component": "bars",
+   "transition": "wipe",
+   "props": {
+    "heading": "Wipe",
+    "suffix": " L",
+    "items": [
+     {
+      "label": "Peace lily",
+      "value": 6.4
+     },
+     {
+      "label": "Monstera",
+      "value": 4.1
+     },
+     {
+      "label": "Fern",
+      "value": 3.8
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "A wipe starts a new topic."
+    }
+   ]
+  },
+  {
+   "id": "zoom",
+   "component": "media",
+   "transition": "zoom",
+   "props": {
+    "media": "inputs/dashboard.png",
+    "heading": "Zoom"
+   },
+   "sentences": [
+    {
+     "text": "A zoom goes into the details."
+    }
+   ]
+  },
+  {
+   "id": "blur",
+   "component": "status",
+   "transition": "blur",
+   "props": {
+    "heading": "Blur",
+    "items": [
+     {
+      "text": "Soil sensor",
+      "status": "done"
+     },
+     {
+      "text": "Balcony version",
+      "status": "doing"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "A blur is softer."
+    }
+   ]
+  },
+  {
+   "id": "cut",
+   "component": "title",
+   "transition": "cut",
+   "props": {
+    "heading": "Magic move"
+   },
+   "sentences": [
+    {
+     "text": "A cut is instant."
+    },
+    {
+     "text": "And magic move carries things from one scene into the next."
+    }
+   ]
+  },
+  {
+   "id": "picture-small",
+   "component": "title",
+   "transition": "fade",
+   "props": {
+    "heading": "Everything in one place",
+    "media": "inputs/dashboard.png"
+   },
+   "sentences": [
+    {
+     "text": "A picture can start out small,"
+    }
+   ]
+  },
+  {
+   "id": "picture-large",
+   "component": "media",
+   "transition": "move",
+   "props": {
+    "heading": "Everything in one place",
+    "media": "inputs/dashboard.png",
+    "zoom": {
+     "x": 0.95,
+     "y": 0.2,
+     "scale": 2.2
+    }
+   },
+   "sentences": [
+    {
+     "text": "and then take over the screen."
+    },
+    {
+     "text": "Zoom in,",
+     "cue": "zoom"
+    }
+   ]
+  },
+  {
+   "id": "picture-back",
+   "component": "title",
+   "transition": "move",
+   "props": {
+    "heading": "All readings at a glance",
+    "media": "inputs/dashboard.png"
+   },
+   "sentences": [
+    {
+     "text": "and it can go back."
+    }
+   ]
+  },
+  {
+   "id": "diagram-small",
+   "component": "diagram",
+   "transition": "fade",
+   "props": {
+    "heading": "How it works",
+    "boxes": [
+     {
+      "id": "sensor",
+      "label": "Soil sensor",
+      "color": 3
+     },
+     {
+      "id": "pi",
+      "label": "Raspberry Pi"
+     },
+     {
+      "id": "pump",
+      "label": "Pump",
+      "color": 1
+     }
+    ],
+    "arrows": [
+     {
+      "from": "sensor",
+      "to": "pi"
+     },
+     {
+      "from": "pi",
+      "to": "pump"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "A diagram can start simple,"
+    }
+   ]
+  },
+  {
+   "id": "diagram-large",
+   "component": "diagram",
+   "transition": "move",
+   "props": {
+    "heading": "How it works",
+    "boxes": [
+     {
+      "id": "sensor",
+      "label": "Soil sensor",
+      "color": 3
+     },
+     {
+      "id": "rain",
+      "label": "Rain forecast",
+      "color": 4
+     },
+     {
+      "id": "pi",
+      "label": "Raspberry Pi"
+     },
+     {
+      "id": "pump",
+      "label": "Pump",
+      "color": 1
+     },
+     {
+      "id": "phone",
+      "label": "Phone alert"
+     }
+    ],
+    "arrows": [
+     {
+      "from": "sensor",
+      "to": "pi"
+     },
+     {
+      "from": "pi",
+      "to": "pump"
+     },
+     {
+      "from": "rain",
+      "to": "pi"
+     },
+     {
+      "from": "pi",
+      "to": "phone"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "and make room for more."
+    }
+   ]
+  },
+  {
+   "id": "code-short",
+   "component": "code",
+   "transition": "fade",
+   "props": {
+    "heading": "The code",
+    "title": "water.py",
+    "language": "python",
+    "code": "for plant in plants:\n    if plant.moisture() < 30:\n        pump.run(plant.valve)"
+   },
+   "sentences": [
+    {
+     "text": "Lines of code slide apart"
+    }
+   ]
+  },
+  {
+   "id": "code-long",
+   "component": "code",
+   "transition": "move",
+   "props": {
+    "heading": "The code",
+    "title": "water.py",
+    "language": "python",
+    "code": "while True:\n    for plant in plants:\n        if plant.moisture() < 30:\n            pump.run(plant.valve)\n            notify(plant.name)\n    time.sleep(600)",
+    "steps": [
+     {
+      "lines": "5",
+      "note": "New: a message on your phone"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "when new ones are added.",
+     "cue": "item-1"
+    }
+   ]
+  },
+  {
+   "id": "closing",
+   "component": "summary",
+   "transition": "fade",
+   "props": {
+    "heading": "Which one to use",
+    "items": [
+     {
+      "text": "Fade most of the time"
+     },
+     {
+      "text": "Move when something stays"
+     },
+     {
+      "text": "Slide, wipe or zoom for a new topic"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Fade most of the time,",
+     "cue": "item-1"
+    },
+    {
+     "text": "move when something stays on screen,",
+     "cue": "item-2"
+    },
+    {
+     "text": "and save the others for a new topic.",
+     "cue": "item-3"
+    }
+   ]
+  }
+ ]
+}
