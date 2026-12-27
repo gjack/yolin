@@ -11,7 +11,8 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 ## Steps
 
 1. **Gather.** Put the project in the user's own folder, never inside the plugin:
-   `<name>/inputs/` for screenshots, GIFs and recordings, and `<name>/storyboard.json`. Look
+   `<name>/inputs/` for screenshots, GIFs and recordings, `<name>/storyboard.json`, and
+   optionally `<name>/style.css`. Look
    at every image. For clips, sample a few frames with FFmpeg. Tell the user if you see
    names, emails, keys or other personal data, and ask before using that file.
 2. **Agree on the script.** Show the user the scenes and the full narration. Wait for their
@@ -59,6 +60,30 @@ far into the sentence), `pause` (seconds of silence afterwards) and `say`.
 
 `media` is a path such as `inputs/dashboard.png`. PNG, JPG, WebP, GIF, MOV, MP4 and WebM
 work. Clips play from the start of their scene without sound, and hold their last frame.
+
+## Custom looks
+
+The themes and components are starting points, not limits. When the user wants something to
+look different ("make the line wider", "a bigger green number"), write CSS in the project's
+`style.css`. It applies on top of the theme, to this video only. Don't tell the user that
+something can't be changed because it has no field in the storyboard.
+
+- Class names are in `${CLAUDE_PLUGIN_ROOT}/runtime/stage.css`: `.rule`, `.number`, `.label`,
+  `.chip`, `.frame`, `.captions span` and so on. Colors and fonts are variables, listed in
+  `runtime/themes/`.
+- `[data-scene="readings"] .number` styles one scene, by its `id`. `[data-theme="daylight"]`
+  styles one theme.
+- The line under a title takes its length from `--rule-width`. `var(--text-width)` makes it
+  as wide as the title.
+- Animations set `transform` and `opacity`, so use `translate`, `scale`, margins or colors
+  to adjust things that move.
+- CSS animations and transitions are refused, because they wouldn't match between the
+  preview and the saved video. Loading anything from the web is refused too.
+- Everything is laid out on a 1920 x 1080 page. Keep the bottom 200 pixels clear for
+  captions.
+
+After each change, look at every scene it affects, in each theme the user plans to save.
+Check for overflowing text, overlaps and colors that are hard to read.
 
 ## Saving
 
