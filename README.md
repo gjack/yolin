@@ -5,8 +5,8 @@ animated videos, with voiceover, music and captions. Rendering runs on your own 
 with free, open-source software.
 
 **Status:** early development. The core engine works, with titles, big numbers,
-screenshots, clips and nine kinds of chart or list, in two themes. Progress is tracked in
-the issues.
+screenshots, clips, nine kinds of chart or list, code panels and diagrams, in two themes.
+Progress is tracked in the issues.
 
 ## Try the sample
 
@@ -21,7 +21,7 @@ bin/yolin render examples/plant-bot
 `storyboard.json`, or `style.css`, which holds the looks for that one video. `render` saves
 an MP4 and subtitles in `examples/plant-bot/out/`. Add `--help` to see the options.
 
-`examples/charts` shows every chart.
+`examples/charts` shows every chart, and `examples/code-and-diagrams` shows the rest.
 
 ## Development setup
 
