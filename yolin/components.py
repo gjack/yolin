@@ -240,3 +240,16 @@ class StatusProps(Model):
 
 
 COMPONENTS["status"] = Component(StatusProps, items="items")
+
+
+class CheckItem(Model):
+    text: str
+    ok: bool = True  # false shows a cross instead of a tick
+
+
+class ChecklistProps(Model):
+    heading: str | None = None
+    items: list[CheckItem] = Field(min_length=1, max_length=7)
+
+
+COMPONENTS["checklist"] = Component(ChecklistProps, items="items")

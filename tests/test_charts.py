@@ -64,6 +64,10 @@ class ChartTest(unittest.TestCase):
         self.refuse("'done', 'doing', 'todo' or 'blocked'", "status",
                     items=[{"text": "A", "status": "maybe"}])
 
+    def test_checklist(self):
+        self.assertEqual(self.accept("checklist", items=[{"text": "A"}, {"text": "B", "ok": False}]),
+                         {"item-1", "item-2"})
+
 
 if __name__ == "__main__":
     unittest.main()
