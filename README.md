@@ -7,7 +7,8 @@ with free, open-source software.
 **Status:** early development. The core engine works, with titles, big numbers,
 screenshots, clips, nine kinds of chart or list, code panels, diagrams, summaries and
 scenes written for one video, in five themes. Private details in screenshots and clips can
-be blurred. Videos can be wide, vertical or square. Progress is tracked in the issues.
+be blurred. Videos can be wide, vertical or square, with eight transitions between
+scenes. Progress is tracked in the issues.
 
 ## Try the sample
 
@@ -23,7 +24,8 @@ bin/yolin render examples/plant-bot
 an MP4 and subtitles in `examples/plant-bot/out/`. Add `--help` to see the options.
 
 `examples/everything` has every kind of scene in one video. `examples/charts`,
-`examples/code-and-diagrams` and `examples/custom-scenes` show more of some of them.
+`examples/code-and-diagrams` and `examples/custom-scenes` show more of some of them,
+and `examples/transitions` shows every way to go from one to the next.
 `bin/yolin frames` saves pictures of every scene, to check them quickly.
 
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
