@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from yolin import diagram
+from yolin import diagram, shapes
 
 
 def boxes(*names):
@@ -69,9 +69,9 @@ class DiagramTest(unittest.TestCase):
                 for box in placed["boxes"]:
                     points += [(box["x"], box["y"]), (box["x"] + box["width"], box["y"] + box["height"])]
                 for x, y in points:
-                    self.assertTrue(-1 <= x + dx <= diagram.WIDTH + 1, x + dx)
+                    self.assertTrue(-1 <= x + dx <= diagram.ROOM[0] + 1, x + dx)
                     self.assertTrue(-1 <= y + dy <= placed["height"] + 1, y + dy)
-                self.assertLessEqual(placed["height"], diagram.HEIGHT + 1)
+                self.assertLessEqual(placed["height"], diagram.ROOM[1] + 1)
 
     def test_boxes_do_not_overlap(self):
         for name, placed in self.each():
@@ -88,6 +88,16 @@ class DiagramTest(unittest.TestCase):
         self.assertEqual(len({box["x"] for box in placed["boxes"]}), 1)
         *_, last, around = placed["arrows"]
         self.assertNotEqual(last["tips"], around["tips"])  # they arrive on different sides
+
+    def test_every_shape_gets_a_layout_that_fits(self):
+        chain = [f"Step {n}" for n in range(6)]
+        cases = [*SHAPES.values(), (boxes(*chain), [arrow(*pair, "then") for pair in zip(chain, chain[1:])])]
+        for items, arrows in cases:
+            for name, placed in diagram.layouts(items, arrows, "right").items():
+                with self.subTest(name):
+                    width, height = shapes.SHAPES[name].room
+                    self.assertLessEqual(placed["width"] * placed["zoom"], width + 1)
+                    self.assertLessEqual(placed["height"] * placed["zoom"], height - 139)
 
     def test_too_much_is_explained(self):
         items = boxes(*(f"unreasonably-long-name-{n}" for n in range(12)))

@@ -336,7 +336,7 @@ class DiagramProps(Model):
 
 def lay_out(_project: Path | None, props: dict) -> dict:
     return {"heading": props["heading"],
-            **diagram.layout(props["boxes"], props["arrows"], props["direction"])}
+            "layouts": diagram.layouts(props["boxes"], props["arrows"], props["direction"])}
 
 
 COMPONENTS["diagram"] = Component(DiagramProps, items="boxes", arrows="arrows", prepare=lay_out)
