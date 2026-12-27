@@ -11,7 +11,7 @@ from pathlib import Path
 
 import soundfile as sf
 
-from yolin import mix, music, storyboard, voice
+from yolin import mix, music, sounds, storyboard, voice
 from yolin.shapes import SHAPES
 
 LEAD_IN = 0.7  # silence before the first sentence
@@ -52,7 +52,7 @@ def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
         scenes.append({"id": scene.id, "component": scene.component, "props": scene.props,
                        "chapter": scene.chapter,
                        "transition": scene.transition or board.transition, "start": round(start, 4), "sentences": sentences,
-                       "effects": effects})
+                       "effects": effects, "sounds": scene.sounds})
     # A whole number of frames at 15, 30 and 60 fps.
     duration = math.ceil((scenes[-1]["sentences"][-1]["end"] + TAIL) * 15) / 15
     for scene, following in zip(scenes, scenes[1:]):
@@ -85,7 +85,9 @@ def build(project: Path, speak=voice.synthesize) -> dict:
     ]
     duration = timeline["duration"]
     track = music.compose(board.music.track, round(duration * voice.RATE)) if board.music else None
-    audio = mix.soundtrack(placed, duration, track, board.music.volume if board.music else 0)
+    events = sounds.find(timeline["scenes"], board.sounds.amount == "all") if board.sounds else []
+    extra = sounds.track(events, board.sounds.pack, round(duration * voice.RATE)) * board.sounds.volume if events else None
+    audio = mix.soundtrack(placed, duration, track, board.music.volume if board.music else 0, extra)
 
     cache = project / "cache"
     sf.write(cache / "audio.part", audio, voice.RATE, format="WAV", subtype="PCM_16")

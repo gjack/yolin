@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from yolin import YolinError, custom, media
+from yolin import YolinError, custom, media, sounds
 from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
 
@@ -89,6 +89,7 @@ class Scene(Model):
     chapter: str | None = None
     transition: Literal[TRANSITIONS] | None = None  # the storyboard's, unless it has its own
     effects: list[Effect] = []
+    sounds: bool = True  # false keeps this scene free of sound effects
 
     @model_validator(mode="after")
     def check_component(self):
@@ -128,6 +129,12 @@ class Music(Model):
     volume: float = Field(0.12, ge=0, le=1)  # loudness compared with the voice
 
 
+class Sounds(Model):
+    pack: Literal[tuple(sounds.PACKS)] = "subtle"
+    amount: Literal["some", "all"] = "all"  # some is only for effects that stand out, like confetti
+    volume: float = Field(1, ge=0, le=2)
+
+
 class Blur(Model):
     """A part of a picture or clip to make unreadable, as fractions of its size."""
 
@@ -153,6 +160,7 @@ class Storyboard(Model):
     speed: float = Field(1.0, ge=0.5, le=2)
     pronunciations: dict[str, str] = {}  # word -> spelling that the voice reads correctly
     music: Music | None = Music()
+    sounds: Sounds | None = Sounds(amount="some")
     transition: Literal[TRANSITIONS] = "fade"
     motion: Literal[MOTIONS] = "normal"  # how lively things are as they arrive
     blur: dict[str, list[Blur]] = {}  # file -> what to hide in it, wherever it's used

@@ -1,4 +1,4 @@
-"""Sound effects, made in code like the music."""
+"""Sound effects, made in code like the music, and placed where things happen on screen."""
 
 from typing import NamedTuple
 
@@ -6,8 +6,11 @@ import numpy as np
 
 from yolin.voice import RATE
 
-# From the most to the least important
+# From the most to the least important, for when two would be too close together
 KINDS = ("burst", "bad", "good", "shine", "pop", "whoosh", "stroke", "count", "type")
+STANDOUT = ("confetti", "shake", "pop", "shine")  # effects that would feel odd without a sound
+CLOSEST = 0.18  # seconds between the starts of two sounds
+SWEEPS = {"slide": 0.35, "slide-up": 0.35, "wipe": 0.35, "zoom": 0.3, "move": 0.45, "blur": 0.3}  # when they're fastest
 
 
 class Pack(NamedTuple):
@@ -28,6 +31,117 @@ PACKS = {
 # How loud each kind is within its pack
 LEVELS = {"burst": 1.5, "bad": 0.9, "good": 0.8, "shine": 0.6, "pop": 0.8, "whoosh": 0.8, "stroke": 0.45,
           "count": 0.3, "type": 0.35}
+
+
+class Event(NamedTuple):
+    at: float  # when it's strongest
+    kind: str
+    length: float = 0  # for sounds that go on, like typing
+
+
+# --- When ---------------------------------------------------------------------------------
+
+
+def _cue(scene: dict, name: str) -> float | None:
+    return next((s["cueTime"] for s in scene["sentences"] if s["cue"] == name), None)
+
+
+def _shown(scene: dict, on: str) -> tuple[float | None, str]:
+    """When something in a scene usually appears, if it's known here, and its words."""
+    props = scene["props"]
+    has = lambda text: isinstance(text, str) and on.lower() in text.lower()
+    if on == "heading" or has(props.get("heading")):
+        return scene["start"] + 0.15, props.get("heading") or ""
+    if on == "number":
+        return scene["start"] + 0.1, ""
+    if on == "picture":
+        return _cue(scene, "media") or scene["start"] + (0.4 if scene["component"] == "title" else 0.15), ""
+    for name in ("subheading", "note", "next"):
+        if on == name or has(props.get(name)):
+            return _cue(scene, name), props.get(name) or ""
+    for n, item in enumerate(props.get("items") or [], 1):
+        if isinstance(item, dict) and any(has(item.get(key)) for key in ("text", "label")):
+            return _cue(scene, f"item-{n}"), item.get("text") or item.get("label")
+    return None, on
+
+
+def _effect(scene: dict, fx: dict) -> Event | None:
+    name, at, words = fx["effect"], fx["at"], fx["on"] or ""
+    if at is None:
+        at, words = _shown(scene, words)
+    elif name == "typewriter":
+        words = _shown(scene, words)[1]
+    if at is None:  # only the page knows when, and a late sound is worse than none
+        return None
+    match name:
+        case "typewriter":
+            return Event(at, "type", min(2.5, len(words) / 20))
+        case "confetti":
+            return Event(at + 0.05, "burst")
+        case "shake":
+            return Event(at + 0.05, "bad")
+        case "shine" | "glow":
+            return Event(at + 0.2, "shine")
+        case "pop" | "ring":
+            return Event(at + 0.08, "pop")
+        case "slide-in":
+            return Event(at + 0.15, "whoosh")
+        case "highlight" | "underline" | "reveal":
+            return Event(at + 0.25, "stroke")
+    return None
+
+
+def _cued(scene: dict, sentence: dict) -> Event | None:
+    """The sound of what a sentence's cue starts."""
+    component, props, cue, at = scene["component"], scene["props"], sentence["cue"], sentence["cueTime"]
+    if component == "custom" or not cue:
+        return None
+    if cue.startswith("item-") and component != "code":
+        item = (props.get("items") or [{}] * 99)[int(cue[5:]) - 1]
+        if component == "checklist":
+            return Event(at + 0.15, "good" if item["ok"] else "bad")
+        if component == "status":
+            return Event(at + 0.35, {"done": "good", "blocked": "bad"}.get(item["status"], "pop"))
+        return Event(at + 0.08, "pop")
+    if cue in ("note", "next"):
+        return Event(at + 0.08, "pop")
+    if cue in ("zoom", "zoom-out"):
+        return Event(at + 0.65, "whoosh")
+    if cue == "count-up":
+        return Event(at, "count", 1.6)
+    if cue == "type" and props.get("typing"):
+        until = (_cue(scene, "item-1") or scene["end"] - 1) - 0.3
+        letters = sum(len(part) for line in props["lines"] for _, part in line) + len(props["lines"])
+        return Event(at, "type", max(0.5, min(letters / 24, until - at)))
+    return None
+
+
+def find(scenes: list[dict], everything: bool) -> list[Event]:
+    """Every sound a video has. Without `everything`, only its standout effects have one."""
+    events = []
+    for i, scene in enumerate(scenes):
+        if not scene["sounds"]:
+            continue
+        if everything:
+            if i and scene["transition"] in SWEEPS:
+                events.append(Event(scene["start"] + SWEEPS[scene["transition"]], "whoosh"))
+            events += [_cued(scene, sentence) for sentence in scene["sentences"]]
+        events += [_effect(scene, fx) for fx in scene["effects"] if everything or fx["effect"] in STANDOUT]
+    return thin([event for event in events if event])
+
+
+def thin(events: list[Event]) -> list[Event]:
+    """Leave out the less important of any two that would be heard as one.
+
+    Sounds that go on, like typing, are still heard after a short one."""
+    kept = []
+    for event in sorted(events, key=lambda e: (KINDS.index(e.kind), e.at)):
+        if all(abs(event.at - other.at) >= CLOSEST for other in kept if bool(other.length) == bool(event.length)):
+            kept.append(event)
+    return sorted(kept)
+
+
+# --- How they sound -----------------------------------------------------------------------
 
 
 def _time(seconds: float) -> np.ndarray:
@@ -159,3 +273,16 @@ def loudest(sound: np.ndarray) -> float:
     window = round(0.05 * RATE)
     power = np.convolve(sound**2, np.ones(window) / window)
     return float(np.sqrt(power.max()))
+
+
+def track(events: list[Event], pack: str, samples: int) -> np.ndarray:
+    """All the sounds of a video in stereo, where 1 is as loud as the voice."""
+    out = np.zeros((samples, 2))
+    for event in events:
+        sound, peak = make(event.kind, pack, event.length)
+        at = round((event.at - peak) * RATE)
+        sound = sound[max(0, -at) : max(0, samples - at)]
+        out[max(0, at) : max(0, at) + len(sound)] += sound
+    fade = min(samples, round(0.5 * RATE))  # in case one is still going when the video ends
+    out[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    return out
