@@ -12,10 +12,10 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 
 1. **Gather.** Put the project in the user's own folder, never inside the plugin:
    `<name>/inputs/` for screenshots, GIFs and recordings, `<name>/storyboard.json`, and
-   optionally `<name>/style.css` and `<name>/scenes/`. Look
-   at every image. For clips, sample a few frames with FFmpeg. Tell the user if you see
-   names, emails, keys or other personal data, and offer to blur them (see Hiding private
-   details).
+   optionally `<name>/style.css` and `<name>/scenes/`. Run `yolin inspect <project>`, then
+   look at every image and at the pictures it saves of each clip. Read the notes, and the
+   project's README or code if the video is about one. Tell the user if you see names,
+   emails, keys or other personal data, and offer to blur them (see Hiding private details).
 2. **Agree on the script.** Show the user the scenes and the full narration. Wait for their
    approval before building.
 3. **Build.** Write `storyboard.json`, then run `yolin check <project>`.
@@ -156,6 +156,14 @@ in `inputs`), and optionally:
 
 `media` is a path such as `inputs/dashboard.png`. PNG, JPG, WebP, GIF, MOV, MP4 and WebM
 work. Clips play from the start of their scene without sound, and hold their last frame.
+
+`yolin inspect <project>` lists what's in `inputs`. For each clip it saves a sheet of up to 12
+moments that differ from each other, with their times, and says when nothing changes for a
+while. To read something small or find an exact moment, look closer with
+`yolin inspect <project> --file inputs/demo.mov --at 12.5 13`.
+
+To show only part of a clip, cut it into a new file in `inputs` with FFmpeg, and encode it
+again so the cut is exact. Never change the user's original.
 
 ## Transitions
 
