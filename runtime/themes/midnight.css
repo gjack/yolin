@@ -1,0 +1,16 @@
+:root {
+  --font: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --heading-weight: 700;
+  --background: radial-gradient(ellipse at 50% 42%, #183a75 0%, #0c1a36 55%, #081226 100%);
+  --grain: 0.05;
+  --text: #f5f8ff;
+  --muted: #a9b9d8;
+  --accent: #4da3ff;
+  --highlight: #ffb84d;
+  --highlight-text: #2b1a00;
+  --radius: 22px;
+  --frame-border: rgb(255 255 255 / 0.16);
+  --frame-shadow: 0 36px 90px rgb(0 0 0 / 0.5);
+  --caption-text: #fff;
+  --caption-background: rgb(3 8 20 / 0.82);
+}
