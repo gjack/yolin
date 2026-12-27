@@ -51,6 +51,7 @@ class EffectsTest(unittest.TestCase):
             ({"effect": "glow", "on": "nice", "when": "One", "until": "two"}, "until"),
             ({"effect": "ring", "on": "nice", "when": "three", "until": "two"}, "said after"),
             ({"effect": "glow", "when": "One"}, "needs 'on'"),
+            ({"effect": "confetti", "on": "nice", "when": "One"}, "takes no 'on'"),
             ({"effect": "pan", "x": 0.2, "y": 0.2}, "to_x"),
             ({"effect": "drift", "on": "nice"}, "works on a picture"),
             ({"effect": "tilt", "scale": 2}, "scale"),
@@ -99,7 +100,7 @@ class EffectsTest(unittest.TestCase):
                     self.assertFalse(looks_different(usual[2], end))  # nothing has moved
             for name in ATTENTION:
                 with self.subTest(name):
-                    self.build({"effect": name, "when": "One", "on": "nice"})
+                    self.build({"effect": name, "when": "One"} | ({} if name == "confetti" else {"on": "nice"}))
                     plain, during = shots(0.65, 1.2)
                     self.build()
                     self.assertFalse(looks_different(plain, shots(0.65)[0]))  # nothing before its words
