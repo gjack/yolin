@@ -26,6 +26,7 @@ class Clip {
     this.el = element("canvas");
     this.el.width = info.width;
     this.el.height = info.height;
+    this.copies = [];
     this.video = element("video");
     this.video.muted = true;
     this.video.playsInline = true;
@@ -43,7 +44,17 @@ class Clip {
   }
 
   draw() {
-    this.el.getContext("2d").drawImage(this.video, 0, 0, this.el.width, this.el.height);
+    for (const canvas of [this.el, ...this.copies]) {
+      canvas.getContext("2d").drawImage(this.video, 0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  // Another canvas that always shows the same frame
+  copy() {
+    const canvas = this.el.cloneNode();
+    this.copies.push(canvas);
+    this.draw();
+    return canvas;
   }
 
   // The middle of a frame, so rounding can't land on its neighbor.

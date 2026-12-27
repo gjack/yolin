@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from yolin import YolinError, timeline, voice
-from yolin.frames import looks_different
+from yolin.frames import looks_different, pixels
 from yolin.server import Server
 from yolin.storyboard import APPEARING, ATTENTION, CAMERA, MOTIONS
 
@@ -54,6 +54,7 @@ class EffectsTest(unittest.TestCase):
             ({"effect": "pan", "x": 0.2, "y": 0.2}, "to_x"),
             ({"effect": "drift", "on": "nice"}, "works on a picture"),
             ({"effect": "tilt", "scale": 2}, "scale"),
+            ({"effect": "focus", "on": "nice", "x": 0.2, "y": 0.2, "when": "One"}, "x and y"),
         ):
             with self.subTest(message), self.assertRaisesRegex(YolinError, message):
                 self.build(effect)
@@ -109,13 +110,26 @@ class EffectsTest(unittest.TestCase):
                 show = {"component": "media", "props": {"media": f"inputs/{media}"}}
                 self.build(**show)
                 usual = shots(1.6, 2.6)
-                for effect in ({"effect": name} for name in CAMERA):
+                spot = {"effect": "focus", "on": "picture", "x": 0.25, "y": 0.5, "size": 0.2, "when": "One"}
+                for effect in (*({"effect": name} for name in CAMERA), spot):
                     if effect["effect"] == "pan":
                         effect = {**effect, "x": 0, "y": 0, "to_x": 1, "to_y": 1}
                     with self.subTest(f"{effect['effect']} on {media}"):
                         self.build(effect, **show)
                         for before, after in zip(usual, shots(1.6, 2.6)):
                             self.assertTrue(looks_different(before, after))
+                # What's in focus hasn't changed at all, and what isn't is blurred but in its place.
+                page = self.open(browser, server)
+                box = page.evaluate("document.querySelector('.frame').getBoundingClientRect().toJSON()")
+                page.close()
+                before, after = (pixels(shot).reshape(540, 960, 3) for shot in (usual[1], shots(2.6)[0]))
+                y, left = round(box["y"] + box["height"] / 2), round(box["x"] + box["width"] / 4)
+                right = round(box["x"] + box["width"] / 2)
+                middle = slice(y - 20, y + 20), slice(left - 20, left + 20)
+                away = slice(y - 100, y + 100), slice(right, right + 200)
+                self.assertLessEqual(abs(before[middle] - after[middle]).max(), 2)
+                small = [p[away].mean(axis=2).reshape(20, 10, 20, 10).mean(axis=(1, 3)).ravel() for p in (before, after)]
+                self.assertGreater(np.corrcoef(*small)[0, 1], 0.9)
 
             with self.subTest("motion"):
                 pictures = {}

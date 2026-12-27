@@ -22,3 +22,11 @@
 .fx-untyped { visibility: hidden; }
 .fx-untyped.caret::before { content: ""; visibility: visible; position: absolute; width: max(0.06em, 3px); height: 1em; margin: 0.06em 0 0 0.04em; background: var(--accent); }
 .fx-word { display: inline-block; }
+
+/* Out of focus, except around one spot */
+.fx-veil {
+  --hole: radial-gradient(circle at var(--x) var(--y), transparent var(--spot), #000 calc(var(--spot) * 1.25));
+  position: absolute; inset: 0; mask-image: var(--hole);
+}
+.fx-veil > * { display: block; width: 100%; height: 100%; filter: blur(7px); }
+.fx-veil::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / 0.35); }
