@@ -44,6 +44,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 |---|---|
 | `title` | Name of the video |
 | `theme` | `midnight` (default), `daylight`, `paper`, `mono` or `aurora` |
+| `shape` | `wide` (default), `vertical` or `square` |
 | `voice` | A Kokoro voice, `af_heart` by default. `am_michael` is a male option |
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
@@ -152,12 +153,15 @@ export default function (scene, { data, media }) {
 
 | Tool | Does |
 |---|---|
+| `scene.room.width`, `scene.room.height` | The space above the captions, which depends on the shape |
+| `scene.narrow` | `true` for vertical and square videos |
 | `scene.el`, `scene.start`, `scene.end` | The scene's element, and its times in seconds |
 | `scene.cue(name, fallback)` | When a cue fires. Any name works, as long as the script uses it |
 | `scene.add(parent, tag, className, text)` | Adds an element |
 | `scene.tween(el, start, length, { opacity, x, y, scale }, ease)` | Animates, each value as `[from, to]` |
 | `scene.onFrame((t) => ...)` | Draws anything else at time `t` |
 | `scene.media(parent, media.photo, width, height)` | A framed picture or clip from `media` |
+| `roomBelow(scene, heading)` | In `/runtime/parts.js`: the height left under a heading |
 | `progress`, `itemTimes`, `svg`, `formatter`, `ticks`, `random` | In `/runtime/parts.js` |
 
 - **Everything must follow from `t`.** The video is recorded out of order by several browsers, so
@@ -165,7 +169,9 @@ export default function (scene, { data, media }) {
   animations and the web are refused. `random(seed)` gives the same numbers every time.
 - Put CSS in `style.css`, under the scene's `data-scene`. Use theme variables for text and
   backgrounds, so the scene works in every theme.
-- The area above the captions is 1680 x 810, or about 690 tall under a heading.
+- The area above the captions is 1680 x 810 in a wide video, 940 x 1080 in a vertical one and
+  940 x 810 in a square one. A drawing with a `viewBox` that's too wide is made smaller. To fill
+  the space better, choose sizes from `scene.room`, as `night.js` in the example does.
 - Scripts can share code with `import { plant } from "./plant.js"`.
 - Never put text from a file or website into `innerHTML`. Use `scene.add`.
 - Run `yolin frames <project> --scene thirst` and look at the pictures. It shows the scene after
@@ -188,6 +194,24 @@ Suggest one that fits the content, and let the user choose. They can switch them
 preview without rebuilding anything. If a chart needs its colors told apart at a glance, avoid
 `mono`, where they're yellow and shades of gray.
 
+## Shapes
+
+| Shape | Size | For |
+|---|---|---|
+| `wide` | 1920 x 1080 | YouTube, blog posts, presentations |
+| `vertical` | 1080 x 1920 | YouTube Shorts, Reels, TikTok |
+| `square` | 1080 x 1080 | Posts in social feeds |
+
+Every component lays itself out for the shape. The user can switch in the preview, or save the
+same storyboard in several shapes. Use `wide` unless they mention a phone or one of these
+apps. When a video will be vertical or square:
+
+- Keep code lines under about 45 characters, and diagrams to about six boxes with short labels.
+- Zoom in on the part of a wide screenshot that matters, since the whole of it will be small.
+- Keep headings under about 30 characters, so they fit on one line.
+- Scenes with a lot in them shrink to fit. If the text gets small, split the scene in two.
+- In a vertical video, the top and bottom stay empty on purpose: apps put their buttons there.
+
 ## Custom looks
 
 The themes and components are starting points, not limits. When the user wants something to
@@ -199,18 +223,18 @@ something can't be changed because it has no field in the storyboard.
   `.chip`, `.frame`, `.captions span` and so on. Colors and fonts are variables, listed in
   `runtime/themes/`.
 - `[data-scene="readings"] .number` styles one scene, by its `id`. `[data-theme="daylight"]`
-  styles one theme.
+  styles one theme, and `[data-shape="vertical"]` one shape.
 - The line under a title takes its length from `--rule-width`. `var(--text-width)` makes it
   as wide as the title.
 - Animations set `transform` and `opacity`, so use `translate`, `scale`, margins or colors
   to adjust things that move.
 - CSS animations and transitions are refused, because they wouldn't match between the
   preview and the saved video. Loading anything from the web is refused too.
-- Everything is laid out on a 1920 x 1080 page. Keep the bottom 200 pixels clear for
-  captions.
+- Sizes are in the shape's own pixels, such as 1920 x 1080 for `wide`. Keep the space for
+  captions clear: the bottom 210 pixels, or 620 in a vertical video.
 
-After each change, look at every scene it affects with `yolin frames`, in each theme the user
-plans to save.
+After each change, look at every scene it affects with `yolin frames`, in each theme and
+shape the user plans to save.
 Check for overflowing text, overlaps and colors that are hard to read.
 
 ## Saving
@@ -218,6 +242,7 @@ Check for overflowing text, overlaps and colors that are hard to read.
 | Option | Choices | Default |
 |---|---|---|
 | `--theme` | `midnight`, `daylight`, `paper`, `mono`, `aurora` | The storyboard's theme |
+| `--shape` | `wide`, `vertical`, `square` | The storyboard's shape |
 | `--resolution` | `720p`, `1080p`, `4k` | `1080p` |
 | `--fps` | `30`, `60` | `30` |
 | `--quality` | `draft` (720p, 15 fps), `standard`, `high` | `standard` |
