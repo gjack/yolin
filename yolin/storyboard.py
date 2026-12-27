@@ -66,6 +66,12 @@ class Storyboard(Model):
             raise ValueError(f"scene ids must be unique (repeated: {', '.join(repeated)})")
         return self
 
+    def prepare(self, project: Path) -> None:
+        """Turn the props of scenes that need it into what the page draws."""
+        for scene in self.scenes:
+            if prepare := COMPONENTS[scene.component].prepare:
+                scene.props = prepare(project, scene.props)
+
     def spoken(self, sentence: Sentence) -> str:
         text = sentence.say or sentence.text
         for word, spelling in self.pronunciations.items():
