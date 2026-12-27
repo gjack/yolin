@@ -1,0 +1,41 @@
+// Small helpers shared by the player and the components.
+
+const EASES = {
+  linear: (p) => p,
+  out: (p) => 1 - (1 - p) ** 3,
+  inOut: (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
+};
+
+export const progress = (t, start, length, ease = "out") =>
+  EASES[ease](Math.min(1, Math.max(0, (t - start) / length)));
+
+export function element(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+export function addHeading(scene, text) {
+  if (!text) return;
+  const h2 = scene.add(scene.el, "h2", "", text);
+  scene.tween(h2, scene.start + 0.1, 0.7, { opacity: [0, 1], y: [30, 0] });
+}
+
+// Shows numbers with the scene's prefix and suffix, and as many decimals as the
+// data itself has, so that a number doesn't change width while it counts.
+export function formatter({ prefix = "", suffix = "", decimals }, values) {
+  const places = decimals ?? Math.max(0, ...values.map((v) => (String(v).split(".")[1] ?? "").length));
+  const digits = Math.min(4, places);
+  const number = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return (value) => `${value < 0 ? "−" : ""}${prefix}${number.format(Math.abs(value))}${suffix}`;
+}
+
+// When each item in a list appears: at its own cue, or shortly after the one before.
+export function itemTimes(scene, count, first, step = 0.25) {
+  let last = first - step;
+  return Array.from({ length: count }, (_, i) => (last = scene.cue(`item-${i + 1}`, last + step)));
+}
