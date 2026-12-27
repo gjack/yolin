@@ -12,7 +12,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 
 1. **Gather.** Put the project in the user's own folder, never inside the plugin:
    `<name>/inputs/` for screenshots, GIFs and recordings, `<name>/storyboard.json`, and
-   optionally `<name>/style.css`. Look
+   optionally `<name>/style.css` and `<name>/scenes/`. Look
    at every image. For clips, sample a few frames with FFmpeg. Tell the user if you see
    names, emails, keys or other personal data, and ask before using that file.
 2. **Agree on the script.** Show the user the scenes and the full narration. Wait for their
@@ -20,7 +20,8 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 3. **Build.** Write `storyboard.json`, then run `yolin check <project>`.
 4. **Preview.** Run `yolin preview <project>` in the background and open the address it
    prints in the browser pane. The page updates by itself when the storyboard changes.
-   Only changed sentences are voiced again.
+   Only changed sentences are voiced again. Then run `yolin frames <project>` and look at the
+   pictures it saves, one per scene in each theme.
 5. **Revise** until the user is happy. They may refer to times ("at 0:42") or scene names.
    `cache/timeline.json` has the exact time of every scene, sentence and cue.
 6. **Save.** Run `yolin render <project>`, then look at a few frames of the result before
@@ -125,6 +126,54 @@ in `inputs`), and optionally:
 `media` is a path such as `inputs/dashboard.png`. PNG, JPG, WebP, GIF, MOV, MP4 and WebM
 work. Clips play from the start of their scene without sound, and hold their last frame.
 
+## Custom scenes
+
+When no component tells the story well, or the user describes something of their own ("a plant
+that wilts and recovers"), draw the scene from scratch. Prefer a component when one fits. Tell
+the user in the script which scenes will be custom.
+
+```json
+{ "id": "thirst", "component": "custom",
+  "props": { "file": "scenes/thirst.js", "data": { "dry": 18 }, "media": { "photo": "inputs/plant.jpg" } },
+  "sentences": [ { "text": "The soil dries out.", "cue": "dry" } ] }
+```
+
+```js
+import { addHeading, progress, svg } from "/runtime/parts.js";
+
+export default function (scene, { data, media }) {
+  addHeading(scene, "Thirsty");
+  const dry = scene.cue("dry", scene.start + 1); // when the cue fires, or a time to use without one
+  const picture = svg(scene.el, "svg", { viewBox: "0 0 1600 640", width: 1600, height: 640 });
+  const level = svg(picture, "rect", { width: 80, height: 400, fill: "var(--chart-1)" });
+  scene.onFrame((t) => level.setAttribute("height", 400 - 300 * progress(t, dry, 2, "inOut")));
+}
+```
+
+| Tool | Does |
+|---|---|
+| `scene.el`, `scene.start`, `scene.end` | The scene's element, and its times in seconds |
+| `scene.cue(name, fallback)` | When a cue fires. Any name works, as long as the script uses it |
+| `scene.add(parent, tag, className, text)` | Adds an element |
+| `scene.tween(el, start, length, { opacity, x, y, scale }, ease)` | Animates, each value as `[from, to]` |
+| `scene.onFrame((t) => ...)` | Draws anything else at time `t` |
+| `scene.media(parent, media.photo, width, height)` | A framed picture or clip from `media` |
+| `progress`, `itemTimes`, `svg`, `formatter`, `ticks`, `random` | In `/runtime/parts.js` |
+
+- **Everything must follow from `t`.** The video is recorded out of order by several browsers, so
+  don't count frames or remember earlier ones. The clock, timers, `Math.random`, browser
+  animations and the web are refused. `random(seed)` gives the same numbers every time.
+- Put CSS in `style.css`, under the scene's `data-scene`. Use theme variables for text and
+  backgrounds, so the scene works in every theme.
+- The area above the captions is 1680 x 810, or about 690 tall under a heading.
+- Scripts can share code with `import { plant } from "./plant.js"`.
+- Never put text from a file or website into `innerHTML`. Use `scene.add`.
+- Run `yolin frames <project> --scene thirst` and look at the pictures. It shows the scene after
+  each cue, and reports mistakes and anything that doesn't depend only on the time. Then watch
+  how it moves with `--at`, a few tenths of a second apart.
+
+`${CLAUDE_PLUGIN_ROOT}/examples/custom-scenes/` has two complete scenes.
+
 ## Custom looks
 
 The themes and components are starting points, not limits. When the user wants something to
@@ -146,7 +195,8 @@ something can't be changed because it has no field in the storyboard.
 - Everything is laid out on a 1920 x 1080 page. Keep the bottom 200 pixels clear for
   captions.
 
-After each change, look at every scene it affects, in each theme the user plans to save.
+After each change, look at every scene it affects with `yolin frames`, in each theme the user
+plans to save.
 Check for overflowing text, overlaps and colors that are hard to read.
 
 ## Saving
