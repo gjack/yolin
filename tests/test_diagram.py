@@ -20,6 +20,8 @@ SHAPES = {
     "goes back": (boxes(*"abcd"), [arrow(*pair) for pair in ("ab", "bc", "bd", "ca", "db")]),
     "there and back": (boxes(*"abc"), [arrow("a", "b", "ask"), arrow("b", "a", "answer"),
                                        arrow("a", "c", both=True)]),
+    "skips past a crowd": (boxes(*"abcdef"), [arrow(*pair) for pair in ("ab", "ac", "ad", "be", "ce", "de",
+                                                                       "ef", "cf", "af")]),
     "separate": (boxes(*"abcd"), [arrow("a", "b"), arrow("c", "d")]),
 }
 
@@ -79,6 +81,13 @@ class DiagramTest(unittest.TestCase):
                         apart = (abs(a["x"] - b["x"]) >= a["width"] + 20
                                  or abs(a["y"] - b["y"]) >= a["height"] + 20)
                         self.assertTrue(apart, f"{a['id']} and {b['id']}")
+
+    def test_a_skipping_arrow_does_not_push_boxes_aside(self):
+        items, arrows = boxes(*"abcd"), [arrow(*pair) for pair in ("ab", "bc", "cd", "bd")]
+        placed = diagram.layout(items, arrows, "down")
+        self.assertEqual(len({box["x"] for box in placed["boxes"]}), 1)
+        *_, last, around = placed["arrows"]
+        self.assertNotEqual(last["tips"], around["tips"])  # they arrive on different sides
 
     def test_too_much_is_explained(self):
         items = boxes(*(f"unreasonably-long-name-{n}" for n in range(12)))
