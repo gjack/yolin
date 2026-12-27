@@ -1,0 +1,138 @@
+{
+ "title": "Sounds",
+ "theme": "midnight",
+ "sounds": {
+  "pack": "subtle"
+ },
+ "music": {
+  "track": "calm",
+  "volume": 0.12
+ },
+ "scenes": [
+  {
+   "id": "typing",
+   "component": "title",
+   "props": {
+    "heading": "Things you can hear"
+   },
+   "sentences": [
+    {
+     "text": "Typing makes a soft patter.",
+     "pause": 1.0
+    },
+    {
+     "text": "You'll hear it best when nobody's talking."
+    }
+   ],
+   "effects": [
+    {
+     "effect": "typewriter",
+     "on": "heading"
+    }
+   ]
+  },
+  {
+   "id": "slide",
+   "component": "stat",
+   "props": {
+    "to": 214,
+    "label": "waterings this year",
+    "note": "Not one too many"
+   },
+   "sentences": [
+    {
+     "text": "A new scene slides in with a whoosh, and numbers tick.",
+     "cue": "count-up"
+    },
+    {
+     "text": "A note arrives with a pop.",
+     "cue": "note"
+    }
+   ],
+   "transition": "slide"
+  },
+  {
+   "id": "status",
+   "component": "status",
+   "props": {
+    "heading": "How it went",
+    "items": [
+     {
+      "text": "Water pump",
+      "status": "done"
+     },
+     {
+      "text": "Balcony hose",
+      "status": "blocked"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Good news has a chime,",
+     "cue": "item-1"
+    },
+    {
+     "text": "and bad news sounds like this.",
+     "cue": "item-2"
+    }
+   ],
+   "transition": "wipe"
+  },
+  {
+   "id": "highlight",
+   "component": "title",
+   "props": {
+    "heading": "Only when it matters"
+   },
+   "sentences": [
+    {
+     "text": "A highlighter makes a quiet stroke,"
+    },
+    {
+     "text": "and a sweep of light has a shimmer."
+    }
+   ],
+   "effects": [
+    {
+     "effect": "highlight",
+     "on": "when it matters",
+     "when": "stroke"
+    },
+    {
+     "effect": "shine",
+     "on": "heading",
+     "when": "shimmer"
+    }
+   ],
+   "transition": "zoom"
+  },
+  {
+   "id": "confetti",
+   "component": "title",
+   "props": {
+    "heading": "All the plants are alive!"
+   },
+   "sentences": [
+    {
+     "text": "And confetti goes off with a bang, of course.",
+     "pause": 1.6
+    },
+    {
+     "text": "That's all of them."
+    }
+   ],
+   "effects": [
+    {
+     "effect": "pop",
+     "on": "heading"
+    },
+    {
+     "effect": "confetti",
+     "when": "bang"
+    }
+   ],
+   "transition": "slide-up"
+  }
+ ]
+}
