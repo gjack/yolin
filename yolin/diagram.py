@@ -12,8 +12,11 @@ become x and y at the end, which is how one layout can go right or down.
 import math
 from collections import defaultdict
 
-WIDTH, HEIGHT = 1640, 670  # the space under a heading
+from yolin.shapes import SHAPES
+
+ROOM = (1640, 670)  # the space under a heading in a wide video
 FONTS = (40, 36, 32, 28)
+NARROW_FONTS = (*FONTS, 24)
 NOTE = 0.76  # the size of a note compared with its label
 ARROW_FONT = 28
 LABEL_HEIGHT = 44
@@ -102,7 +105,33 @@ def arrange(layers: list[list], links: list[tuple]) -> None:
                         layer[i], layer[j] = layer[j], layer[i]
 
 
-def layout(boxes: list[dict], arrows: list[dict], direction: str | None = None) -> dict:
+def layouts(boxes: list[dict], arrows: list[dict], direction: str | None = None) -> dict:
+    """A layout for each shape. One that can't be made to fit is another shape's, but smaller."""
+    found, rooms = {}, {}
+    for name, shape in SHAPES.items():
+        width, height = shape.room
+        room = rooms[name] = (min(ROOM[0], width), height - 140)
+        if name == "wide":
+            found[name] = layout(boxes, arrows, direction, room)
+            continue
+        # The chosen direction may only suit a wide video.
+        for way in dict.fromkeys((direction, None)):
+            try:
+                found[name] = layout(boxes, arrows, way, room, NARROW_FONTS)
+                break
+            except ValueError:
+                pass
+    fitted = {}
+    for name, (width, height) in rooms.items():
+        def zoom(placed):
+            return min(1, width / placed["width"], height / placed["height"])
+        best = found.get(name) or max(found.values(), key=zoom)  # the least shrunk
+        fitted[name] = {**best, "zoom": round(zoom(best), 3)}
+    return fitted
+
+
+def layout(boxes: list[dict], arrows: list[dict], direction: str | None = None,
+           room: tuple[int, int] = ROOM, fonts: tuple[int, ...] = FONTS) -> dict:
     """Place everything, using the direction that allows the largest text."""
     ids = [box["id"] for box in boxes]
     ends = [(arrow["from"], arrow["to"]) for arrow in arrows]
@@ -131,18 +160,20 @@ def layout(boxes: list[dict], arrows: list[dict], direction: str | None = None) 
             break
         around -= enclosed
 
-    for font in FONTS:
+    for font in fonts:
         for way in ([direction] if direction else ["right", "down"]):
             for gap in GAPS[way]:
-                placed = place(boxes, arrows, layers, layer, routes, back, pairs, around, font, gap, way == "down")
+                placed = place(boxes, arrows, layers, layer, routes, back, pairs, around, font, gap,
+                               way == "down", room)
                 if placed:
                     return {"font": font, "direction": way, **placed}
     raise ValueError("the diagram doesn't fit. Use fewer boxes, shorter words, or two scenes")
 
 
-def place(boxes, arrows, layers, layer, routes, back, pairs, around, font, gap, down) -> dict | None:
+def place(boxes, arrows, layers, layer, routes, back, pairs, around, font, gap, down, room) -> dict | None:
     """Try one text size and direction. Returns nothing if it doesn't fit."""
-    along_room, across_room = (HEIGHT, WIDTH) if down else (WIDTH, HEIGHT)
+    across_whole = room[0] if down else room[1]
+    along_room, across_room = reversed(room) if down else room
     label = max((text_width(a["label"], ARROW_FONT) + 36 for a in arrows if a["label"]), default=0)
     loops = [n for n in range(len(arrows)) if n in back and n not in pairs]
     lane = max(LANE, label + 16) if down else LANE
@@ -155,12 +186,12 @@ def place(boxes, arrows, layers, layer, routes, back, pairs, around, font, gap, 
         if arrow["label"] and n not in loops and n not in around:
             i = min(layer[arrow["from"]], layer[arrow["to"]])
             needed = LABEL_HEIGHT if down else text_width(arrow["label"], ARROW_FONT) + 28
-            gaps[i] = max(gaps[i], needed + 60)
+            gaps[i] = max(gaps[i], needed + (60 if room[0] == ROOM[0] else 44))
 
     # Box sizes
     count, most = len(layers), max(sum(isinstance(i, str) for i in items) for items in layers)
     if down:
-        side = 60
+        side = 60 if room[0] == ROOM[0] else 32
         width = min(420, (across_room - side * (most - 1)) / most)
     else:
         side = 36
@@ -210,7 +241,7 @@ def place(boxes, arrows, layers, layer, routes, back, pairs, around, font, gap, 
             inside[i] = around_at[n] - lane / 2
     top = min(inside)
     across_total = outside + lane * len(loops)
-    if across_total - top > (WIDTH if down else HEIGHT) + 0.1:
+    if across_total - top > across_whole + 0.1:
         return None
 
     def xy(along, across):
@@ -325,11 +356,11 @@ def place(boxes, arrows, layers, layer, routes, back, pairs, around, font, gap, 
     # Trim the empty space above and below, so the diagram sits close to its heading.
     if down:
         spare, total = first - (TURN if loops else 0), length + (2 * TURN if loops else 0)
-        shift_x, shift_y = (WIDTH - across_total - top) / 2, -spare
-        view = (WIDTH, total)
+        shift_x, shift_y = (room[0] - across_total - top) / 2, -spare
+        view = (room[0], total)
     else:
         shift_x, shift_y = 0, -top
-        view = (WIDTH, across_total - top)
+        view = (room[0], across_total - top)
     return {"boxes": placed, "arrows": drawn, "shift": [round(shift_x, 1), round(shift_y, 1)],
             "width": view[0], "height": round(view[1], 1)}
 
