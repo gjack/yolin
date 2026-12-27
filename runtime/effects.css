@@ -1,0 +1,21 @@
+/* Effects from runtime/effects.js */
+.fx-highlight, .fx-underline { background-repeat: no-repeat; -webkit-box-decoration-break: slice; box-decoration-break: slice; }
+.fx-highlight {
+  background-image: linear-gradient(var(--marker), var(--marker));
+  background-size: calc(100% * var(--drawn)) 82%; background-position: 0 60%;
+}
+.fx-underline {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-size: calc(100% * var(--drawn)) max(0.07em, 4px); background-position: 0 98%;
+}
+
+.fx-ringed { position: relative; display: inline-block; }
+.fx-ring { position: absolute; inset: -0.14em -0.2em; border: max(5px, 0.07em) solid var(--accent); border-radius: 999px; box-shadow: 0 0 0 2px rgb(0 0 0 / 0.18); }
+.fx-ring.round { inset: auto; aspect-ratio: 1; translate: -50% -50%; border-width: 7px; }
+.frame { position: relative; }
+.frame > .fx-layer { position: absolute; inset: 0; }
+
+.fx-shine {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 44%, rgb(0 0 0 / 0.07) 47%, rgb(255 255 255 / 0.6) 50%, rgb(0 0 0 / 0.07) 53%, transparent 56%) 120% 0 / 300% 100% no-repeat;
+}

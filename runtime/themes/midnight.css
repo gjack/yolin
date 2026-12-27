@@ -11,6 +11,7 @@
   --accent: #4da3ff;
   --highlight: #ffb84d;
   --highlight-text: #2b1a00;
+  --marker: rgb(255 184 77 / 0.45); /* a highlighter, behind words */
   --radius: 22px;
   --frame-border: rgb(255 255 255 / 0.16);
   --frame-shadow: 0 36px 90px rgb(0 0 0 / 0.5);

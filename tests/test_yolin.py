@@ -95,7 +95,7 @@ class StoryboardTest(Project):
                  if f.parent.name != "themes" and "preview" not in f.name]
         used = set(re.findall(r"var\((--[\w-]+)[,)]", "".join(f.read_text() for f in files)))
         # These are set by the components, not the themes.
-        used -= {"--top", "--side", "--bottom", "--zoom", "--number-size", "--progress", "--rule-width", "--text-width", "--share", "--color"}
+        used -= {"--top", "--side", "--bottom", "--zoom", "--number-size", "--progress", "--rule-width", "--text-width", "--share", "--color", "--drawn"}
         used |= {f"--chart-{n}" for n in range(1, 5)}  # picked by number
         for theme in themes:
             self.assertEqual(theme, themes[0])

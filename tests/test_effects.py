@@ -1,4 +1,4 @@
-"""Checks on effects: when they happen."""
+"""Checks on effects: when they happen, and how they look in a real browser."""
 
 import json
 import tempfile
@@ -8,6 +8,9 @@ from pathlib import Path
 import numpy as np
 
 from yolin import YolinError, timeline, voice
+from yolin.frames import looks_different
+from yolin.server import Server
+from yolin.storyboard import ATTENTION
 
 
 class EffectsTest(unittest.TestCase):
@@ -44,6 +47,51 @@ class EffectsTest(unittest.TestCase):
         ):
             with self.subTest(message), self.assertRaisesRegex(YolinError, message):
                 self.build(effect)
+
+    def open(self, browser, server):
+        page = browser.new_page(viewport={"width": 960, "height": 540})
+        page.goto(f"{server.url}/runtime/stage.html")
+        page.evaluate("async () => { window.yolin = await window.yolinReady; }")
+        return page
+
+    def test_effects_in_a_browser(self):
+        from playwright.sync_api import Error, sync_playwright
+
+        server = Server(self.project)
+        server.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def shots(*times):
+            page = self.open(browser, server)
+            pictures = []
+            for t in times:
+                page.evaluate("t => window.yolin.seek(t)", t)
+                pictures.append(page.screenshot())
+            page.close()
+            return pictures
+
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            for name in ATTENTION:
+                with self.subTest(name):
+                    self.build({"effect": name, "on": "nice", "when": "One"})
+                    plain, during = shots(0.65, 1.2)
+                    self.build()
+                    self.assertFalse(looks_different(plain, shots(0.65)[0]))  # nothing before its words
+                    self.assertTrue(looks_different(during, shots(1.2)[0]))
+
+            with self.subTest("marks cross colored code"):
+                self.build({"effect": "highlight", "on": "water(plant) < 3", "when": "One"},
+                           component="code", props={"code": "if water(plant) < 30:", "language": "python"})
+                page = self.open(browser, server)
+                marked = page.evaluate("[...document.querySelectorAll('.fx-highlight')].map(e => e.textContent).join('')")
+                self.assertEqual(marked, "water(plant) < 3")
+            with self.subTest("words that aren't there"):
+                self.build({"effect": "glow", "on": "missing", "when": "One"})
+                with self.assertRaisesRegex(Error, "Scene 'a': the effect 'glow' can't find 'missing'"):
+                    self.open(browser, server)
+            browser.close()
 
 
 if __name__ == "__main__":
