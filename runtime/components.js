@@ -3,11 +3,13 @@
 import { media } from "./components/media.js";
 import { numberLine } from "./components/number-line.js";
 import { stat } from "./components/stat.js";
+import { timeline } from "./components/timeline.js";
 import { title } from "./components/title.js";
 
 export const components = {
   media,
   "number-line": numberLine,
   stat,
+  timeline,
   title,
 };
