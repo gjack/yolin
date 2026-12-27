@@ -4,8 +4,21 @@ A Claude Code plugin that turns prompts, screenshots, recordings and notes into 
 animated videos, with voiceover, music and captions. Rendering runs on your own computer
 with free, open-source software.
 
-**Status:** early development. There is nothing to use yet. Progress is tracked in the
-issues.
+**Status:** early development. The core engine works, with three kinds of scene and two
+themes. Progress is tracked in the issues.
+
+## Try the sample
+
+After the setup below:
+
+```bash
+bin/yolin preview examples/plant-bot
+bin/yolin render examples/plant-bot
+```
+
+`preview` opens a live version at http://127.0.0.1:8765 that updates as you edit
+`storyboard.json`. `render` saves an MP4 and subtitles in `examples/plant-bot/out/`. Add
+`--help` to see the options.
 
 ## Development setup
 
@@ -21,6 +34,8 @@ python3 -m venv .venv
 
 The last command makes a 3-second test video at `out/check.mp4`. The first run also
 downloads the voice files (about 350 MB) to `~/.cache/yolin`.
+
+Run the tests with `.venv/bin/python -m unittest`.
 
 ## Name
 
