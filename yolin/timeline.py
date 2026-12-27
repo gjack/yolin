@@ -57,6 +57,7 @@ def build(project: Path, speak=voice.synthesize) -> dict:
         scene.props["media"]: media.prepare(project, scene.props["media"])
         for scene in board.scenes if scene.props.get("media")
     }
+    board.prepare(project)
     clips = [
         [voice.clip(board.spoken(s), board.voice, board.speed, project / "cache" / "voice", speak)
          for s in scene.sentences]

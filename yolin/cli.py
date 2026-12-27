@@ -12,6 +12,7 @@ from yolin import YolinError, storyboard
 def check(args) -> None:
     board = storyboard.load(args.project)
     storyboard.check_style(args.project)
+    board.prepare(args.project.resolve())
     count = sum(len(scene.sentences) for scene in board.scenes)
     print(f"'{board.title}' is valid: {len(board.scenes)} scenes, {count} sentences")
 

@@ -1,5 +1,7 @@
 """What each kind of scene accepts: its props, and the cues it responds to."""
 
+from collections.abc import Callable
+from pathlib import Path
 from typing import Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -48,6 +50,7 @@ class Component(NamedTuple):
     props: type[Model]
     cues: set[str] = set()
     items: str | None = None  # the list whose entries have cues: item-1, item-2, ...
+    prepare: Callable[[Path, dict], dict] | None = None  # turns the props into what the page needs
 
     def cues_for(self, props: Model) -> set[str]:
         count = len(getattr(props, self.items)) if self.items else 0
