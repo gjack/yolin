@@ -82,6 +82,46 @@ Choose the chart by what the viewer should notice, and say that in the narration
 number is a `stat`, not a chart. Only show numbers the user gave you or that you worked out
 from their data. Never invent any to fill a chart, and if some are examples, say so on screen.
 
+### Code
+
+`code` shows a code panel and walks through it. Give `code` (the text) or `file` (a text file
+in `inputs`), and optionally:
+
+| Prop | Meaning |
+|---|---|
+| `heading`, `title` | Text above the panel, and the file name on it |
+| `lines` | The part to show, such as `"10-40"`. The rest is left out |
+| `language` | Such as `python` or `bash`. Worked out from the file name if there is one |
+| `steps` | `lines` to highlight, each with an optional short `note`. Cues: `item-1`... |
+| `typing` | `true` types the code out, starting at the cue `type` |
+
+- Step lines are counted as in the file. The panel scrolls to each step by itself.
+- Lines can have up to 100 characters, but under 70 is much easier to read. Show the few lines
+  that matter, not whole files.
+- Copy the code exactly. If you shorten it, tell the user.
+- Look for passwords, keys, tokens and private addresses first, and don't show them.
+
+### Diagrams
+
+`diagram` draws boxes and arrows step by step, and works out where they go.
+
+| Prop | Meaning |
+|---|---|
+| `heading` | Text above the diagram |
+| `boxes` | 2 to 12, each with `id`, `label`, and optional `note` and `color` (1 to 4). Cues: `item-1`... |
+| `arrows` | `from` and `to` (box ids), and optional `label` and `both` (a tip at each end). Cues: `arrow-1`... |
+| `direction` | `right` or `down`. Leave it out to use whichever fits best |
+
+- List boxes in the order they're mentioned. An arrow appears once both of its boxes have, so
+  it only needs a cue if it comes later.
+- Four to seven boxes work best. Split anything bigger into two scenes.
+- Use color for the one or two boxes that matter, not all of them.
+- `[data-box="pump"]` in `style.css` styles one box.
+
+`${CLAUDE_PLUGIN_ROOT}/examples/code-and-diagrams/storyboard.json` uses both.
+
+### Screenshots and clips
+
 `media` is a path such as `inputs/dashboard.png`. PNG, JPG, WebP, GIF, MOV, MP4 and WebM
 work. Clips play from the start of their scene without sound, and hold their last frame.
 
