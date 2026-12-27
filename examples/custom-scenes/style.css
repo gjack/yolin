@@ -6,5 +6,3 @@
 .thirst .tube { fill: var(--track); }
 .thirst .shadow { fill: rgb(0 0 0 / 0.18); }
 .thirst .drop { fill: var(--chart-1); }
-
-.night { width: 1640px; height: 640px; }
