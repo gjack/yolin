@@ -14,7 +14,7 @@ from yolin.shapes import SHAPES
 # How a scene comes in after the one before it (runtime/transitions.js)
 TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur", "move")
 # Ways to draw attention, ways to appear and camera moves (runtime/effects.js)
-ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake", "focus")
+ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake", "focus", "confetti")
 CAMERA = ("drift", "pan", "tilt")
 APPEARING = ("typewriter", "words", "pop", "slide-in", "reveal")
 MOTIONS = ("calm", "normal", "lively")
@@ -47,8 +47,9 @@ class Effect(Model):
     def check_effect(self):
         if self.effect in CAMERA and not self.on:
             self.on = "picture"
-        if self.on is None:
-            raise ValueError(f"'{self.effect}' needs 'on': what it's on")
+        if (self.on is None) != (self.effect == "confetti"):
+            raise ValueError("confetti goes over the whole scene, so it takes no 'on'" if self.on
+                             else f"'{self.effect}' needs 'on': what it's on")
         if self.effect in ATTENTION and not self.when:
             raise ValueError(f"'{self.effect}' needs 'when': the words in the narration it goes with")
         if self.effect in ("highlight", "underline", "typewriter", "words") and self.on in ("picture", "number", "code"):

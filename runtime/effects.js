@@ -1,6 +1,7 @@
 // Effects a storyboard can add to any scene: ways for something to appear, ways to draw
 // attention to it, and camera moves. Each one finds what it's on, then follows from the time alone.
 
+import { confetti } from "./confetti.js";
 import { element, overshoot, progress } from "./parts.js";
 
 const NAMED = { heading: "h1, h2", picture: ".frame", number: ".number", note: ".chip", code: ".code-panel" };
@@ -332,4 +333,5 @@ export function addEffects(scene) {
   // Marks next: they look for whole words, and some ways to appear take words apart.
   for (const fx of effects) ATTENTION[fx.effect]?.(scene, fx);
   for (const fx of effects) APPEARING[fx.effect]?.(scene, fx);
+  for (const fx of effects) if (fx.effect === "confetti") confetti(scene, fx.at, scene.motion.confetti);
 }

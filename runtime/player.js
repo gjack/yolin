@@ -13,9 +13,9 @@ let bounce = 0; // set by the theme and the motion
 // How lively a video is: how far and how long things travel as they arrive, how much they
 // overshoot (null for what the theme says), and how strong some effects are.
 const MOTION = {
-  calm: { distance: 0.4, length: 1.3, bounce: 0, pop: 0, size: 0.6 },
-  normal: { distance: 1, length: 1, bounce: null, pop: 2, size: 1 },
-  lively: { distance: 1.4, length: 0.9, bounce: 1.6, pop: 3, size: 1.3 },
+  calm: { distance: 0.4, length: 1.3, bounce: 0, pop: 0, size: 0.6, confetti: 60 },
+  normal: { distance: 1, length: 1, bounce: null, pop: 2, size: 1, confetti: 130 },
+  lively: { distance: 1.4, length: 0.9, bounce: 1.6, pop: 3, size: 1.3, confetti: 200 },
 };
 
 // Clips are drawn onto a canvas, which always shows the frame we asked for.
@@ -91,10 +91,11 @@ class Clip {
 }
 
 class Scene {
-  constructor(data, { name, room: [width, height] }, motion) {
+  constructor(data, { name, room: [width, height], ...size }, motion) {
     this.data = data;
     this.shape = name;
     this.room = { width, height }; // the space above the captions
+    this.size = { width: size.width, height: size.height };
     this.motion = motion;
     this.narrow = width < 1200; // true for vertical and square videos
     this.tweens = [];
@@ -218,7 +219,7 @@ function shrinkToFit(el, room, scale) {
   for (let zoom = 1; zoom > 0.5; zoom -= 0.03) {
     el.style.zoom = zoom;
     el.style.setProperty("--zoom", zoom);
-    const boxes = [...el.children].map((child) => child.getBoundingClientRect());
+    const boxes = [...el.children].filter((child) => !child.matches(".fx-confetti")).map((child) => child.getBoundingClientRect());
     const height = Math.max(...boxes.map((b) => b.bottom)) - Math.min(...boxes.map((b) => b.top));
     if (height / scale <= room.height + 1) break;
   }
