@@ -43,7 +43,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 | Field | Meaning |
 |---|---|
 | `title` | Name of the video |
-| `theme` | `midnight` (default) or `daylight` |
+| `theme` | `midnight` (default), `daylight`, `paper`, `mono` or `aurora` |
 | `voice` | A Kokoro voice, `af_heart` by default. `am_michael` is a male option |
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
@@ -174,6 +174,20 @@ export default function (scene, { data, media }) {
 
 `${CLAUDE_PLUGIN_ROOT}/examples/custom-scenes/` has two complete scenes.
 
+## Themes
+
+| Theme | Look | Suits |
+|---|---|---|
+| `midnight` | Dark navy, blue and amber | Project walkthroughs, technical topics |
+| `daylight` | White and light gray, one blue accent | Tutorials, product demos, light apps |
+| `paper` | Warm off-white, serif headings, muted inks | Stories, blog explainers |
+| `mono` | Black and white with yellow, square corners | High contrast, code, minimal videos |
+| `aurora` | Dark with colorful gradients, livelier motion | Launches, YouTube |
+
+Suggest one that fits the content, and let the user choose. They can switch themes in the
+preview without rebuilding anything. If a chart needs its colors told apart at a glance, avoid
+`mono`, where they're yellow and shades of gray.
+
 ## Custom looks
 
 The themes and components are starting points, not limits. When the user wants something to
@@ -203,7 +217,7 @@ Check for overflowing text, overlaps and colors that are hard to read.
 
 | Option | Choices | Default |
 |---|---|---|
-| `--theme` | `midnight`, `daylight` | The storyboard's theme |
+| `--theme` | `midnight`, `daylight`, `paper`, `mono`, `aurora` | The storyboard's theme |
 | `--resolution` | `720p`, `1080p`, `4k` | `1080p` |
 | `--fps` | `30`, `60` | `30` |
 | `--quality` | `draft` (720p, 15 fps), `standard`, `high` | `standard` |
