@@ -1,0 +1,78 @@
+"""The yolin command."""
+
+import argparse
+import sys
+import threading
+import time
+from pathlib import Path
+
+from yolin import YolinError, storyboard
+
+
+def check(args) -> None:
+    board = storyboard.load(args.project)
+    count = sum(len(scene.sentences) for scene in board.scenes)
+    print(f"'{board.title}' is valid: {len(board.scenes)} scenes, {count} sentences")
+
+
+def preview(args) -> None:
+    from yolin.server import Server
+
+    try:
+        server = Server(args.project, args.port)
+    except OSError:
+        raise YolinError(f"Port {args.port} is in use. Choose another with --port") from None
+    stop = threading.Event()
+    server.start()
+    print(f"Preview: {server.url} (press Control-C to stop)", flush=True)
+    try:
+        server.watch(stop)
+    except KeyboardInterrupt:
+        print()
+
+
+def render(args) -> None:
+    from yolin import record
+
+    options = record.Options(theme=args.theme, resolution=args.resolution, fps=args.fps,
+                             quality=args.quality, captions=args.captions)
+    started = time.time()
+
+    def report(done, total):
+        if sys.stdout.isatty():
+            print(f"\rRecording {done * 100 // total}%", end="", flush=True)
+
+    files = record.render(args.project, options, report)
+    if sys.stdout.isatty():
+        print("\r", end="")
+    print(f"Saved in {time.time() - started:.0f} seconds:")
+    for file in files:
+        print(f"  {file}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="yolin", description="Make narrated, animated videos.")
+    commands = parser.add_subparsers(required=True, metavar="command")
+
+    def command(name, run, help):
+        sub = commands.add_parser(name, help=help, description=help)
+        sub.add_argument("project", type=Path, help="the folder that holds storyboard.json")
+        sub.set_defaults(run=run)
+        return sub
+
+    command("check", check, "Check the storyboard for mistakes")
+    command("preview", preview, "Open a live preview that updates as you edit").add_argument(
+        "--port", type=int, default=8765)
+    save = command("render", render, "Save as a video")
+    save.add_argument("--theme", choices=storyboard.THEMES, help="default: the storyboard's theme")
+    save.add_argument("--resolution", choices=("720p", "1080p", "4k"), default="1080p")
+    save.add_argument("--fps", type=int, choices=(30, 60), default=30)
+    save.add_argument("--quality", choices=("draft", "standard", "high"), default="standard",
+                      help="draft is a quick check at 720p and 15 fps")
+    save.add_argument("--captions", choices=("both", "burned", "srt", "off"), default="both",
+                      help="in the picture, in a separate .srt file, both or off")
+    args = parser.parse_args()
+    try:
+        args.run(args)
+    except YolinError as error:
+        sys.exit(str(error))

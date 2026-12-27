@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs Yolin with its own Python environment, from any folder.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+if [ ! -x "$root/.venv/bin/python" ]; then
+  echo "Yolin isn't set up yet. See the setup steps in $root/README.md" >&2
+  exit 1
+fi
+PYTHONPATH="$root" exec "$root/.venv/bin/python" -m yolin "$@"
