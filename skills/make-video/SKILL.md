@@ -50,7 +50,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none |
-| `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter` |
+| `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter` and `transition` |
 
 A sentence has `text`, and optionally `cue` (the animation it starts), `cue_at` (0 to 1, how
 far into the sentence), `pause` (seconds of silence afterwards) and `say`.
@@ -154,6 +154,36 @@ in `inputs`), and optionally:
 
 `media` is a path such as `inputs/dashboard.png`. PNG, JPG, WebP, GIF, MOV, MP4 and WebM
 work. Clips play from the start of their scene without sound, and hold their last frame.
+
+## Transitions
+
+`transition` on a scene says how it comes in after the one before. On the storyboard itself, it
+sets the usual one for the whole video.
+
+| Transition | Looks like | Good for |
+|---|---|---|
+| `fade` | One scene fades into the next. The default | Most changes |
+| `move` | What both scenes share glides to its new place | Going on with the same picture, diagram or code |
+| `slide`, `slide-up` | The new scene pushes the old one out | Steps in order. `slide-up` suits vertical videos |
+| `wipe` | A line in the accent color sweeps across | A new topic |
+| `zoom` | Goes into the old scene and out into the new one | Getting to the details |
+| `blur` | Out of focus, then back | A softer change, or time passing |
+| `cut` | Instant | Quick lists, surprises |
+
+`move` finds what's the same by itself: a heading or label with the same words, the same
+picture, a diagram box with the same `id`, or the same line of code. To use it, repeat those in
+the next scene and change the rest: a `title` with a picture and then a `media` scene with it, a
+diagram and then the same one with more boxes, or code before and after an edit.
+
+- Words must appear once in each scene, and wrap the same way in both. Clips don't move.
+- In custom scenes, give an HTML element or a whole `svg` the same `el.dataset.move = "name"`
+  in both.
+- If nothing matches, the scene fades in, and `yolin frames` says so.
+
+Keep `fade` or `move` for most of a video. Use one other kind for new topics, and always the
+same one. A different transition every time looks busy.
+`${CLAUDE_PLUGIN_ROOT}/examples/transitions/` shows them all. `yolin frames --scene` includes a
+picture taken halfway through.
 
 ## Custom scenes
 
