@@ -17,8 +17,9 @@ def moments(scene: dict) -> list[float]:
     """Halfway in, if it does more than fade, then after each cue and just before the scene ends."""
     end = scene["end"] - 0.6
     after_cues = [s["cueTime"] + SETTLE for s in scene["sentences"] if s["cue"]]
+    after_cues += [e["at"] + SETTLE for e in scene["effects"] if e["at"]]
     coming = [scene["start"] + 0.35] if scene["start"] and scene["transition"] not in ("fade", "cut") else []
-    return [round(t, 2) for t in (*coming, *sorted(t for t in after_cues if t < end - 0.5), end)]
+    return [round(t, 2) for t in (*coming, *sorted(t for t in set(after_cues) if t < end - 0.5), end)]
 
 
 def pixels(shot: bytes) -> np.ndarray:
