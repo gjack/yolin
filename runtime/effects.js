@@ -1,5 +1,5 @@
-// Effects a storyboard can add to any scene: ways to draw attention
-// to something. Each one finds what it's on, then follows from the time alone.
+// Effects a storyboard can add to any scene: ways for something to appear, and ways to
+// draw attention to it. Each one finds what it's on, then follows from the time alone.
 
 import { overshoot, progress } from "./parts.js";
 
@@ -57,6 +57,13 @@ function wrap(el, words) {
     at += size;
   }
   return parts;
+}
+
+// Take over from the way something normally appears. Returns when it would have.
+function takeOver(scene, el, at) {
+  const own = scene.tweens.findIndex((tween) => tween.el === el && "opacity" in tween.values);
+  const start = own < 0 ? scene.start + 0.2 : scene.tweens.splice(own, 1)[0].start;
+  return at ?? start;
 }
 
 function mark(kind, length) {
@@ -145,7 +152,95 @@ const ATTENTION = {
   },
 };
 
+// Something a "move" brought in from the scene before is already there.
+function appear(scene, fx, el, draw) {
+  const start = takeOver(scene, el, fx.at);
+  scene.onFrame((t) => draw(scene.arrived.has(el) ? Infinity : t, start));
+}
+
+const APPEARING = {
+  typewriter(scene, fx) {
+    const el = find(scene, fx);
+    const parts = textNodes(el).map((node) => {
+      const text = node.data;
+      const rest = document.createElement("span"); // keeps its place, so nothing moves
+      node.after(rest);
+      return { node, text, rest };
+    });
+    const total = parts.reduce((sum, { text }) => sum + text.length, 0);
+    const length = Math.min(2.5, total / 20);
+    appear(scene, fx, el, (t, start) => {
+      let left = Math.floor(total * progress(t, start, length, "linear"));
+      const typing = t >= start - 0.3 && t < start + length + 0.6;
+      let caret = typing;
+      for (const [i, { node, text, rest }] of parts.entries()) {
+        node.data = text.slice(0, left);
+        rest.textContent = text.slice(left);
+        const here = caret && (left < text.length || i === parts.length - 1);
+        rest.className = here ? "fx-untyped caret" : "fx-untyped";
+        if (here) caret = false;
+        left = Math.max(0, left - text.length);
+      }
+    });
+  },
+
+  words(scene, fx) {
+    const el = find(scene, fx);
+    const words = [];
+    for (const node of textNodes(el)) {
+      const parts = node.data.split(/(\s+)/).filter(Boolean).map((part) => {
+        if (/^\s/.test(part)) return part;
+        const span = document.createElement("span");
+        span.className = "fx-word";
+        span.textContent = part;
+        words.push(span);
+        return span;
+      });
+      node.replaceWith(...parts);
+    }
+    const step = Math.min(0.16, 2 / words.length);
+    appear(scene, fx, el, (t, start) => {
+      words.forEach((word, i) => {
+        const p = progress(t, start + i * step, 0.45);
+        word.style.opacity = p;
+        word.style.translate = `0 ${0.45 * (1 - p)}em`;
+      });
+    });
+  },
+
+  pop(scene, fx) {
+    const el = block(scene, fx);
+    appear(scene, fx, el, (t, start) => {
+      el.style.opacity = progress(t, start, 0.15);
+      el.style.scale = Math.max(0, overshoot(progress(t, start, 0.55, "linear"), 2));
+    });
+  },
+
+  // In from the side, blurred while it's fast
+  "slide-in"(scene, fx) {
+    const el = block(scene, fx);
+    appear(scene, fx, el, (t, start) => {
+      const p = progress(t, start, 0.7);
+      el.style.opacity = progress(t, start, 0.3);
+      el.style.translate = p < 1 ? `${-500 * (1 - p)}px 0` : "";
+      el.style.filter = p < 0.98 ? `blur(${14 * (1 - p)}px)` : "";
+    });
+  },
+
+  // Uncovered from left to right
+  reveal(scene, fx) {
+    const el = block(scene, fx);
+    appear(scene, fx, el, (t, start) => {
+      const p = progress(t, start, 0.9, "inOut");
+      el.style.clipPath = p < 1 ? `inset(-20% ${100 * (1 - p)}% -20% -5%)` : "";
+      el.style.opacity = p > 0 ? 1 : 0;
+    });
+  },
+};
+
 export function addEffects(scene) {
   const effects = scene.data.effects ?? [];
+  // Marks first: they look for whole words, and some ways to appear take words apart.
   for (const fx of effects) ATTENTION[fx.effect]?.(scene, fx);
+  for (const fx of effects) APPEARING[fx.effect]?.(scene, fx);
 }

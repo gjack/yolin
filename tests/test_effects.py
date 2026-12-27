@@ -10,7 +10,7 @@ import numpy as np
 from yolin import YolinError, timeline, voice
 from yolin.frames import looks_different
 from yolin.server import Server
-from yolin.storyboard import ATTENTION
+from yolin.storyboard import APPEARING, ATTENTION
 
 
 class EffectsTest(unittest.TestCase):
@@ -73,6 +73,14 @@ class EffectsTest(unittest.TestCase):
 
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
+            self.build()
+            usual = shots(0.3, 0.5, 3.9)
+            for name in APPEARING:
+                with self.subTest(name):
+                    self.build({"effect": name, "on": "heading"})
+                    early, later, end = shots(0.3, 0.5, 3.9)
+                    self.assertTrue(looks_different(usual[1], later) or looks_different(usual[0], early))
+                    self.assertFalse(looks_different(usual[2], end))  # nothing has moved
             for name in ATTENTION:
                 with self.subTest(name):
                     self.build({"effect": name, "on": "nice", "when": "One"})
