@@ -1,12 +1,13 @@
 // The sun sets, each plant gets its water in the dark, and the sun comes back up.
-import { addHeading, itemTimes, progress, random, svg } from "/runtime/parts.js";
+import { addHeading, itemTimes, progress, random, roomBelow, svg } from "/runtime/parts.js";
 import { plant } from "./plant.js";
-
-const [WIDTH, HEIGHT] = [1640, 640];
-const GROUND = 560;
 
 export default function (scene, { data }) {
   addHeading(scene, data.heading);
+  const WIDTH = Math.min(1640, scene.room.width);
+  const HEIGHT = Math.min(scene.narrow ? 800 : 640, roomBelow(scene, data.heading) - 50);
+  const GROUND = HEIGHT - 80;
+  const margin = scene.narrow ? 60 : 100;
   const sunset = scene.cue("sunset", scene.start + 1);
   const times = itemTimes(scene, data.plants, sunset + 3, 0.5);
   const morning = scene.cue("morning", scene.end);
@@ -14,6 +15,7 @@ export default function (scene, { data }) {
 
   const frame = scene.add(scene.el, "div", "frame night");
   scene.tween(frame, scene.start + 0.15, 0.8, { opacity: [0, 1], y: [50, 0] });
+  frame.style.cssText = `width: ${WIDTH}px; height: ${HEIGHT}px`;
   const sky = svg(frame, "svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}` });
   svg(sky, "rect", { width: WIDTH, height: HEIGHT, fill: "#8fd0f5" });
   const dark = svg(sky, "rect", { width: WIDTH, height: HEIGHT, fill: "#0d1840" });
@@ -36,7 +38,7 @@ export default function (scene, { data }) {
   const ground = svg(sky, "rect", { y: GROUND, width: WIDTH, height: HEIGHT - GROUND });
 
   const plants = times.map((at, i) => {
-    const x = ((i + 0.5) / times.length) * (WIDTH - 200) + 100;
+    const x = ((i + 0.5) / times.length) * (WIDTH - 2 * margin) + margin;
     const drops = Array.from({ length: 9 }, (_, n) => ({
       el: svg(sky, "ellipse", { rx: 5, ry: 11, fill: "#7cc8ff" }),
       at: at + n * 0.14,
@@ -52,9 +54,9 @@ export default function (scene, { data }) {
     dark.style.opacity = p;
     ground.style.fill = `color-mix(in oklab, #b98a5e, #2a2546 ${p * 85}%)`;
     // It sets on the right and rises on the left.
-    sun.setAttribute("transform", `translate(${t < morning ? 1180 + 120 * p : 420 - 120 * p} ${130 + 560 * p})`);
+    sun.setAttribute("transform", `translate(${WIDTH * (t < morning ? 0.72 + 0.073 * p : 0.256 - 0.073 * p)} ${130 + HEIGHT * p})`);
     const up = progress(t, sunset + 1.2, 2.6) - progress(t, morning - 0.4, 1.6, "inOut");
-    moon.setAttribute("transform", `translate(820 ${700 - 580 * up})`);
+    moon.setAttribute("transform", `translate(${WIDTH / 2} ${HEIGHT + 60 - (HEIGHT - 60) * up})`);
     for (const { el, speed, phase } of stars) {
       el.style.opacity = progress(p, 0.6, 0.4, "linear") * (0.6 + 0.4 * Math.sin(t * speed + phase));
     }
@@ -63,7 +65,7 @@ export default function (scene, { data }) {
       for (const drop of drops) {
         const fall = (t - drop.at) / 0.55;
         drop.el.setAttribute("cx", drop.x);
-        drop.el.setAttribute("cy", 150 + 320 * fall * fall);
+        drop.el.setAttribute("cy", GROUND - 410 + 320 * fall * fall);
         drop.el.style.opacity = fall > 0 && fall < 1 ? 1 : 0;
       }
     }

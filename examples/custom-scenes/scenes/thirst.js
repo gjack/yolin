@@ -13,7 +13,7 @@ export default function (scene, { data }) {
     + (data.wet - data.dry) * progress(t, water + 0.8, 2.6, "inOut");
   const wilted = (t) => progress(t, dry + 0.4, 3, "inOut") - progress(t, recover, 2.4, "inOut");
 
-  const picture = svg(scene.el, "svg", { class: "thirst", viewBox: "0 0 1500 660", width: 1500, height: 660 });
+  const picture = svg(scene.el, "svg", { class: "thirst", viewBox: scene.narrow ? "210 0 1050 660" : "0 0 1500 660", width: 1500, height: 660 });
   scene.onFrame((t) => (picture.style.opacity = progress(t, scene.start + 0.2, 0.7)));
   svg(picture, "ellipse", { class: "shadow", cx: 480, cy: 642, rx: 240, ry: 14 });
 
