@@ -53,7 +53,8 @@ class Component(NamedTuple):
     cues: set[str] = set()
     items: str | None = None  # the list whose entries have cues: item-1, item-2, ...
     arrows: str | None = None  # the same, for arrow-1, arrow-2, ...
-    prepare: Callable[[Path, dict], dict] | None = None  # turns the props into what the page needs
+    # Turns the props into what the page needs, given the project and what to blur in its files
+    prepare: Callable[[Path, dict, dict], dict] | None = None
     own_cues: bool = False  # the scene's script decides its cues
 
     def cues_for(self, props: Model) -> set[str]:
@@ -64,8 +65,8 @@ class Component(NamedTuple):
         return cues
 
 
-def with_media(project: Path, props: dict) -> dict:
-    return {**props, "media": media.prepare(project, props["media"])} if props["media"] else props
+def with_media(project: Path, props: dict, blur: dict) -> dict:
+    return {**props, "media": media.prepare(project, props["media"], blur)} if props["media"] else props
 
 
 COMPONENTS: dict[str, Component] = {
@@ -330,11 +331,11 @@ class DiagramProps(Model):
             raise ValueError("an arrow can't lead back to its own box")
         if len(set(ends)) < len(ends):
             raise ValueError("two arrows go the same way between the same boxes")
-        lay_out(None, self.model_dump(by_alias=True))  # explains if it can't fit
+        lay_out(None, self.model_dump(by_alias=True), {})  # explains if it can't fit
         return self
 
 
-def lay_out(_project: Path | None, props: dict) -> dict:
+def lay_out(_project: Path | None, props: dict, _blur: dict) -> dict:
     return {"heading": props["heading"],
             "layouts": diagram.layouts(props["boxes"], props["arrows"], props["direction"])}
 

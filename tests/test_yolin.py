@@ -185,6 +185,45 @@ class MediaTest(Project):
         self.assertAlmostEqual(first["duration"], 1, delta=0.05)
         self.assertEqual(media.prepare(self.project, "inputs/a.gif"), first)
 
+    def pixels(self, path, at=0):
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(at), "-i", str(path), "-frames:v", "1",
+                              "-f", "rawvideo", "-pix_fmt", "gray", "-"], check=True, capture_output=True).stdout
+        return np.frombuffer(raw, np.uint8).reshape(200, 320).astype(int)
+
+    def blurred(self, name, box):
+        """The detail left inside and outside a box in the middle, compared with the original."""
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+                        "color=white:size=320x200:rate=10:duration=2,geq=lum='255*mod(floor(X/3)+floor(Y/3),2)':cb=128:cr=128",
+                        *(["-frames:v", "1"] if name.endswith("png") else []), str(self.project / "inputs" / name)],
+                       check=True)
+        data = board(blur={f"inputs/{name}": [{"x": 0.25, "y": 0.25, "width": 0.5, "height": 0.5, **box}]})
+        data["scenes"][0]["props"]["media"] = f"inputs/{name}"
+        self.save(data)
+        made = storyboard.load(self.project)
+        made.prepare(self.project)
+        info = made.scenes[0].props["media"]
+        self.assertTrue(info["src"].startswith("/project/cache/"))  # never the original
+        path = self.project / info["src"].removeprefix("/project/")
+        return lambda at=0: (self.pixels(path, at)[52:148, 82:238].std(), self.pixels(path, at)[:48].std())
+
+    def test_blur_removes_the_detail(self):
+        for name in ("a.png", "b.gif"):
+            with self.subTest(name):
+                inside, outside = self.blurred(name, {})()
+                self.assertLess(inside, 12)
+                self.assertGreater(outside, 80)
+
+    def test_blur_can_cover_part_of_a_clip(self):
+        look = self.blurred("c.gif", {"from": 1})
+        self.assertGreater(look(0.3)[0], 80)
+        self.assertLess(look(1.5)[0], 12)
+
+    def test_blur_for_an_unused_file_is_refused(self):
+        (self.project / "inputs" / "a.png").touch()
+        self.save(board(blur={"inputs/a.png": [{"x": 0, "y": 0, "width": 1, "height": 1}]}))
+        with self.assertRaisesRegex(YolinError, "no scene uses"):
+            storyboard.load(self.project).prepare(self.project)
+
     def test_files_outside_inputs_are_refused(self):
         with self.assertRaises(YolinError):
             media.prepare(self.project, "inputs/../storyboard.json")
