@@ -6,6 +6,8 @@ import { element, overshoot, progress } from "./parts.js";
 const NAMED = { heading: "h1, h2", picture: ".frame", number: ".number", note: ".chip", code: ".code-panel" };
 // What moves or lights up together when an effect is on some words inside it
 const BLOCKS = ".box, .chip, .frame, .status-row, .check-row, .point, .code-panel, .event";
+// What stays sharp together, which can be smaller or larger than that
+const TOGETHER = `.code-line, .bar-row, .progress-row, .stack-row, .figure, .column, .marker, ${BLOCKS}`;
 const clean = (text) => text.replace(/\s+/g, " ");
 
 function fail(scene, { effect, on }, why) {
@@ -150,6 +152,37 @@ const CAMERA = {
 };
 
 const ATTENTION = {
+  // Everything else goes out of focus
+  focus(scene, fx) {
+    const amount = (t) => progress(t, fx.at, 0.6, "inOut") * (1 - progress(t, fx.until ?? Infinity, 0.6, "inOut"));
+    let el = find(scene, fx);
+    const keep = [];
+    if (fx.x != null) {
+      const picture = el.firstElementChild;
+      const copy = scene.clips.find((clip) => clip.el === picture)?.copy() ?? picture.cloneNode();
+      copy.removeAttribute("style"); // the layer follows the zoom for it
+      const veil = element("div", "fx-veil");
+      veil.append(copy);
+      veil.style.setProperty("--x", `${fx.x * 100}%`);
+      veil.style.setProperty("--y", `${fx.y * 100}%`);
+      veil.style.setProperty("--spot", `${(fx.size / 2) * parseFloat(el.style.width)}px`);
+      layerOver(scene, el).append(veil);
+      scene.onFrame((t) => (veil.style.opacity = amount(t)));
+    } else {
+      el = el.closest(TOGETHER) ?? el;
+      if (el.matches(".bar-label")) keep.push(el.nextElementSibling);
+      if (el.matches(".bar-row, .stack-row")) keep.push(el.previousElementSibling);
+    }
+    const others = [];
+    for (let part = el; part !== scene.el; part = part.parentElement) {
+      others.push(...[...part.parentElement.children].filter((other) => other !== part && !keep.includes(other)));
+    }
+    scene.onFrame((t) => {
+      const p = amount(t);
+      for (const other of others) setFilter(other, "focus", p && `blur(${7 * p}px) opacity(${1 - 0.5 * p})`);
+    });
+  },
+
   highlight: mark("highlight", 0.7),
   underline: mark("underline", 0.6),
 

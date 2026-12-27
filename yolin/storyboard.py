@@ -14,7 +14,7 @@ from yolin.shapes import SHAPES
 # How a scene comes in after the one before it (runtime/transitions.js)
 TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur", "move")
 # Ways to draw attention, ways to appear and camera moves (runtime/effects.js)
-ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake")
+ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake", "focus")
 CAMERA = ("drift", "pan", "tilt")
 APPEARING = ("typewriter", "words", "pop", "slide-in", "reveal")
 MOTIONS = ("calm", "normal", "lively")
