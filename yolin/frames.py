@@ -1,6 +1,9 @@
 """Pictures of a video's scenes, to check them without watching it all."""
 
+import subprocess
 from pathlib import Path
+
+import numpy as np
 
 from yolin import YolinError, media, timeline as timelines
 from yolin.server import Server
@@ -15,6 +18,24 @@ def moments(scene: dict) -> list[float]:
     end = scene["end"] - 0.6
     after_cues = [s["cueTime"] + SETTLE for s in scene["sentences"] if s["cue"]]
     return [round(t, 2) for t in (*sorted(t for t in after_cues if t < end - 0.5), end)]
+
+
+def pixels(shot: bytes) -> np.ndarray:
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         input=shot, check=True, capture_output=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(int)
+
+
+def looks_different(first: bytes, second: bytes) -> bool:
+    """Whether anyone could see a difference between two pictures of the same size.
+
+    The browser draws a picture in tiles, and where they meet, a few pixels can come out
+    differently from one time to the next. Nobody would see that, so it doesn't count.
+    """
+    if first == second:
+        return False
+    change = np.abs(pixels(first) - pixels(second)).max(axis=1)
+    return bool((change > 40).sum() > 5 or (change > 2).mean() > 0.01)
 
 
 def take(project: Path, themes: list[str], scene_id: str | None = None,
@@ -58,7 +79,7 @@ def take(project: Path, themes: list[str], scene_id: str | None = None,
                 # The same moments again, backwards. A scene that remembers what it showed
                 # before would come out differently, and so would the saved video.
                 for t, shot in reversed(list(zip(times, shots))):
-                    if shoot(t) != shot:
+                    if looks_different(shot, shoot(t)):
                         name = next(s["id"] for s in reversed(timeline["scenes"]) if t >= s["start"])
                         raise YolinError(f"Scene '{name}' looks different the second time it shows {t} s. "
                                          "Everything in it must depend only on the time.")
