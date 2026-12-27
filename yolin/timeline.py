@@ -39,9 +39,20 @@ def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
             last = sentence is scene.sentences[-1]
             gap = SCENE_GAP if last else SENTENCE_GAP
             now += length + (gap if sentence.pause is None else sentence.pause)
+
+        def moment(words: str | None) -> float | None:
+            """About when some words are said, going by the letters before them."""
+            if not words:
+                return None
+            n, share = scene.find_words(words)
+            return round(sentences[n]["start"] + share * (sentences[n]["end"] - sentences[n]["start"]), 4)
+
+        effects = [{**effect.model_dump(exclude={"when", "until"}), "at": moment(effect.when),
+                    "until": moment(effect.until)} for effect in scene.effects]
         scenes.append({"id": scene.id, "component": scene.component, "props": scene.props,
                        "chapter": scene.chapter,
-                       "transition": scene.transition or board.transition, "start": round(start, 4), "sentences": sentences})
+                       "transition": scene.transition or board.transition, "start": round(start, 4), "sentences": sentences,
+                       "effects": effects})
     # A whole number of frames at 15, 30 and 60 fps.
     duration = math.ceil((scenes[-1]["sentences"][-1]["end"] + TAIL) * 15) / 15
     for scene, following in zip(scenes, scenes[1:]):
