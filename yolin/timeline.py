@@ -60,7 +60,7 @@ def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
     scenes[-1]["end"] = duration
     shapes = {name: {"width": s.width, "height": s.height, "room": s.room,
                      "padding": [s.top, s.side, s.bottom]} for name, s in SHAPES.items()}
-    return {"title": board.title, "theme": board.theme, "shape": board.shape, "shapes": shapes,
+    return {"title": board.title, "theme": board.theme, "motion": board.motion, "shape": board.shape, "shapes": shapes,
             "duration": duration, "scenes": scenes}
 
 

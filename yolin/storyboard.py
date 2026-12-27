@@ -16,6 +16,7 @@ TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur", "move
 # Ways to draw attention and ways to appear (runtime/effects.js)
 ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake")
 APPEARING = ("typewriter", "words", "pop", "slide-in", "reveal")
+MOTIONS = ("calm", "normal", "lively")
 THEMES = ("midnight", "daylight", "paper", "mono", "aurora")
 
 
@@ -122,6 +123,7 @@ class Storyboard(Model):
     pronunciations: dict[str, str] = {}  # word -> spelling that the voice reads correctly
     music: Music | None = Music()
     transition: Literal[TRANSITIONS] = "fade"
+    motion: Literal[MOTIONS] = "normal"  # how lively things are as they arrive
     blur: dict[str, list[Blur]] = {}  # file -> what to hide in it, wherever it's used
     scenes: list[Scene] = Field(min_length=1)
 
