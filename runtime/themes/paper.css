@@ -1,0 +1,49 @@
+:root {
+  --font: "Avenir Next", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --heading-font: Charter, "Iowan Old Style", Georgia, serif;
+  --heading-weight: 700;
+  --bounce: 0; /* how far things overshoot as they arrive: 0 for none, 1 for a lot */
+  --background: radial-gradient(ellipse at 50% 40%, #faf4e8 0%, #f3ead9 60%, #ece1cd 100%);
+  --surface: #fdf8ee;
+  --grain: 0.09;
+  --text: #2b2520;
+  --muted: #665a4c;
+  --accent: #a03f24;
+  --highlight: #ecd6a8;
+  --highlight-text: #5a3a10;
+  --radius: 6px;
+  --frame-border: rgb(43 37 32 / 0.18);
+  --frame-shadow: 0 14px 36px rgb(90 66 34 / 0.22);
+  --caption-text: #fdf8ee;
+  --caption-background: rgb(43 37 32 / 0.9);
+
+  /* Chart colors, in a fixed order that stays distinct for color-blind viewers. */
+  --chart-1: #2a6fa8;
+  --chart-2: #c4511f;
+  --chart-3: #2f8f6b;
+  --chart-4: #b07d00;
+  --on-chart-1: #ffffff;
+  --on-chart: #15100a;
+  --chart-muted: #b3a68f;
+  --track: rgb(43 37 32 / 0.1);
+  --grid: rgb(43 37 32 / 0.18);
+  --good: #3a7d34;
+  --bad: #b93a2b;
+  --on-good: #fff;
+  --on-bad: #fff;
+
+  /* Code */
+  --code-font: ui-monospace, Menlo, monospace;
+  --code-background: #fffaf0;
+  --code-keyword: #a3341f;
+  --code-string: #3f6b2c;
+  --code-number: #8a5200;
+  --code-comment: #756a5b;
+  --code-function: #22598a;
+  --code-type: #7a3f7c;
+}
+
+/* Serif headings need less tightening. */
+h1, h2 { letter-spacing: -0.01em; }
+.number { font-family: var(--heading-font); font-weight: 700; }
+.captions span { border-radius: 10px; }
