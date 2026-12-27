@@ -39,3 +39,22 @@ export function itemTimes(scene, count, first, step = 0.25) {
   let last = first - step;
   return Array.from({ length: count }, (_, i) => (last = scene.cue(`item-${i + 1}`, last + step)));
 }
+
+export function svg(parent, tag, attributes = {}, text) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  if (text != null) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+
+// About five round numbers from min to max. With `cover`, the first and last go
+// far enough to include both ends.
+export function ticks(min, max, cover = false) {
+  const rough = (max - min) / 5;
+  const size = 10 ** Math.floor(Math.log10(rough));
+  const step = size * [1, 2, 2.5, 5, 10].find((n) => size * n >= rough * 0.999);
+  const first = cover ? Math.floor(min / step + 1e-9) : Math.ceil(min / step - 1e-9);
+  const last = cover ? Math.ceil(max / step - 1e-9) : Math.floor(max / step + 1e-9);
+  return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(12)));
+}
