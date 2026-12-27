@@ -40,7 +40,8 @@ def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
             gap = SCENE_GAP if last else SENTENCE_GAP
             now += length + (gap if sentence.pause is None else sentence.pause)
         scenes.append({"id": scene.id, "component": scene.component, "props": scene.props,
-                       "chapter": scene.chapter, "start": round(start, 4), "sentences": sentences})
+                       "chapter": scene.chapter,
+                       "transition": scene.transition or board.transition, "start": round(start, 4), "sentences": sentences})
     # A whole number of frames at 15, 30 and 60 fps.
     duration = math.ceil((scenes[-1]["sentences"][-1]["end"] + TAIL) * 15) / 15
     for scene, following in zip(scenes, scenes[1:]):

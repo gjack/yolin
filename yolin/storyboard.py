@@ -11,6 +11,8 @@ from yolin import YolinError, custom, media
 from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
 
+# How a scene comes in after the one before it (runtime/transitions.js)
+TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur")
 THEMES = ("midnight", "daylight", "paper", "mono", "aurora")
 
 
@@ -28,6 +30,7 @@ class Scene(Model):
     props: dict
     sentences: list[Sentence] = Field(min_length=1)
     chapter: str | None = None
+    transition: Literal[TRANSITIONS] | None = None  # the storyboard's, unless it has its own
 
     @model_validator(mode="after")
     def check_component(self):
@@ -75,6 +78,7 @@ class Storyboard(Model):
     speed: float = Field(1.0, ge=0.5, le=2)
     pronunciations: dict[str, str] = {}  # word -> spelling that the voice reads correctly
     music: Music | None = Music()
+    transition: Literal[TRANSITIONS] = "fade"
     blur: dict[str, list[Blur]] = {}  # file -> what to hide in it, wherever it's used
     scenes: list[Scene] = Field(min_length=1)
 

@@ -4,8 +4,8 @@
 import { components } from "./components.js";
 import { createCaptions } from "./captions.js";
 import { element, overshoot, progress } from "./parts.js";
+import { LENGTHS, clear, draw } from "./transitions.js";
 
-const FADE = 0.5; // crossfade between scenes, in seconds
 let bounce = 0; // set by the theme
 
 // Clips are drawn onto a canvas, which always shows the frame we asked for.
@@ -79,6 +79,7 @@ class Scene {
     this.frames = [];
     this.clips = [];
     this.loading = [];
+    this.transition = data.transition;
     this.el = element("section", `scene scene-${data.component}`);
     this.el.dataset.scene = data.id; // lets a video's style.css pick out one scene
     this.guard(() => (data.draw ?? components[data.component])(this, data.props));
@@ -147,14 +148,17 @@ class Scene {
 
   update(t) {
     const states = new Map();
+    // A scene that slides or zooms in brings its first things along, instead of fading them in.
+    const brings = this.transition !== "fade";
     for (const { el, start, length, values, ease } of this.tweens) {
+      const here = "opacity" in values && brings && start < this.start + 0.2;
       const state = states.get(el) ?? {};
       states.set(el, state);
-      const p = progress(t, start, length, ease);
-      const moved = ease || !bounce ? p : overshoot(progress(t, start, length, "linear"), bounce);
+      const p = here ? 1 : progress(t, start, length, ease);
+      const moved = here || ease || !bounce ? p : overshoot(progress(t, start, length, "linear"), bounce);
       for (const [name, [from, to]] of Object.entries(values)) {
         const by = name === "opacity" ? p : moved;
-        if (t >= start || !(name in state)) state[name] = from + (to - from) * by;
+        if (here || t >= start || !(name in state)) state[name] = from + (to - from) * by;
       }
     }
     for (const [el, { opacity, x = 0, y = 0, scale = 1 }] of states) {
@@ -197,8 +201,10 @@ export async function createPlayer(stage, timeline, shape) {
   const holder = element("div", "scenes");
   const scenes = timeline.scenes.map((data) => new Scene(data, shape));
   holder.append(...scenes.map((scene) => scene.el));
+  scenes[0].transition = "fade"; // there's nothing before it
   const captions = createCaptions(timeline);
-  stage.replaceChildren(element("div", "backdrop"), holder, captions.el);
+  const edge = element("div", "wipe-edge");
+  stage.replaceChildren(element("div", "backdrop"), holder, edge, captions.el);
   await Promise.all([document.fonts.ready, ...scenes.flatMap((scene) => scene.loading)]);
 
   let now = 0;
@@ -207,23 +213,28 @@ export async function createPlayer(stage, timeline, shape) {
   async function seek(t, { playing = false } = {}) {
     now = t;
     const waiting = [];
+    edge.style.display = "none";
     scenes.forEach((scene, i) => {
       const next = scenes[i + 1];
-      const visible = t >= scene.start && (!next || t < next.start + FADE);
+      const visible = t >= scene.start && (!next || t < next.start + LENGTHS[next.transition]);
       scene.el.style.display = visible ? "" : "none";
       if (!visible) {
         for (const clip of scene.clips) clip.video.pause();
         return;
       }
-      const fadeIn = i ? progress(t, scene.start, FADE, "inOut") : 1;
-      const fadeOut = next ? progress(t, next.start, FADE, "inOut") : 0;
-      scene.el.style.opacity = fadeIn * (1 - fadeOut);
+      clear(scene.el);
       scene.update(t);
       for (const clip of scene.clips) {
         if (playing) clip.play(t);
         else waiting.push(clip.show(t));
       }
     });
+    const i = scenes.findLastIndex((scene) => t >= scene.start);
+    const { el, start, transition } = scenes[i];
+    if (i && t < start + LENGTHS[transition]) {
+      const p = (t - start) / LENGTHS[transition];
+      draw(transition, p, scenes[i - 1].el, el, edge);
+    }
     captions.update(t);
     await Promise.all(waiting);
   }
@@ -232,7 +243,9 @@ export async function createPlayer(stage, timeline, shape) {
   // since a wrapped line leaves its box wider than the words.
   function measure() {
     bounce = Number(getComputedStyle(document.documentElement).getPropertyValue("--bounce")) || 0;
-    const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
+    const { width } = stage.getBoundingClientRect();
+    const scale = width / stage.offsetWidth;
+    for (const scene of scenes) clear(scene.el);
     for (const scene of scenes) {
       const { el, data, room } = scene;
       const { display } = el.style;
