@@ -2,6 +2,7 @@
 
 import { bars } from "./components/bars.js";
 import { compare } from "./components/compare.js";
+import { lineChart } from "./components/line-chart.js";
 import { media } from "./components/media.js";
 import { numberLine } from "./components/number-line.js";
 import { progressBars } from "./components/progress.js";
@@ -13,6 +14,7 @@ import { title } from "./components/title.js";
 export const components = {
   bars,
   compare,
+  "line-chart": lineChart,
   media,
   "number-line": numberLine,
   progress: progressBars,

@@ -66,3 +66,14 @@
 .before .column-bar { background: var(--chart-muted); }
 .column span { text-wrap: balance; padding-top: 18px; border-top: 3px solid var(--grid); font-size: 40px; }
 .compare + .chip { margin-top: 32px; }
+
+/* Line chart */
+.line-chart { flex: none; max-width: 100%; }
+.line-chart text { font-size: 30px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.line-chart .gridline { stroke: var(--grid); stroke-width: 2; }
+.line-chart .line { fill: none; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.line-chart .end { stroke: var(--surface); stroke-width: 4; }
+.line-chart .leader { stroke-width: 3; }
+.line-chart .end-value { font-size: 42px; font-weight: 700; fill: var(--text); }
+.scene-line-chart .legend { margin-bottom: 20px; }
+.line-chart + .chip { margin-top: 12px; padding: 14px 34px; font-size: 36px; }
