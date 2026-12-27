@@ -14,10 +14,11 @@ SETTLE = 0.9  # how long after a cue its animation has mostly finished
 
 
 def moments(scene: dict) -> list[float]:
-    """After each cue, and just before the scene ends."""
+    """Halfway in, if it does more than fade, then after each cue and just before the scene ends."""
     end = scene["end"] - 0.6
     after_cues = [s["cueTime"] + SETTLE for s in scene["sentences"] if s["cue"]]
-    return [round(t, 2) for t in (*sorted(t for t in after_cues if t < end - 0.5), end)]
+    coming = [scene["start"] + 0.35] if scene["start"] and scene["transition"] not in ("fade", "cut") else []
+    return [round(t, 2) for t in (*coming, *sorted(t for t in after_cues if t < end - 0.5), end)]
 
 
 def pixels(shot: bytes) -> np.ndarray:
@@ -75,6 +76,9 @@ def take(project: Path, themes: list[str], scene_id: str | None = None,
                     page.evaluate("t => window.yolin.seek(t)", t)
                     return page.screenshot(type="png")
 
+                if theme == themes[0]:
+                    for note in page.evaluate("window.yolin.notes"):
+                        print(note)
                 shots = [shoot(t) for t in times]
                 # The same moments again, backwards. A scene that remembers what it showed
                 # before would come out differently, and so would the saved video.
