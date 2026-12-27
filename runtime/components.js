@@ -2,6 +2,7 @@
 
 import { bars } from "./components/bars.js";
 import { checklist } from "./components/checklist.js";
+import { code } from "./components/code.js";
 import { compare } from "./components/compare.js";
 import { lineChart } from "./components/line-chart.js";
 import { media } from "./components/media.js";
@@ -16,6 +17,7 @@ import { title } from "./components/title.js";
 export const components = {
   bars,
   checklist,
+  code,
   compare,
   "line-chart": lineChart,
   media,
