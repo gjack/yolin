@@ -23,12 +23,19 @@ def run(command: list[str]) -> str:
 
 
 def probe(path: Path) -> dict:
-    out = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-               "stream=width,height:format=duration", "-of", "json", str(path)])
+    out = run(["ffprobe", "-v", "error", "-show_entries",
+               "stream=codec_type,width,height:stream_side_data=rotation:format=duration", "-of", "json", str(path)])
     data = json.loads(out)
-    if not data.get("streams"):
+    streams = data.get("streams", [])
+    picture = next((s for s in streams if s["codec_type"] == "video"), None)
+    if not picture:
         raise YolinError(f"{path.name} has no picture that can be read")
-    return {**data["streams"][0], "duration": float(data.get("format", {}).get("duration", 0))}
+    width, height = picture["width"], picture["height"]
+    # Phones store upright recordings sideways, with a note to turn them.
+    if any(round(side.get("rotation", 0)) % 180 for side in picture.get("side_data_list", [])):
+        width, height = height, width
+    return {"width": width, "height": height, "duration": float(data.get("format", {}).get("duration", 0)),
+            "sound": any(s["codec_type"] == "audio" for s in streams)}
 
 
 def cover(boxes: list[dict], width: int, height: int) -> str:
