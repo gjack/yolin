@@ -1,0 +1,4 @@
+/* Styles for this video only. They apply on top of the theme. */
+
+/* Make the line under each title as wide as the title itself. */
+.rule { --rule-width: var(--text-width); }
