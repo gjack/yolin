@@ -3,24 +3,9 @@
 
 import { components } from "./components.js";
 import { createCaptions } from "./captions.js";
+import { element, progress } from "./parts.js";
 
 const FADE = 0.5; // crossfade between scenes, in seconds
-
-const EASES = {
-  linear: (p) => p,
-  out: (p) => 1 - (1 - p) ** 3,
-  inOut: (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
-};
-
-export const progress = (t, start, length, ease = "out") =>
-  EASES[ease](Math.min(1, Math.max(0, (t - start) / length)));
-
-export function element(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text != null) el.textContent = text;
-  return el;
-}
 
 // Clips are drawn onto a canvas, which always shows the frame we asked for.
 class Clip {

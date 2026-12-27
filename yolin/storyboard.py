@@ -5,53 +5,12 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from yolin import YolinError
+from yolin.components import COMPONENTS, Model
 
 THEMES = ("midnight", "daylight")
-
-
-class Model(BaseModel):
-    model_config = ConfigDict(extra="forbid")  # catch typos in field names
-
-
-class TitleProps(Model):
-    heading: str
-    subheading: str | None = None
-    media: str | None = None
-
-
-class StatProps(Model):
-    to: float
-    from_: float = Field(0, alias="from")
-    label: str
-    prefix: str = ""
-    suffix: str = ""
-    decimals: int = Field(0, ge=0, le=4)
-    note: str | None = None
-
-
-class Zoom(Model):
-    """Where to zoom, as fractions of the picture (0.5, 0.5 is the center)."""
-
-    x: float = Field(0.5, ge=0, le=1)
-    y: float = Field(0.5, ge=0, le=1)
-    scale: float = Field(1.8, ge=1, le=5)
-
-
-class MediaProps(Model):
-    media: str
-    heading: str | None = None
-    zoom: Zoom | None = None
-
-
-# Each component's props, and the cues its animations respond to.
-COMPONENTS: dict[str, tuple[type[Model], set[str]]] = {
-    "title": (TitleProps, {"subheading", "media"}),
-    "stat": (StatProps, {"count-up", "note"}),
-    "media": (MediaProps, {"zoom", "zoom-out"}),
-}
 
 
 class Sentence(Model):
@@ -73,8 +32,10 @@ class Scene(Model):
     def check_component(self):
         if self.component not in COMPONENTS:
             raise ValueError(f"unknown component '{self.component}' (use {', '.join(COMPONENTS)})")
-        props, cues = COMPONENTS[self.component]
-        self.props = props.model_validate(self.props).model_dump(by_alias=True)
+        component = COMPONENTS[self.component]
+        props = component.props.model_validate(self.props)
+        cues = component.cues_for(props)
+        self.props = props.model_dump(by_alias=True)
         for sentence in self.sentences:
             if sentence.cue and sentence.cue not in cues:
                 raise ValueError(
