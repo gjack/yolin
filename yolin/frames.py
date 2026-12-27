@@ -4,8 +4,9 @@ from pathlib import Path
 
 from yolin import YolinError, media, timeline as timelines
 from yolin.server import Server
+from yolin.shapes import SHAPES
 
-WIDTH = 960  # of each picture
+SCALE = 0.5  # of each picture, compared with a 1080p video
 SETTLE = 0.9  # how long after a cue its animation has mostly finished
 
 
@@ -17,12 +18,14 @@ def moments(scene: dict) -> list[float]:
 
 
 def take(project: Path, themes: list[str], scene_id: str | None = None,
-         at: list[float] | None = None) -> list[Path]:
+         at: list[float] | None = None, shape: str | None = None) -> list[Path]:
     """Save a sheet of pictures for each theme: every scene, one scene closely, or chosen times."""
     from playwright.sync_api import Error, sync_playwright
 
     project = project.resolve()
     timeline = timelines.build(project)
+    shape = shape or timeline["shape"]
+    size = SHAPES[shape]
     scenes = [s for s in timeline["scenes"] if scene_id in (None, s["id"])]
     if not scenes:
         raise YolinError(f"There's no scene called '{scene_id}'")
@@ -42,9 +45,9 @@ def take(project: Path, themes: list[str], scene_id: str | None = None,
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             for theme in themes:
-                page = browser.new_page(viewport={"width": 1920, "height": 1080},
-                                        device_scale_factor=WIDTH / 1920)
-                page.goto(f"{server.url}/runtime/stage.html?theme={theme}")
+                page = browser.new_page(viewport={"width": size.width, "height": size.height},
+                                        device_scale_factor=SCALE)
+                page.goto(f"{server.url}/runtime/stage.html?theme={theme}&shape={shape}")
                 page.evaluate("async () => { window.yolin = await window.yolinReady; }")
 
                 def shoot(t):
@@ -59,7 +62,8 @@ def take(project: Path, themes: list[str], scene_id: str | None = None,
                         name = next(s["id"] for s in reversed(timeline["scenes"]) if t >= s["start"])
                         raise YolinError(f"Scene '{name}' looks different the second time it shows {t} s. "
                                          "Everything in it must depend only on the time.")
-                sheets.append(sheet(folder, f"{scene_id or 'all'}_{theme}", shots))
+                name = "_".join([scene_id or "all", theme, *([shape] if shape != "wide" else [])])
+                sheets.append(sheet(folder, name, shots, 3 if shape == "wide" else 6))
                 page.close()
             browser.close()
     except Error as error:
@@ -73,13 +77,13 @@ def take(project: Path, themes: list[str], scene_id: str | None = None,
     return sheets
 
 
-def sheet(folder: Path, name: str, shots: list[bytes]) -> Path:
+def sheet(folder: Path, name: str, shots: list[bytes], widest: int) -> Path:
     """Put pictures side by side in one file, in reading order."""
     parts = []
     for n, shot in enumerate(shots):
         parts.append(folder / f"{name}.{n:03}.part.png")
         parts[-1].write_bytes(shot)
-    columns = min(len(shots), 3 if len(shots) > 4 else 2)
+    columns = min(len(shots), 2 if widest == 3 and len(shots) == 4 else widest)
     rows = -(-len(shots) // columns)
     path = folder / f"{name}.png"
     try:

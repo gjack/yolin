@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from yolin import YolinError, storyboard
+from yolin.shapes import SHAPES
 
 
 def check(args) -> None:
@@ -37,15 +38,15 @@ def frames(args) -> None:
     from yolin import frames
 
     themes = [args.theme] if args.theme else list(storyboard.THEMES)
-    for sheet in frames.take(args.project, themes, args.scene, args.at):
+    for sheet in frames.take(args.project, themes, args.scene, args.at, args.shape):
         print(f"Saved {sheet}")
 
 
 def render(args) -> None:
     from yolin import record
 
-    options = record.Options(theme=args.theme, resolution=args.resolution, fps=args.fps,
-                             quality=args.quality, captions=args.captions)
+    options = record.Options(theme=args.theme, shape=args.shape, resolution=args.resolution,
+                             fps=args.fps, quality=args.quality, captions=args.captions)
     started = time.time()
 
     def report(done, total):
@@ -77,8 +78,10 @@ def main() -> None:
     look.add_argument("--scene", help="look closely at one scene, after each cue and at its end")
     look.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="choose the moments")
     look.add_argument("--theme", choices=storyboard.THEMES, help="default: all of them")
+    look.add_argument("--shape", choices=SHAPES, help="default: the storyboard's shape")
     save = command("render", render, "Save as a video")
     save.add_argument("--theme", choices=storyboard.THEMES, help="default: the storyboard's theme")
+    save.add_argument("--shape", choices=SHAPES, help="default: the storyboard's shape")
     save.add_argument("--resolution", choices=("720p", "1080p", "4k"), default="1080p")
     save.add_argument("--fps", type=int, choices=(30, 60), default=30)
     save.add_argument("--quality", choices=("draft", "standard", "high"), default="standard",
