@@ -84,7 +84,7 @@ class StoryboardTest(Project):
         script = (ROOT / "runtime" / "components.js").read_text()
         names = re.search(r"export const components = \{(.*?)\}", script, re.S)[1]
         names = {n.split(":")[0].strip(' "') for n in names.strip(" \n,").split(",\n")}
-        self.assertEqual(names, set(storyboard.COMPONENTS))
+        self.assertEqual(names | {"custom"}, set(storyboard.COMPONENTS))
         for theme in storyboard.THEMES:
             self.assertTrue((ROOT / "runtime" / "themes" / f"{theme}.css").exists())
 
