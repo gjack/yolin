@@ -11,7 +11,7 @@ from pathlib import Path
 
 import soundfile as sf
 
-from yolin import media, mix, music, storyboard, voice
+from yolin import mix, music, storyboard, voice
 
 LEAD_IN = 0.7  # silence before the first sentence
 SENTENCE_GAP = 0.3
@@ -53,10 +53,6 @@ def build(project: Path, speak=voice.synthesize) -> dict:
     project = project.resolve()
     board = storyboard.load(project)
     has_style = storyboard.check_style(project)
-    files = {
-        scene.props["media"]: media.prepare(project, scene.props["media"])
-        for scene in board.scenes if scene.props.get("media")
-    }
     board.prepare(project)
     clips = [
         [voice.clip(board.spoken(s), board.voice, board.speed, project / "cache" / "voice", speak)
@@ -65,9 +61,6 @@ def build(project: Path, speak=voice.synthesize) -> dict:
     ]
     timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
     timeline["style"] = has_style
-    for scene in timeline["scenes"]:
-        if scene["props"].get("media"):
-            scene["props"]["media"] = files[scene["props"]["media"]]
 
     placed = [
         (sentence["start"], audio)

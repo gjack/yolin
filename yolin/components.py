@@ -6,7 +6,7 @@ from typing import Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from yolin import code, diagram
+from yolin import code, diagram, media
 
 
 class Model(BaseModel):
@@ -63,10 +63,14 @@ class Component(NamedTuple):
         return cues
 
 
+def with_media(project: Path, props: dict) -> dict:
+    return {**props, "media": media.prepare(project, props["media"])} if props["media"] else props
+
+
 COMPONENTS: dict[str, Component] = {
-    "title": Component(TitleProps, {"subheading", "media"}),
+    "title": Component(TitleProps, {"subheading", "media"}, prepare=with_media),
     "stat": Component(StatProps, {"count-up", "note"}),
-    "media": Component(MediaProps, {"zoom", "zoom-out"}),
+    "media": Component(MediaProps, {"zoom", "zoom-out"}, prepare=with_media),
 }
 
 
