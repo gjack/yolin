@@ -15,6 +15,10 @@ from yolin.storyboard import THEMES
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("video/webm", ".webm")
 
+# Tell the browser to load nothing from anywhere else, whatever a scene's script asks for.
+ONLY_LOCAL = ("default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; "
+              "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'")
+
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
@@ -111,6 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", ONLY_LOCAL)
         self.end_headers()
         try:
             self.wfile.write(body)
