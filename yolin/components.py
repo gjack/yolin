@@ -34,6 +34,29 @@ class StatProps(Numbers):
     note: str | None = None
 
 
+class Figure(Numbers):
+    to: float
+    from_: float = Field(0, alias="from")
+    label: str
+
+
+class StatsProps(Model):
+    heading: str | None = None
+    items: list[Figure] = Field(min_length=2, max_length=3)
+    note: str | None = None
+
+
+class Point(Model):
+    text: str
+    note: str | None = None
+
+
+class SummaryProps(Model):
+    heading: str | None = None
+    items: list[Point] = Field(min_length=1, max_length=5)
+    next: str | None = None  # a link or what to do next, shown last
+
+
 class Zoom(Model):
     """Where to zoom, as fractions of the picture (0.5, 0.5 is the center)."""
 
@@ -72,6 +95,8 @@ def with_media(project: Path, props: dict, blur: dict) -> dict:
 COMPONENTS: dict[str, Component] = {
     "title": Component(TitleProps, {"subheading", "media"}, prepare=with_media),
     "stat": Component(StatProps, {"count-up", "note"}),
+    "stats": Component(StatsProps, {"count-up", "note"}, "items"),
+    "summary": Component(SummaryProps, {"next"}, "items"),
     "media": Component(MediaProps, {"zoom", "zoom-out"}, prepare=with_media),
 }
 

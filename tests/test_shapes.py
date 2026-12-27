@@ -16,6 +16,8 @@ SCENES = {  # as much as each of these allows
     "title": {"heading": "A rather long title that keeps going until it has about eighty letters in it",
               "subheading": "And a subheading that is also on the long side of things"},
     "stat": {"to": 1234567, "prefix": "$", "label": "saved across every plant", "note": "More than last year"},
+    "stats": {"items": [{"to": 1234567, "prefix": "$", "label": "saved across every single plant"}] * 3, "note": LABEL},
+    "summary": {"items": [{"text": f"{LABEL} with more", "note": f"{LABEL} and even more words"}] * 5, "next": LABEL},
     "timeline": {"events": [{"when": "January 2025", "label": "Something quite long happened then"}] * 6},
     "bars": {"items": [{"label": f"{LABEL} {n}", "value": 1234 + n} for n in range(8)]},
     "progress": {"items": [{"label": f"{LABEL} and more words", "value": 60, "note": LABEL}] * 4},
