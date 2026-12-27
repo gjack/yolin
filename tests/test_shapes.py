@@ -60,7 +60,8 @@ class ShapesTest(unittest.TestCase):
                 page = browser.new_page(viewport={"width": shape.width, "height": shape.height})
                 page.goto(f"{server.url}/runtime/stage.html?shape={name}")
                 page.evaluate("async () => { window.yolin = await window.yolinReady; }")
-                page.evaluate("t => window.yolin.seek(t)", built["duration"])
+                for scene in built["scenes"]:  # each scene as it ends, with its numbers filled in
+                    page.evaluate("t => window.yolin.seek(t)", scene["end"] - 0.01)
                 for scene, extra in page.evaluate(OVERFLOW, built["shapes"][name]):
                     with self.subTest(shape=name, scene=scene):
                         self.assertLessEqual(extra, 3)

@@ -230,9 +230,11 @@ export async function createPlayer(stage, timeline, shape) {
   function measure() {
     bounce = Number(getComputedStyle(document.documentElement).getPropertyValue("--bounce")) || 0;
     const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
-    for (const { el, data, room } of scenes) {
+    for (const scene of scenes) {
+      const { el, data, room } = scene;
       const { display } = el.style;
       el.style.display = "";
+      scene.update(scene.end); // numbers have no text, so no height, until they're drawn
       if (!data.draw) shrinkToFit(el, room, scale);
       for (const heading of el.querySelectorAll("h1")) {
         const range = document.createRange();
