@@ -1,0 +1,48 @@
+:root {
+  --font: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --heading-font: var(--font);
+  --heading-weight: 800;
+  --bounce: 0.9; /* how far things overshoot as they arrive: 0 for none, 1 for a lot */
+  --background: radial-gradient(ellipse 60% 75% at 12% 8%, rgb(122 60 220 / 0.6), transparent), radial-gradient(ellipse 55% 70% at 92% 18%, rgb(16 140 150 / 0.5), transparent), radial-gradient(ellipse 70% 60% at 70% 105%, rgb(190 48 130 / 0.45), transparent), #0e0b22;
+  --surface: #1a1638;
+  --grain: 0.06;
+  --text: #f7f5ff;
+  --muted: #c4bde6;
+  --accent: #b79bff;
+  --highlight: #ff8ccf;
+  --highlight-text: #2b0a22;
+  --radius: 28px;
+  --frame-border: rgb(255 255 255 / 0.22);
+  --frame-shadow: 0 36px 110px rgb(120 60 220 / 0.45);
+  --caption-text: #fff;
+  --caption-background: rgb(10 7 26 / 0.84);
+
+  /* Chart colors, in a fixed order that stays distinct for color-blind viewers. */
+  --chart-1: #a06bf0;
+  --chart-2: #d58a10;
+  --chart-3: #1f9ad0;
+  --chart-4: #e0507f;
+  --on-chart-1: #0e0b22;
+  --on-chart: #0e0b22;
+  --chart-muted: #5d5689;
+  --track: rgb(255 255 255 / 0.13);
+  --grid: rgb(255 255 255 / 0.18);
+  --good: #0c9a4c;
+  --bad: #dc3c5a;
+  --on-good: #fff;
+  --on-bad: #fff;
+
+  /* Code */
+  --code-font: ui-monospace, Menlo, monospace;
+  --code-background: #120f2b;
+  --code-keyword: #ff8ac4;
+  --code-string: #7ee8c3;
+  --code-number: #ffc27a;
+  --code-comment: #9088bd;
+  --code-function: #8fc4ff;
+  --code-type: #c7a6ff;
+}
+
+/* Gradients on the big number and the line under titles */
+.number { color: transparent; background: linear-gradient(100deg, #b79bff, #ff8ccf 60%, #ffb27a) text; }
+.rule { background: linear-gradient(90deg, #b79bff, #ff8ccf); }
