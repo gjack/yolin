@@ -1,9 +1,9 @@
-import { addHeading } from "../parts.js";
+import { addHeading, roomBelow } from "../parts.js";
 
 export function media(scene, { media: info, heading, zoom }) {
   const at = scene.start;
   addHeading(scene, heading);
-  const { frame, picture } = scene.media(scene.el, info, 1500, heading ? 640 : 760);
+  const { frame, picture } = scene.media(scene.el, info, Math.min(1500, scene.room.width), roomBelow(scene, heading) - 53);
   scene.tween(frame, at + 0.15, 0.9, { opacity: [0, 1], y: [60, 0] });
   const target = zoom ?? { x: 0.5, y: 0.5, scale: 1.8 };
   picture.style.transformOrigin = `${target.x * 100}% ${target.y * 100}%`;

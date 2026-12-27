@@ -5,6 +5,8 @@ export function stat(scene, props) {
   const count = scene.cue("count-up", at + 0.3);
   const format = formatter(props, [props.from, props.to]);
   const number = scene.add(scene.el, "div", "number");
+  const longest = Math.max(format(props.from).length, format(props.to).length);
+  number.style.setProperty("--number-size", `${Math.round(Math.min(300, scene.room.width / (longest * 0.6)))}px`);
   scene.tween(number, at + 0.1, 0.7, { opacity: [0, 1], scale: [0.85, 1] });
   scene.onFrame((t) => {
     const value = props.from + (props.to - props.from) * progress(t, count, 1.8);

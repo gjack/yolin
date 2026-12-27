@@ -25,6 +25,12 @@ export function addHeading(scene, text) {
   scene.tween(h2, scene.start + 0.1, 0.7, { opacity: [0, 1], y: [30, 0] });
 }
 
+// The height left for the rest of the scene under a heading, which may wrap.
+export function roomBelow(scene, heading) {
+  const lines = heading ? Math.ceil((heading.length * 31) / scene.room.width) : 0;
+  return scene.room.height - (lines ? lines * 65 + 52 : 0);
+}
+
 // Shows numbers with the scene's prefix and suffix, and as many decimals as the
 // data itself has, so that a number doesn't change width while it counts.
 export function formatter({ prefix = "", suffix = "", decimals }, values) {
