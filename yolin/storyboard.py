@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from yolin import YolinError, custom
+from yolin import YolinError, custom, media
 from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
 
@@ -50,6 +50,23 @@ class Music(Model):
     volume: float = Field(0.12, ge=0, le=1)  # loudness compared with the voice
 
 
+class Blur(Model):
+    """A part of a picture or clip to make unreadable, as fractions of its size."""
+
+    x: float = Field(ge=0, lt=1)
+    y: float = Field(ge=0, lt=1)
+    width: float = Field(gt=0, le=1)
+    height: float = Field(gt=0, le=1)
+    from_: float | None = Field(None, ge=0, alias="from")  # seconds into the clip
+    to: float | None = Field(None, gt=0)
+
+    @model_validator(mode="after")
+    def check_times(self):
+        if self.to is not None and self.to <= (self.from_ or 0):
+            raise ValueError("to must be later than from")
+        return self
+
+
 class Storyboard(Model):
     title: str
     theme: Literal[THEMES] = "midnight"
@@ -58,6 +75,7 @@ class Storyboard(Model):
     speed: float = Field(1.0, ge=0.5, le=2)
     pronunciations: dict[str, str] = {}  # word -> spelling that the voice reads correctly
     music: Music | None = Music()
+    blur: dict[str, list[Blur]] = {}  # file -> what to hide in it, wherever it's used
     scenes: list[Scene] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -70,12 +88,26 @@ class Storyboard(Model):
 
     def prepare(self, project: Path) -> None:
         """Turn the props of scenes that need it into what the page draws."""
+        blur = self.find_blurs(project)
         for scene in self.scenes:
             component = COMPONENTS[scene.component]
             if component.own_cues:
                 custom.check_cues(project, scene.props["file"], {s.cue for s in scene.sentences if s.cue})
             if component.prepare:
-                scene.props = component.prepare(project, scene.props)
+                scene.props = component.prepare(project, scene.props, blur)
+
+    def find_blurs(self, project: Path) -> dict[Path, list[dict]]:
+        used = set()
+        for scene in self.scenes:
+            names = scene.props.get("media") or {}
+            used |= {media.find(project, n) for n in ([names] if isinstance(names, str) else names.values())}
+        blur = {}
+        for name, boxes in self.blur.items():
+            path = media.find(project, name)
+            if path not in used:  # probably a typo, which would leave something private showing
+                raise YolinError(f"blur mentions '{name}', but no scene uses that file")
+            blur.setdefault(path, []).extend(box.model_dump(by_alias=True) for box in boxes)
+        return blur
 
     def spoken(self, sentence: Sentence) -> str:
         text = sentence.say or sentence.text

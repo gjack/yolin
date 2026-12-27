@@ -41,11 +41,11 @@ def find(project: Path, name: str) -> Path:
     return path
 
 
-def prepare(project: Path, props: dict) -> dict:
+def prepare(project: Path, props: dict, blur: dict) -> dict:
     path = find(project, props["file"])
     check(project)
     return {"src": f"/project/{path.relative_to(project)}", "data": props["data"],
-            "media": {key: media.prepare(project, name) for key, name in props["media"].items()}}
+            "media": {key: media.prepare(project, name, blur) for key, name in props["media"].items()}}
 
 
 def check_cues(project: Path, name: str, cues: set[str]) -> None:

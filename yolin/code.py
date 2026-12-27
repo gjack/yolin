@@ -78,7 +78,7 @@ def read(project: Path, name: str) -> str:
         raise YolinError(f"'{name}' isn't a text file") from None
 
 
-def prepare(project: Path, props: dict) -> dict:
+def prepare(project: Path, props: dict, _blur: dict | None = None) -> dict:
     """Replace a code scene's text or file with colored lines for the page."""
     source = props["code"] if props["file"] is None else read(project, props["file"])
     text = source.expandtabs(TAB).replace("\r\n", "\n").rstrip()
