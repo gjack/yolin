@@ -38,3 +38,12 @@
 .bar { width: calc((100% - 260px) * var(--share) * var(--progress)); height: 48px; border-radius: 0 10px 10px 0; background: var(--chart-1); }
 .bar.quiet { background: var(--chart-muted); }
 .bar-row strong { font-size: 40px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Progress */
+.progress-list { width: 1400px; display: flex; flex-direction: column; gap: 32px; }
+.progress-row { display: grid; grid-template-columns: 1fr auto; gap: 10px 24px; align-items: baseline; text-align: left; }
+.progress-label { font-size: 42px; }
+.progress-row strong { font-size: 46px; font-variant-numeric: tabular-nums; }
+.track { grid-column: 1 / -1; height: 26px; border-radius: 13px; background: var(--track); overflow: hidden; }
+.fill { width: calc(100% * var(--share) * var(--progress)); height: 100%; border-radius: 13px; background: var(--chart-1); }
+.progress-note { grid-column: 1 / -1; font-size: 32px; color: var(--muted); }
