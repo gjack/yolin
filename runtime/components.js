@@ -1,11 +1,13 @@
 // The building blocks for scenes. Colors, fonts and shapes come from the theme.
 
 import { media } from "./components/media.js";
+import { numberLine } from "./components/number-line.js";
 import { stat } from "./components/stat.js";
 import { title } from "./components/title.js";
 
 export const components = {
   media,
+  "number-line": numberLine,
   stat,
   title,
 };

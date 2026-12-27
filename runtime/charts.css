@@ -1,0 +1,24 @@
+/* Charts and lists. Bars and lines take their size from --progress, set by seek(t). */
+
+/* Legend, shared by several charts */
+.legend { display: flex; justify-content: center; gap: 48px; margin-bottom: 44px; font-size: 34px; }
+.legend span::before { content: ""; display: inline-block; width: 26px; height: 26px; margin-right: 14px; border-radius: 6px; background: var(--color); vertical-align: -2px; }
+
+/* Number line */
+.legend.band-legend { --color: color-mix(in srgb, var(--chart-3) 45%, var(--surface)); margin-bottom: 0; }
+.number-line { position: relative; height: 420px; }
+.number-line > * { position: absolute; top: 290px; }
+.number-line.crowded { height: 600px; }
+.number-line.crowded > * { top: 250px; }
+.number-line .axis { left: 0; width: calc(100% * var(--progress)); height: 6px; margin-top: -3px; border-radius: 3px; background: var(--muted); }
+.number-line .band { height: 44px; margin-top: -22px; border-radius: 10px; background: var(--chart-3); opacity: 0.45; clip-path: inset(0 calc(100% * (1 - var(--progress))) 0 0); }
+.number-line .band-label { translate: -50%; margin-top: 78px; font-size: 32px; white-space: nowrap; }
+.number-line .tick { translate: -50%; margin-top: 26px; font-size: 30px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.marker { width: 0; }
+.marker .dot { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: var(--color); border: 4px solid var(--surface); }
+.marker .stem { position: absolute; left: -2px; bottom: 0; width: 4px; height: calc(70px * var(--progress)); background: var(--color); }
+.marker-text { position: absolute; bottom: 82px; left: -160px; width: 320px; display: flex; flex-direction: column; }
+.marker-text strong { font-size: 68px; line-height: 1.1; letter-spacing: -0.02em; }
+.marker-text span { font-size: 34px; line-height: 1.25; text-wrap: balance; }
+.marker.below .stem { bottom: auto; top: 0; height: calc(130px * var(--progress)); }
+.marker.below .marker-text { bottom: auto; top: 138px; }
