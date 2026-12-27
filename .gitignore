@@ -1,0 +1,28 @@
+# Local planning notes
+PLAN.md
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Personal videos and their source material
+/projects/
+/music/
+/voices/
+*.mp4
+*.mov
+*.webm
+
+# Local settings
+.claude/settings.local.json
+.DS_Store

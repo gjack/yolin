@@ -1,0 +1,12 @@
+{
+  "name": "gjack",
+  "owner": { "name": "gjack" },
+  "description": "Claude Code plugins by gjack.",
+  "plugins": [
+    {
+      "name": "yolin",
+      "source": "./",
+      "description": "Make narrated, animated videos from prompts, screenshots, recordings and notes."
+    }
+  ]
+}
