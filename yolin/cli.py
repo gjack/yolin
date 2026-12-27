@@ -33,6 +33,14 @@ def preview(args) -> None:
         print()
 
 
+def frames(args) -> None:
+    from yolin import frames
+
+    themes = [args.theme] if args.theme else list(storyboard.THEMES)
+    for sheet in frames.take(args.project, themes, args.scene, args.at):
+        print(f"Saved {sheet}")
+
+
 def render(args) -> None:
     from yolin import record
 
@@ -65,6 +73,10 @@ def main() -> None:
     command("check", check, "Check the storyboard for mistakes")
     command("preview", preview, "Open a live preview that updates as you edit").add_argument(
         "--port", type=int, default=8765)
+    look = command("frames", frames, "Save pictures of the scenes, to check them")
+    look.add_argument("--scene", help="look closely at one scene, after each cue and at its end")
+    look.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="choose the moments")
+    look.add_argument("--theme", choices=storyboard.THEMES, help="default: all of them")
     save = command("render", render, "Save as a video")
     save.add_argument("--theme", choices=storyboard.THEMES, help="default: the storyboard's theme")
     save.add_argument("--resolution", choices=("720p", "1080p", "4k"), default="1080p")
