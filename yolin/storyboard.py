@@ -13,8 +13,9 @@ from yolin.shapes import SHAPES
 
 # How a scene comes in after the one before it (runtime/transitions.js)
 TRANSITIONS = ("fade", "cut", "slide", "slide-up", "wipe", "zoom", "blur", "move")
-# Ways to draw attention and ways to appear (runtime/effects.js)
+# Ways to draw attention, ways to appear and camera moves (runtime/effects.js)
 ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake")
+CAMERA = ("drift", "pan", "tilt")
 APPEARING = ("typewriter", "words", "pop", "slide-in", "reveal")
 MOTIONS = ("calm", "normal", "lively")
 THEMES = ("midnight", "daylight", "paper", "mono", "aurora")
@@ -31,28 +32,52 @@ class Sentence(Model):
 class Effect(Model):
     """Something extra on part of a scene, timed to words in its narration."""
 
-    effect: Literal[(*ATTENTION, *APPEARING)]
-    on: str = Field(min_length=1)  # words on screen, or one of NAMED
+    effect: Literal[(*ATTENTION, *APPEARING, *CAMERA)]
+    on: str | None = Field(None, min_length=1)  # words on screen, or one of NAMED
     when: str | None = None  # words in the scene's narration
-    until: str | None = None  # the same, for when a ring goes away
-    x: float | None = Field(None, ge=0, le=1)  # where a ring goes on a picture
+    until: str | None = None  # the same, for when it ends
+    x: float | None = Field(None, ge=0, le=1)  # a spot on a picture
     y: float | None = Field(None, ge=0, le=1)
-    size: float = Field(0.12, gt=0, le=1)  # how wide it is there, compared with the picture
+    to_x: float | None = Field(None, ge=0, le=1)  # where a pan goes
+    to_y: float | None = Field(None, ge=0, le=1)
+    size: float | None = Field(None, gt=0, le=1)  # how wide the spot is, compared with the picture
+    scale: float | None = Field(None, gt=1, le=4)  # how close the camera gets
 
     @model_validator(mode="after")
     def check_effect(self):
+        if self.effect in CAMERA and not self.on:
+            self.on = "picture"
+        if self.on is None:
+            raise ValueError(f"'{self.effect}' needs 'on': what it's on")
         if self.effect in ATTENTION and not self.when:
             raise ValueError(f"'{self.effect}' needs 'when': the words in the narration it goes with")
         if self.effect in ("highlight", "underline", "typewriter", "words") and self.on in ("picture", "number", "code"):
             raise ValueError(f"'{self.effect}' works on words, not on '{self.on}'")
-        ring_on_picture = self.effect == "ring" and self.on == "picture"
-        if ring_on_picture != (self.x is not None and self.y is not None):
-            raise ValueError("a ring on a picture needs x and y, and nothing else takes them")
+        if self.effect in ("drift", "pan") and self.on != "picture":
+            raise ValueError(f"'{self.effect}' works on a picture, not on '{self.on}'")
+        self.check_spot()
         if self.effect == "ring" and self.on in ("number", "code"):
             raise ValueError(f"a ring goes around words or a spot on a picture, not around '{self.on}'")
-        if self.until and self.effect != "ring":
-            raise ValueError("only a ring takes 'until'")
+        if self.until and not (self.effect in ("ring", "focus", "drift", "pan") and self.when):
+            raise ValueError("'until' goes with 'when', on a ring, focus, drift or pan")
         return self
+
+    def check_spot(self) -> None:
+        """Check x, y, to_x, to_y, size and scale, and fill in the usual size and scale."""
+        spot, end = (self.x, self.y), (self.to_x, self.to_y)
+        on_picture = self.on == "picture" and self.effect in ("ring", "focus", "drift", "pan")
+        if (self.x is None) != (self.y is None) or (spot != (None, None) and not on_picture):
+            raise ValueError("x and y go together, for a ring, focus, drift or pan on a picture")
+        if self.x is None and on_picture and self.effect in ("ring", "pan"):
+            raise ValueError(f"a {self.effect} on a picture needs x and y")
+        if (None in end) if self.effect == "pan" else (end != (None, None)):
+            raise ValueError("a pan needs to_x and to_y, and nothing else takes them")
+        if self.size and not (self.effect in ("ring", "focus") and self.x is not None):
+            raise ValueError("size goes with x and y, on a ring or focus")
+        if self.scale and self.effect not in ("drift", "pan"):
+            raise ValueError("only drift and pan take a scale")
+        self.size = self.size or {"ring": 0.12, "focus": 0.3}.get(self.effect)
+        self.scale = self.scale or {"drift": 1.12, "pan": 1.6}.get(self.effect)
 
 
 class Scene(Model):
@@ -80,6 +105,11 @@ class Scene(Model):
         for effect in self.effects:
             for words in filter(None, (effect.when, effect.until)):
                 self.find_words(words)
+            if effect.until and self.find_words(effect.until) <= self.find_words(effect.when):
+                raise ValueError(f"'{effect.until}' has to be said after '{effect.when}'")
+        cameras = [e.effect for e in self.effects if e.effect in ("drift", "pan")]
+        if len(cameras) + any(s.cue == "zoom" for s in self.sentences) > 1:
+            raise ValueError("a picture can only have one of drift, pan or the 'zoom' cue in a scene")
         return self
 
     def find_words(self, words: str) -> tuple[int, float]:

@@ -1,6 +1,7 @@
 """Checks on effects: when they happen, and how they look in a real browser."""
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +11,10 @@ import numpy as np
 from yolin import YolinError, timeline, voice
 from yolin.frames import looks_different
 from yolin.server import Server
-from yolin.storyboard import APPEARING, ATTENTION, MOTIONS
+from yolin.storyboard import APPEARING, ATTENTION, CAMERA, MOTIONS
+
+
+ROOT = Path(__file__).parent.parent
 
 
 class EffectsTest(unittest.TestCase):
@@ -45,9 +49,19 @@ class EffectsTest(unittest.TestCase):
             ({"effect": "typewriter", "on": "picture"}, "works on words"),
             ({"effect": "ring", "on": "picture", "when": "One"}, "needs x and y"),
             ({"effect": "glow", "on": "nice", "when": "One", "until": "two"}, "until"),
+            ({"effect": "ring", "on": "nice", "when": "three", "until": "two"}, "said after"),
+            ({"effect": "glow", "when": "One"}, "needs 'on'"),
+            ({"effect": "pan", "x": 0.2, "y": 0.2}, "to_x"),
+            ({"effect": "drift", "on": "nice"}, "works on a picture"),
+            ({"effect": "tilt", "scale": 2}, "scale"),
         ):
             with self.subTest(message), self.assertRaisesRegex(YolinError, message):
                 self.build(effect)
+
+    def test_a_picture_has_one_camera_move(self):
+        zoom = {"text": "One two.", "cue": "zoom"}
+        with self.assertRaisesRegex(YolinError, "one of drift, pan"):
+            self.build({"effect": "drift"}, component="media", props={"media": "a.png"}, sentences=[zoom])
 
     def open(self, browser, server):
         page = browser.new_page(viewport={"width": 960, "height": 540})
@@ -84,11 +98,24 @@ class EffectsTest(unittest.TestCase):
                     self.assertFalse(looks_different(usual[2], end))  # nothing has moved
             for name in ATTENTION:
                 with self.subTest(name):
-                    self.build({"effect": name, "on": "nice", "when": "One"})
+                    self.build({"effect": name, "when": "One", "on": "nice"})
                     plain, during = shots(0.65, 1.2)
                     self.build()
                     self.assertFalse(looks_different(plain, shots(0.65)[0]))  # nothing before its words
                     self.assertTrue(looks_different(during, shots(1.2)[0]))
+
+            shutil.copytree(ROOT / "examples/plant-bot/inputs", self.project / "inputs")
+            for media in ("dashboard.png", "watering.gif"):
+                show = {"component": "media", "props": {"media": f"inputs/{media}"}}
+                self.build(**show)
+                usual = shots(1.6, 2.6)
+                for effect in ({"effect": name} for name in CAMERA):
+                    if effect["effect"] == "pan":
+                        effect = {**effect, "x": 0, "y": 0, "to_x": 1, "to_y": 1}
+                    with self.subTest(f"{effect['effect']} on {media}"):
+                        self.build(effect, **show)
+                        for before, after in zip(usual, shots(1.6, 2.6)):
+                            self.assertTrue(looks_different(before, after))
 
             with self.subTest("motion"):
                 pictures = {}

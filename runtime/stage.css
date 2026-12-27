@@ -21,7 +21,7 @@ html, body { height: 100%; overflow: hidden; background: #000; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center;
 }
-.measuring * { transform: none !important; }
+.measuring * { transform: none !important; rotate: none !important; }
 h1, h2 { font-family: var(--heading-font); font-weight: var(--heading-weight); letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; }
 
 .together { white-space: nowrap; }

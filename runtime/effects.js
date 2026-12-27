@@ -1,7 +1,7 @@
-// Effects a storyboard can add to any scene: ways for something to appear, and ways to
-// draw attention to it. Each one finds what it's on, then follows from the time alone.
+// Effects a storyboard can add to any scene: ways for something to appear, ways to draw
+// attention to it, and camera moves. Each one finds what it's on, then follows from the time alone.
 
-import { overshoot, progress } from "./parts.js";
+import { element, overshoot, progress } from "./parts.js";
 
 const NAMED = { heading: "h1, h2", picture: ".frame", number: ".number", note: ".chip", code: ".code-panel" };
 // What moves or lights up together when an effect is on some words inside it
@@ -85,6 +85,70 @@ function block(scene, fx) {
   return el.closest(BLOCKS) ?? el;
 }
 
+// A blur or a glow, which can be on the same element as another one.
+function setFilter(el, name, value) {
+  el.filters ??= {};
+  el.filters[name] = value;
+  el.style.filter = Object.values(el.filters).filter(Boolean).join(" ");
+}
+
+// A layer over a picture that copies how it's zoomed, so what's on it stays on its spot.
+function layerOver(scene, frame) {
+  const picture = frame.firstElementChild;
+  const layer = element("div", "fx-layer");
+  frame.append(layer);
+  scene.onFrame(() => {
+    layer.style.transform = picture.style.transform;
+    layer.style.transformOrigin = picture.style.transformOrigin;
+  });
+  return layer;
+}
+
+const smooth = (p) => (1 - Math.cos(Math.PI * p)) / 2;
+
+// How far along a camera move is. Without words to start with, it goes on for the whole
+// scene, and a little longer so that it doesn't stop while the next one comes in.
+function along(scene, fx, t) {
+  const start = fx.at ?? scene.start;
+  const end = fx.until ?? scene.end + 1;
+  const p = progress(t, start, end - start, "linear");
+  return fx.at == null ? p : smooth(p);
+}
+
+const CAMERA = {
+  // Slowly closer to a spot
+  drift(scene, fx) {
+    const { style } = find(scene, fx).firstElementChild;
+    style.transformOrigin = `${(fx.x ?? 0.5) * 100}% ${(fx.y ?? 0.5) * 100}%`;
+    scene.onFrame((t) => (style.transform = `scale(${1 + (fx.scale - 1) * along(scene, fx, t)})`));
+  },
+
+  // Across a picture that's larger than its frame, without ever showing past its edges
+  pan(scene, fx) {
+    const { style } = find(scene, fx).firstElementChild;
+    style.transformOrigin = "50% 50%";
+    const furthest = (fx.scale - 1) / 2;
+    const shift = (at) => Math.max(-furthest, Math.min(furthest, (0.5 - at) * fx.scale)) * 100;
+    scene.onFrame((t) => {
+      const p = along(scene, fx, t);
+      const [x, y] = [[fx.x, fx.to_x], [fx.y, fx.to_y]].map(([from, to]) => shift(from) + (shift(to) - shift(from)) * p);
+      style.transform = `translate(${x}%, ${y}%) scale(${fx.scale})`;
+    });
+  },
+
+  // Turned a little to one side, and slowly back
+  tilt(scene, fx) {
+    const el = block(scene, fx);
+    el.parentElement.style.perspective = "1800px";
+    const most = 14 * scene.motion.size;
+    scene.onFrame((t) => {
+      const p = fx.at == null ? 1 : progress(t, fx.at, 1, "inOut");
+      const back = progress(t, fx.at ?? scene.start, scene.end + 1 - (fx.at ?? scene.start), "linear");
+      el.style.rotate = `-0.3 1 0 ${-most * p * (1 - 0.6 * back)}deg`;
+    });
+  },
+};
+
 const ATTENTION = {
   highlight: mark("highlight", 0.7),
   underline: mark("underline", 0.6),
@@ -104,19 +168,9 @@ const ATTENTION = {
       parts[0].span.append(ring);
       return;
     }
-    // On a layer that copies how the picture is zoomed, so the ring stays on its spot.
-    const frame = find(scene, fx);
-    const picture = frame.firstElementChild;
-    const layer = document.createElement("div");
-    layer.className = "fx-layer";
     ring.style.cssText = `left: ${fx.x * 100}%; top: ${fx.y * 100}%; width: ${fx.size * 100}%`;
     ring.classList.add("round");
-    layer.append(ring);
-    frame.append(layer);
-    scene.onFrame(() => {
-      layer.style.transform = picture.style.transform;
-      layer.style.transformOrigin = picture.style.transformOrigin;
-    });
+    layerOver(scene, find(scene, fx)).append(ring);
   },
 
   // Two soft pulses
@@ -125,7 +179,7 @@ const ATTENTION = {
     scene.onFrame((t) => {
       const p = (t - fx.at) / 2.4;
       const light = p > 0 && p < 1 ? Math.sin(p * 2 * Math.PI) ** 2 : 0;
-      el.style.filter = light ? `drop-shadow(0 0 ${36 * light}px color-mix(in srgb, var(--accent) ${90 * light}%, transparent))` : "";
+      setFilter(el, "glow", light && `drop-shadow(0 0 ${36 * light}px color-mix(in srgb, var(--accent) ${90 * light}%, transparent))`);
     });
   },
 
@@ -223,7 +277,7 @@ const APPEARING = {
       const p = progress(t, start, 0.7);
       el.style.opacity = progress(t, start, 0.3);
       el.style.translate = p < 1 ? `${-500 * (1 - p)}px 0` : "";
-      el.style.filter = p < 0.98 ? `blur(${14 * (1 - p)}px)` : "";
+      setFilter(el, "slide", p < 0.98 && `blur(${14 * (1 - p)}px)`);
     });
   },
 
@@ -240,7 +294,9 @@ const APPEARING = {
 
 export function addEffects(scene) {
   const effects = scene.data.effects ?? [];
-  // Marks first: they look for whole words, and some ways to appear take words apart.
+  // The camera first, since what's on a picture follows it.
+  for (const fx of effects) CAMERA[fx.effect]?.(scene, fx);
+  // Marks next: they look for whole words, and some ways to appear take words apart.
   for (const fx of effects) ATTENTION[fx.effect]?.(scene, fx);
   for (const fx of effects) APPEARING[fx.effect]?.(scene, fx);
 }
