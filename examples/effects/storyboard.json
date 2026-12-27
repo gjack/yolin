@@ -1,0 +1,306 @@
+{
+ "title": "Effects",
+ "theme": "midnight",
+ "music": {
+  "track": "calm",
+  "volume": 0.12
+ },
+ "scenes": [
+  {
+   "id": "typewriter",
+   "component": "title",
+   "props": {
+    "heading": "Typed out, letter by letter"
+   },
+   "effects": [
+    {
+     "effect": "typewriter",
+     "on": "heading"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "A title can be typed out, letter by letter."
+    },
+    {
+     "text": "That takes a moment, so keep it short."
+    }
+   ]
+  },
+  {
+   "id": "words",
+   "component": "title",
+   "props": {
+    "heading": "Or one word at a time"
+   },
+   "effects": [
+    {
+     "effect": "words",
+     "on": "heading"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "Or it can arrive one word at a time."
+    }
+   ]
+  },
+  {
+   "id": "pop",
+   "component": "stat",
+   "props": {
+    "to": 214,
+    "label": "waterings this year",
+    "note": "Not one too many"
+   },
+   "effects": [
+    {
+     "effect": "pop",
+     "on": "number"
+    },
+    {
+     "effect": "slide-in",
+     "on": "waterings this year"
+    },
+    {
+     "effect": "reveal",
+     "on": "note",
+     "when": "uncovered"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "Things can pop up, slide in from the side,"
+    },
+    {
+     "text": "or be uncovered from left to right."
+    }
+   ]
+  },
+  {
+   "id": "highlight",
+   "component": "title",
+   "props": {
+    "heading": "Too much water, or none at all",
+    "subheading": "Neither is good for a plant"
+   },
+   "effects": [
+    {
+     "effect": "highlight",
+     "on": "none at all",
+     "when": "highlighter"
+    },
+    {
+     "effect": "underline",
+     "on": "good for a plant",
+     "when": "line"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "A highlighter marks the words that matter,"
+    },
+    {
+     "text": "and a line under them does it more quietly.",
+     "cue": "subheading"
+    }
+   ]
+  },
+  {
+   "id": "ring",
+   "component": "media",
+   "props": {
+    "media": "inputs/dashboard.png",
+    "heading": "Look right here",
+    "zoom": {
+     "x": 0.95,
+     "y": 0.2,
+     "scale": 2
+    }
+   },
+   "effects": [
+    {
+     "effect": "ring",
+     "on": "picture",
+     "when": "ring",
+     "x": 0.735,
+     "y": 0.21,
+     "size": 0.17
+    },
+    {
+     "effect": "ring",
+     "on": "right here",
+     "when": "words",
+     "until": "zooms"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "A ring shows where to look on a picture, or around words."
+    },
+    {
+     "text": "It stays in place when the picture zooms.",
+     "cue": "zoom"
+    }
+   ]
+  },
+  {
+   "id": "shake",
+   "component": "status",
+   "props": {
+    "heading": "How it went",
+    "items": [
+     {
+      "text": "Soil sensor",
+      "status": "done"
+     },
+     {
+      "text": "Water pump",
+      "status": "done"
+     },
+     {
+      "text": "Balcony hose",
+      "status": "blocked"
+     }
+    ]
+   },
+   "effects": [
+    {
+     "effect": "glow",
+     "on": "Water pump",
+     "when": "glow"
+    },
+    {
+     "effect": "shake",
+     "on": "Balcony hose",
+     "when": "shake"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "Something good can glow,",
+     "cue": "item-1"
+    },
+    {
+     "text": "and something that went wrong can shake.",
+     "cue": "item-3"
+    }
+   ]
+  },
+  {
+   "id": "diagram",
+   "component": "diagram",
+   "props": {
+    "boxes": [
+     {
+      "id": "a",
+      "label": "Soil sensor",
+      "color": 3
+     },
+     {
+      "id": "b",
+      "label": "Raspberry Pi"
+     },
+     {
+      "id": "c",
+      "label": "Pump",
+      "color": 1
+     }
+    ],
+    "arrows": [
+     {
+      "from": "a",
+      "to": "b"
+     },
+     {
+      "from": "b",
+      "to": "c"
+     }
+    ]
+   },
+   "effects": [
+    {
+     "effect": "glow",
+     "on": "Raspberry Pi",
+     "when": "diagrams"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "They work on diagrams,"
+    },
+    {
+     "text": "and on code,"
+    }
+   ]
+  },
+  {
+   "id": "code",
+   "component": "code",
+   "props": {
+    "title": "water.py",
+    "language": "python",
+    "code": "for plant in plants:\n    if plant.moisture() < 30:\n        pump.run(plant.valve)"
+   },
+   "effects": [
+    {
+     "effect": "highlight",
+     "on": "plant.moisture() < 30",
+     "when": "phrase"
+    },
+    {
+     "effect": "ring",
+     "on": "pump",
+     "when": "ring"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "where you can mark a phrase or ring a name,"
+    }
+   ]
+  },
+  {
+   "id": "shine",
+   "component": "media",
+   "props": {
+    "media": "inputs/dashboard.png"
+   },
+   "effects": [
+    {
+     "effect": "shine",
+     "on": "picture",
+     "when": "light"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "and on pictures, where a light can sweep across."
+    }
+   ]
+  },
+  {
+   "id": "closing",
+   "component": "title",
+   "props": {
+    "heading": "One or two per scene is plenty"
+   },
+   "effects": [
+    {
+     "effect": "words",
+     "on": "heading"
+    },
+    {
+     "effect": "underline",
+     "on": "plenty",
+     "when": "plenty"
+    }
+   ],
+   "sentences": [
+    {
+     "text": "One or two per scene is plenty."
+    }
+   ]
+  }
+ ]
+}
