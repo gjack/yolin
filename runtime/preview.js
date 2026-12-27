@@ -55,8 +55,9 @@ async function load() {
   audio.pause();
   const blob = await (await fetch("/project/cache/audio.wav")).blob();
   const theme = $("theme").dataset.chosen ?? "";
+  const shape = $("shape").dataset.chosen ?? "";
   const loaded = new Promise((resolve) => ($("stage").onload = resolve));
-  $("stage").src = `/runtime/stage.html?theme=${theme}&captions=${$("captions").checked ? 1 : 0}`;
+  $("stage").src = `/runtime/stage.html?theme=${theme}&shape=${shape}&captions=${$("captions").checked ? 1 : 0}`;
   await loaded;
   player = await $("stage").contentWindow.yolinReady;
   URL.revokeObjectURL(audio.src);
@@ -68,8 +69,15 @@ async function load() {
   audio.currentTime = Math.min(time, player.duration);
   document.title = `${player.timeline.title} · Yolin preview`;
   if (!theme) $("theme").value = player.timeline.theme;
+  $("shape").value = player.shape.name;
+  $("screen").style.setProperty("--ratio", player.shape.width / player.shape.height);
   drawTimeline(player.timeline);
   update();
+}
+
+function fill(select, names) {
+  if (select.options.length) return;
+  select.append(...names.map((name) => new Option(name[0].toUpperCase() + name.slice(1), name)));
 }
 
 // Pick up changes to the storyboard as they're saved.
@@ -78,7 +86,8 @@ async function watch() {
   reloading = true;
   try {
     const status = await (await fetch("/status")).json();
-    if (!$("theme").options.length) $("theme").append(...status.themes.map((t) => new Option(t[0].toUpperCase() + t.slice(1), t)));
+    fill($("theme"), status.themes);
+    fill($("shape"), status.shapes);
     if (status.version && status.version !== version) {
       version = status.version;
       problem = "";
@@ -109,6 +118,12 @@ $("captions").onchange = () => player?.captions.setVisible($("captions").checked
 $("theme").onchange = () => {
   $("theme").dataset.chosen = $("theme").value;
   player?.setTheme($("theme").value);
+};
+// Scenes are laid out for their shape, so start again in the new one.
+$("shape").onchange = () => {
+  $("shape").dataset.chosen = $("shape").value;
+  version = null;
+  watch();
 };
 addEventListener("keydown", (event) => {
   if (event.target.closest("button, select, input[type=checkbox]")) return;
