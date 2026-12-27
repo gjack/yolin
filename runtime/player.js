@@ -3,6 +3,7 @@
 
 import { components } from "./components.js";
 import { createCaptions } from "./captions.js";
+import { addEffects } from "./effects.js";
 import { drawMove, planMove, undoMove } from "./move.js";
 import { element, overshoot, progress } from "./parts.js";
 import { LENGTHS, clear, draw } from "./transitions.js";
@@ -211,6 +212,7 @@ export async function createPlayer(stage, timeline, shape) {
   const moves = new Map(); // for each scene that comes in with a "move", what moves
   const notes = []; // things worth telling whoever wrote the storyboard
   await Promise.all([document.fonts.ready, ...scenes.flatMap((scene) => scene.loading)]);
+  scenes.forEach(addEffects);
 
   let now = 0;
 

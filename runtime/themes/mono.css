@@ -11,6 +11,7 @@
   --accent: #ffd400;
   --highlight: #ffd400;
   --highlight-text: #000;
+  --marker: rgb(255 212 0 / 0.4);
   --radius: 0px;
   --frame-border: rgb(255 255 255 / 0.5);
   --frame-shadow: none;
