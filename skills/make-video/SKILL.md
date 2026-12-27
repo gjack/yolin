@@ -50,7 +50,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none |
-| `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter` and `transition` |
+| `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter`, `transition` and `effects` |
 
 A sentence has `text`, and optionally `cue` (the animation it starts), `cue_at` (0 to 1, how
 far into the sentence), `pause` (seconds of silence afterwards) and `say`.
@@ -184,6 +184,49 @@ Keep `fade` or `move` for most of a video. Use one other kind for new topics, an
 same one. A different transition every time looks busy.
 `${CLAUDE_PLUGIN_ROOT}/examples/transitions/` shows them all. `yolin frames --scene` includes a
 picture taken halfway through.
+
+## Effects
+
+`effects` on a scene is a list of extras, each on one part of it. Use them when the user asks,
+or when a moment really calls for one. One or two per scene is plenty, and most scenes need none.
+
+```json
+"effects": [
+  {"effect": "typewriter", "on": "heading"},
+  {"effect": "highlight", "on": "every native version", "when": "broken"},
+  {"effect": "ring", "on": "picture", "x": 0.735, "y": 0.21, "size": 0.17, "when": "moisture"}
+]
+```
+
+- `on`: words exactly as they're shown on screen, or `heading`, `picture`, `number`, `note` or
+  `code`.
+- `when`: words from this scene's narration. The effect starts about when they're said.
+
+| To draw attention (`when` is needed) | What it does |
+|---|---|
+| `highlight` | A highlighter stroke behind the words |
+| `underline` | A line drawn under the words |
+| `ring` | A ring around the words, or around a spot on a picture. `until` takes it away |
+| `glow` | Two soft pulses of light |
+| `shine` | A light sweeps across once |
+| `shake` | A small shake, for something that went wrong |
+
+| To appear (without `when`, at the usual moment) | What it does |
+|---|---|
+| `typewriter` | Letter by letter. For short text, such as a title or a command |
+| `words` | One word at a time |
+| `pop` | Grows into place with a small bounce |
+| `slide-in` | In from the left |
+| `reveal` | Uncovered from left to right |
+
+- A ring on a picture needs `x` and `y`, the middle of the spot from 0 to 1 across and down the
+  picture. `size` is how wide the ring is compared with the picture. It follows zooms.
+- On words inside a box, a row or a note, `glow`, `shine`, `shake`, `pop`, `slide-in` and
+  `reveal` take the whole box, row or note.
+- `when` has to come after the thing it's on has appeared. Check with `yolin frames`, which
+  includes a moment after each effect.
+
+`${CLAUDE_PLUGIN_ROOT}/examples/effects/` shows them all.
 
 ## Custom scenes
 
