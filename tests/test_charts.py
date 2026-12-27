@@ -31,6 +31,12 @@ class ChartTest(unittest.TestCase):
         self.assertEqual(self.accept("timeline", events=[event] * 3), {"item-1", "item-2", "item-3"})
         self.refuse("at most 6", "timeline", events=[event] * 7)
 
+    def test_bars(self):
+        items = [{"label": "A", "value": 3}, {"label": "B", "value": 8}]
+        self.assertEqual(self.accept("bars", items=items), {"draw", "item-1", "item-2"})
+        self.refuse("larger than max", "bars", items=items, max=5)
+        self.refuse("greater than or equal to 0", "bars", items=[items[0], {"label": "C", "value": -1}])
+
 
 if __name__ == "__main__":
     unittest.main()
