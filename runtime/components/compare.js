@@ -1,6 +1,5 @@
 import { addHeading, formatter, progress } from "../parts.js";
 
-const HEIGHT = 330;
 
 export function compare(scene, props) {
   addHeading(scene, props.heading);
@@ -8,7 +7,10 @@ export function compare(scene, props) {
   const format = formatter(props, [props.before.value, props.after.value]);
   const before = scene.cue("before", scene.start + 0.5);
   const after = scene.cue("after", before + 1);
+  // Taller bars when there's height to spare
+  const height = 330 + Math.min(220, Math.max(0, scene.room.height - 810));
   const columns = scene.add(scene.el, "div", "compare");
+  columns.style.gridTemplateRows = `${height + 104}px auto`;
   for (const [name, at] of [["before", before], ["after", after]]) {
     const { label, value } = props[name];
     const column = scene.add(columns, "div", `column ${name}`);
@@ -19,7 +21,7 @@ export function compare(scene, props) {
     scene.tween(column, at, 0.5, { opacity: [0, 1] });
     scene.onFrame((t) => {
       const p = progress(t, at, 1.1);
-      bar.style.height = `${(value / largest) * HEIGHT * p}px`;
+      bar.style.height = `${(value / largest) * height * p}px`;
       number.textContent = format(value * p);
     });
   }

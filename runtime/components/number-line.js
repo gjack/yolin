@@ -1,20 +1,19 @@
 import { addHeading, formatter, itemTimes, progress, ticks } from "../parts.js";
 
-const WIDTH = 1480;
-const CROWDED = 330; // markers closer than this take turns above and below the line
-
 export function numberLine(scene, props) {
   addHeading(scene, props.heading);
   const { min, max, markers, range } = props;
+  const width = scene.narrow ? 740 : 1480;
+  const tooClose = scene.narrow ? 250 : 330; // these markers take turns above and below the line
   const draw = scene.cue("draw", scene.start + 0.4);
-  const place = (value) => ((value - min) / (max - min)) * WIDTH;
+  const place = (value) => ((value - min) / (max - min)) * width;
 
   const order = markers.map((marker, i) => i).sort((a, b) => markers[a].at - markers[b].at);
-  const crowded = order.some((m, i) => i && place(markers[m].at) - place(markers[order[i - 1]].at) < CROWDED);
+  const crowded = order.some((m, i) => i && place(markers[m].at) - place(markers[order[i - 1]].at) < tooClose);
   let legend;
   if (range?.label && crowded) legend = scene.add(scene.el, "div", "legend band-legend");
   const plot = scene.add(scene.el, "div", "number-line");
-  plot.style.width = `${WIDTH}px`;
+  plot.style.width = `${width}px`;
   plot.classList.toggle("crowded", crowded);
   if (range) {
     const band = scene.add(plot, "div", "band");
@@ -35,10 +34,13 @@ export function numberLine(scene, props) {
   scene.onFrame((t) => axis.style.setProperty("--progress", progress(t, draw, 1.2, "inOut")));
   const steps = ticks(min, max);
   const tickFormat = formatter(props, steps);
+  // A marker below the line would cover the tick at its own spot, and says the same number.
+  const below = markers.filter((_, i) => crowded && order.indexOf(i) % 2 === 1).map((m) => place(m.at));
   for (const value of steps) {
+    if (below.some((x) => Math.abs(x - place(value)) < 40)) continue;
     const tick = scene.add(plot, "span", "tick", tickFormat(value));
     tick.style.left = `${place(value)}px`;
-    scene.tween(tick, draw + 0.2 + (place(value) / WIDTH) * 0.8, 0.4, { opacity: [0, 1] });
+    scene.tween(tick, draw + 0.2 + (place(value) / width) * 0.8, 0.4, { opacity: [0, 1] });
   }
 
   const times = itemTimes(scene, markers.length, draw + 1.2, 0.5);

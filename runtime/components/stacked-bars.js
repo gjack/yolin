@@ -1,12 +1,11 @@
 import { addHeading, formatter, itemTimes, progress } from "../parts.js";
 
-const WIDTH = 1080;
-
 export function stackedBars(scene, props) {
   addHeading(scene, props.heading);
   const { parts, rows } = props;
   const totals = rows.map((row) => row.values.reduce((sum, value) => sum + value, 0));
   const largest = Math.max(...totals);
+  const room = scene.narrow ? 520 : 1080; // for the longest row
   const format = formatter(props, rows.flatMap((row) => row.values));
   const draw = scene.cue("draw", scene.start + 0.6);
   const times = itemTimes(scene, rows.length, draw, 0.25);
@@ -25,7 +24,7 @@ export function stackedBars(scene, props) {
     const stack = scene.add(line, "div", "stack");
     row.values.forEach((value, i) => {
       if (!value) return;
-      const width = (value / largest) * WIDTH;
+      const width = (value / largest) * room;
       const text = format(value);
       // A number that doesn't fit its block is left out, never cut off.
       const block = scene.add(stack, "span", "", width > text.length * 19 + 28 ? text : "");

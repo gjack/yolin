@@ -1,14 +1,14 @@
-import { addHeading, formatter, progress, svg, ticks } from "../parts.js";
+import { addHeading, formatter, progress, roomBelow, svg, ticks } from "../parts.js";
 
-const WIDTH = 1640;
 const LABEL_GAP = 46; // the least space between two values at the end of the lines
 
 export function lineChart(scene, props) {
   addHeading(scene, props.heading);
   const { labels, series } = props;
   // Leave room for the legend and the note.
-  const height = 610 - (series.length > 1 ? 40 : 0) - (props.note ? 60 : 0);
-  const plot = { left: 130, right: 1440, top: 24, bottom: height - 70 };
+  const width = Math.min(1640, scene.room.width);
+  const height = Math.min(scene.narrow ? 760 : 610, roomBelow(scene, props.heading) - 83) - (series.length > 1 ? 40 : 0) - (props.note ? 60 : 0);
+  const plot = { left: 130, right: width - 200, top: 24, bottom: height - 70 };
   const values = series.flatMap((s) => s.values);
   const format = formatter(props, values);
   const steps = ticks(props.min, Math.max(...values), true);
@@ -25,7 +25,7 @@ export function lineChart(scene, props) {
     });
   }
 
-  const chart = svg(scene.el, "svg", { class: "line-chart", viewBox: `0 0 ${WIDTH} ${height}`, width: WIDTH, height });
+  const chart = svg(scene.el, "svg", { class: "line-chart", viewBox: `0 0 ${width} ${height}`, width, height });
   const axes = svg(chart, "g");
   scene.onFrame((t) => (axes.style.opacity = progress(t, scene.start + 0.2, 0.6)));
   const tickFormat = formatter(props, steps);

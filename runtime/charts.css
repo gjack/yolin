@@ -1,7 +1,7 @@
 /* Charts and lists. Bars and lines take their size from --progress, set by seek(t). */
 
 /* Legend, shared by several charts */
-.legend { display: flex; justify-content: center; gap: 48px; margin-bottom: 44px; font-size: 34px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 48px; margin-bottom: 44px; font-size: 34px; }
 .legend span::before { content: ""; display: inline-block; width: 26px; height: 26px; margin-right: 14px; border-radius: 6px; background: var(--color); vertical-align: -2px; }
 
 /* Number line */
@@ -24,12 +24,18 @@
 .marker.below .marker-text { bottom: auto; top: 138px; }
 
 /* Timeline */
-.events { position: relative; display: flex; }
+.events { position: relative; display: flex; width: 1600px; }
 .event { display: flex; flex-direction: column; align-items: center; padding: 0 16px; }
 .event strong { height: 64px; font-size: 44px; line-height: 64px; white-space: nowrap; }
 .event .dot { width: 38px; height: 38px; margin: 24px 0; border-radius: 50%; background: var(--accent); border: 5px solid var(--surface); }
 .event p { font-size: 36px; line-height: 1.3; text-wrap: balance; }
 .events-line { position: absolute; top: 104px; height: 6px; border-radius: 3px; background: var(--muted); }
+:where(.narrow) .events { flex-direction: column; width: 100%; }
+:where(.narrow) .event { display: grid; grid-template-columns: 300px 38px 1fr; gap: 32px; padding: 0; }
+:where(.narrow) .event strong { text-align: right; }
+:where(.narrow) .event .dot { margin: 0; }
+:where(.narrow) .event p { text-align: left; }
+:where(.narrow) .events-line { left: 348px; width: 6px; }
 
 /* Bars */
 .bars { width: 1560px; display: grid; grid-template-columns: fit-content(480px) 1fr; gap: 30px 32px; align-items: center; }
@@ -40,7 +46,7 @@
 .bar-row strong { font-size: 40px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Progress */
-.progress-list { width: 1400px; display: flex; flex-direction: column; gap: 32px; }
+.progress-list { width: 1400px; max-width: 100%; display: flex; flex-direction: column; gap: 32px; }
 .progress-row { display: grid; grid-template-columns: 1fr auto; gap: 10px 24px; align-items: baseline; text-align: left; }
 .progress-label { font-size: 42px; }
 .progress-row strong { font-size: 46px; font-variant-numeric: tabular-nums; }
@@ -79,7 +85,7 @@
 .line-chart + .chip { margin-top: 12px; padding: 14px 34px; font-size: 36px; }
 
 /* Status rows */
-.status-list { width: 1400px; display: flex; flex-direction: column; }
+.status-list { width: 1400px; max-width: 100%; display: flex; flex-direction: column; }
 .status-row { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 20px 0; border-bottom: 2px solid var(--grid); text-align: left; }
 .status-row:last-child { border-bottom: 0; }
 .status-text { display: flex; flex-direction: column; gap: 4px; }
@@ -95,7 +101,7 @@
 .compact .status-text span { font-size: 28px; }
 
 /* Checklist */
-.checklist { display: flex; flex-direction: column; gap: 34px; }
+.checklist { max-width: 100%; display: flex; flex-direction: column; gap: 34px; }
 .check-row { display: flex; align-items: center; gap: 30px; font-size: 48px; line-height: 1.2; text-align: left; }
 .check-row svg { flex: none; }
 .check-row .ring { fill: none; stroke: var(--muted); stroke-width: 3; }
@@ -103,3 +109,14 @@
 .check-row .no .disc { fill: var(--bad); }
 .check-row path { fill: none; stroke: var(--on-good); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
 .check-row .no path { stroke: var(--on-bad); }
+
+/* Vertical and square videos */
+:where(.narrow) .marker-text { left: -122px; width: 244px; }
+:where(.narrow) .marker-text strong { font-size: 60px; }
+:where(.narrow) .bars { width: 100%; grid-template-columns: fit-content(300px) 1fr; gap: 26px 24px; }
+:where(.narrow) .bar { width: calc((100% - 180px) * var(--share) * var(--progress)); }
+:where(.narrow) .stacks { grid-template-columns: fit-content(230px) auto; gap: 34px 24px; }
+:where(.narrow) .compare { grid-template-columns: 420px 420px; gap: 0 60px; }
+:where(.narrow) .status-text strong { font-size: 40px; }
+:where(.narrow) .badge { width: 252px; gap: 12px; font-size: 34px; white-space: nowrap; }
+:where(.narrow) .check-row { font-size: 44px; }
