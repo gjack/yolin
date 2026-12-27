@@ -1,6 +1,8 @@
 :root {
   --font: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --heading-font: var(--font);
   --heading-weight: 700;
+  --bounce: 0; /* how far things overshoot as they arrive: 0 for none, 1 for a lot */
   --background: linear-gradient(180deg, #ffffff 0%, #eef1f6 100%);
   --surface: #f8f9fc;
   --grain: 0.03;
@@ -27,6 +29,8 @@
   --grid: rgb(23 32 46 / 0.16);
   --good: #0a8f1e;
   --bad: #dc3c3d;
+  --on-good: #fff;
+  --on-bad: #fff;
 
   /* Code */
   --code-font: ui-monospace, Menlo, monospace;

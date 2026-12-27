@@ -3,9 +3,10 @@
 
 import { components } from "./components.js";
 import { createCaptions } from "./captions.js";
-import { element, progress } from "./parts.js";
+import { element, overshoot, progress } from "./parts.js";
 
 const FADE = 0.5; // crossfade between scenes, in seconds
+let bounce = 0; // set by the theme
 
 // Clips are drawn onto a canvas, which always shows the frame we asked for.
 class Clip {
@@ -147,8 +148,10 @@ class Scene {
       const state = states.get(el) ?? {};
       states.set(el, state);
       const p = progress(t, start, length, ease);
+      const moved = ease || !bounce ? p : overshoot(progress(t, start, length, "linear"), bounce);
       for (const [name, [from, to]] of Object.entries(values)) {
-        if (t >= start || !(name in state)) state[name] = from + (to - from) * p;
+        const by = name === "opacity" ? p : moved;
+        if (t >= start || !(name in state)) state[name] = from + (to - from) * by;
       }
     }
     for (const [el, { opacity, x = 0, y = 0, scale = 1 }] of states) {
@@ -206,9 +209,10 @@ export async function createPlayer(stage, timeline) {
     await Promise.all(waiting);
   }
 
-  // Tell the styles how wide each title's text really is, since a wrapped line
-  // leaves its box wider than the words.
+  // Read the theme's bounce, and tell the styles how wide each title's text really is,
+  // since a wrapped line leaves its box wider than the words.
   function measure() {
+    bounce = Number(getComputedStyle(document.documentElement).getPropertyValue("--bounce")) || 0;
     for (const { el } of scenes) {
       const { display } = el.style;
       el.style.display = "";

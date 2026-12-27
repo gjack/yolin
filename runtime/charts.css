@@ -87,9 +87,9 @@
 .status-text span { font-size: 32px; color: var(--muted); line-height: 1.25; }
 .badge { flex: none; width: 280px; display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 600; }
 .badge i { width: 48px; height: 48px; border-radius: 50%; font: 700 30px/48px var(--font); text-align: center; background: var(--track); }
-.badge.done i { color: #fff; background: var(--good); }
+.badge.done i { color: var(--on-good); background: var(--good); }
 .badge.doing i { color: var(--on-chart-1); background: var(--chart-1); }
-.badge.blocked i { color: #fff; background: var(--bad); }
+.badge.blocked i { color: var(--on-bad); background: var(--bad); }
 .compact .status-row { padding: 11px 0; }
 .compact strong { font-size: 40px; }
 .compact .status-text span { font-size: 28px; }
@@ -101,4 +101,5 @@
 .check-row .ring { fill: none; stroke: var(--muted); stroke-width: 3; }
 .check-row .disc { fill: var(--good); }
 .check-row .no .disc { fill: var(--bad); }
-.check-row path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.check-row path { fill: none; stroke: var(--on-good); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.check-row .no path { stroke: var(--on-bad); }
