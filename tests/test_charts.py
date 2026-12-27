@@ -46,6 +46,12 @@ class ChartTest(unittest.TestCase):
         self.assertEqual(self.accept("stacked-bars", parts=["A", "B"], rows=rows), {"draw", "item-1"})
         self.refuse("each of the 3 parts", "stacked-bars", parts=["A", "B", "C"], rows=rows)
 
+    def test_compare(self):
+        zero = {"label": "Now", "value": 0}
+        self.assertEqual(self.accept("compare", before={"label": "Then", "value": 4}, after=zero),
+                         {"before", "after", "note"})
+        self.refuse("both be zero", "compare", before=zero, after=zero)
+
 
 if __name__ == "__main__":
     unittest.main()
