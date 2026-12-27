@@ -33,9 +33,12 @@ class Server(ThreadingHTTPServer):
         self.server_name, self.server_port = self.server_address[:2]
 
     def find(self, path: str) -> Path | None:
-        """Map a URL path to a file. Only the runtime, inputs and cache are served."""
+        """Map a URL path to a file. Only what the page needs is served."""
         if path == "/":
             return RUNTIME / "preview.html"
+        if path == "/project/style.css":
+            file = self.project / "style.css"
+            return file if file.is_file() else None
         for prefix, folder in (
             ("/runtime/", RUNTIME),
             ("/project/inputs/", self.project / "inputs"),
@@ -50,8 +53,9 @@ class Server(ThreadingHTTPServer):
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     def fingerprint(self) -> tuple:
-        """Changes whenever the storyboard or an input file does."""
-        files = [self.project / "storyboard.json", *sorted((self.project / "inputs").rglob("*"))]
+        """Changes whenever the storyboard, the styles or an input file does."""
+        files = [self.project / "storyboard.json", self.project / "style.css",
+                 *sorted((self.project / "inputs").rglob("*"))]
         found = []
         for file in files:
             try:

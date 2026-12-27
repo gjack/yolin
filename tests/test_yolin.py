@@ -90,9 +90,28 @@ class StoryboardTest(Project):
     def test_themes_define_the_same_variables(self):
         themes = [set(re.findall(r"--[\w-]+(?=:)", (ROOT / "runtime/themes" / f"{t}.css").read_text()))
                   for t in storyboard.THEMES]
-        used = set(re.findall(r"var\((--[\w-]+)\)", (ROOT / "runtime/stage.css").read_text()))
+        css = (ROOT / "runtime/stage.css").read_text()
+        used = set(re.findall(r"var\((--[\w-]+)\)", css)) - {"--progress", "--text-width"}
         for theme in themes:
             self.assertEqual(theme, used)
+
+
+class StyleTest(Project):
+    def check(self, css):
+        (self.project / "style.css").write_text(css)
+        return storyboard.check_style(self.project)
+
+    def test_styles_are_optional(self):
+        self.save(board())
+        self.assertFalse(self.build()["style"])
+        self.assertTrue(self.check("/* no transition: here */ .rule { --rule-width: 50%; }"))
+        self.assertTrue(self.build()["style"])
+
+    def test_styles_that_would_not_record_are_refused(self):
+        for css in (".a { transition: all 1s; }", ".a{animation-name:x}", "@keyframes x {}",
+                    "@import 'x.css';", ".a { background: url(https://example.com/a.png); }"):
+            with self.assertRaises(YolinError, msg=css):
+                self.check(css)
 
 
 class TimelineTest(Project):

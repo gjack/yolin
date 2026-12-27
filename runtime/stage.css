@@ -33,7 +33,8 @@ h2 { font-size: 60px; margin-bottom: 36px; }
 
 .scene-title p { font-size: 48px; color: var(--muted); line-height: 1.35; text-wrap: balance; }
 .title-text { display: flex; flex-direction: column; align-items: center; }
-.rule { height: 8px; border-radius: 4px; background: var(--accent); margin: 40px 0; }
+/* --rule-width can be any length. var(--text-width) matches the title. */
+.rule { width: calc(var(--rule-width, 160px) * var(--progress)); height: 8px; border-radius: 4px; background: var(--accent); margin: 40px 0; }
 .scene-title.with-media { flex-direction: row; justify-content: space-between; gap: 80px; text-align: left; }
 .with-media .title-text { flex: 1; align-items: flex-start; }
 
