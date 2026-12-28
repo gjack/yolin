@@ -164,6 +164,7 @@ class Storyboard(Model):
     transition: Literal[TRANSITIONS] = "fade"
     motion: Literal[MOTIONS] = "normal"  # how lively things are as they arrive
     blur: dict[str, list[Blur]] = {}  # file -> what to hide in it, wherever it's used
+    private: list[str] = []  # names and other words that must never show
     scenes: list[Scene] = Field(min_length=1)
 
     @model_validator(mode="after")
