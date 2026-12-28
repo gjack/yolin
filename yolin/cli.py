@@ -79,6 +79,14 @@ def render(args) -> None:
     print(f"Saved in {time.time() - started:.0f} seconds:")
     for file in files:
         print(f"  {file}")
+    if args.check:
+        review(args)
+
+
+def review(args) -> None:
+    from yolin import review
+
+    print("\n".join(review.run(args.project)))
 
 
 def main() -> None:
@@ -112,6 +120,8 @@ def main() -> None:
                       help="draft is a quick check at 720p and 15 fps")
     save.add_argument("--captions", choices=("both", "burned", "srt", "off"), default="both",
                       help="in the picture, in a separate .srt file, both or off")
+    save.add_argument("--no-check", dest="check", action="store_false", help="don't check the video afterwards")
+    command("review", review, "Check the last saved video for cut-off text, private details and timing")
     args = parser.parse_args()
     try:
         args.run(args)
