@@ -30,7 +30,8 @@ an MP4 and subtitles in `examples/plant-bot/out/`. Add `--help` to see the optio
 has every effect, and `examples/camera` has the camera moves and confetti.
 `examples/sounds` has the sound effects.
 `bin/yolin frames` saves pictures of every scene, to check them quickly, and
-`bin/yolin inspect` shows what's in a project's screenshots and recordings.
+`bin/yolin inspect` shows what's in a project's screenshots and recordings. `bin/yolin script`
+estimates how long a script will take, and compares it with the video's narration.
 
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
