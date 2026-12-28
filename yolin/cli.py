@@ -16,6 +16,8 @@ def check(args) -> None:
     board.prepare(args.project.resolve())
     count = sum(len(scene.sentences) for scene in board.scenes)
     print(f"'{board.title}' is valid: {len(board.scenes)} scenes, {count} sentences")
+    for line in script.compare(args.project):
+        print(line)
 
 
 def read_script(args) -> None:
