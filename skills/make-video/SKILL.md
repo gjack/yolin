@@ -16,17 +16,43 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
    look at every image and at the pictures it saves of each clip. Read the notes, and the
    project's README or code if the video is about one. Tell the user if you see names,
    emails, keys or other personal data, and offer to blur them (see Hiding private details).
-2. **Agree on the script.** Show the user the scenes and the full narration. Wait for their
-   approval before building.
-3. **Build.** Write `storyboard.json`, then run `yolin check <project>`.
+2. **Agree on the script.** Write `<name>/script.md` (see The script), run
+   `yolin script <project>`, and show the user the file. They can change it themselves or say
+   what to change. Wait for their approval before building.
+3. **Build.** Read `script.md` again, since the user may have changed it. Write
+   `storyboard.json`, then run `yolin check <project>`. It also reports narration that isn't
+   what the script says.
 4. **Preview.** Run `yolin preview <project>` in the background and open the address it
    prints in the browser pane. The page updates by itself when the storyboard changes.
    Only changed sentences are voiced again. Then run `yolin frames <project>` and look at the
    pictures it saves, one per scene in each theme.
 5. **Revise** until the user is happy. They may refer to times ("at 0:42") or scene names.
-   `cache/timeline.json` has the exact time of every scene, sentence and cue.
+   `cache/timeline.json` has the exact time of every scene, sentence and cue. When the
+   narration changes, change `script.md` too. Never change approved words without saying so.
 6. **Save.** Run `yolin render <project>`, then look at a few frames of the result before
    saying it's done. Give the user the path to the file in `out/`.
+
+## The script
+
+`script.md` is for the user to read, so describe what they'd see in plain words, without
+component names or settings. `${CLAUDE_PLUGIN_ROOT}/examples/plant-bot/script.md` is an example.
+
+```markdown
+# The video's title
+
+Who it's for, and the look, sound and shape.
+
+## A name for the scene
+
+What's on screen, which files from `inputs` it uses, and what moves.
+
+> One sentence of narration on each line.
+> And the next one.
+```
+
+`yolin script <project>` writes the estimated length under the title, and lists how long each
+scene takes and sentences too long for one caption. The estimate is for `af_heart` at normal
+speed. The real length comes from the preview.
 
 ## Writing narration
 
