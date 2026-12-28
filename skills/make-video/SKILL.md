@@ -29,8 +29,10 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 5. **Revise** until the user is happy. They may refer to times ("at 0:42") or scene names.
    `cache/timeline.json` has the exact time of every scene, sentence and cue. When the
    narration changes, change `script.md` too. Never change approved words without saying so.
-6. **Save.** Run `yolin render <project>`, then look at a few frames of the result before
-   saying it's done. Give the user the path to the file in `out/`.
+6. **Save.** Run `yolin render <project>`. It also checks the result (see The final check).
+   Look at the picture it saves of each finding, fix what's wrong and save again. Then look at
+   a few frames yourself before saying it's done. Give the user the path to the file in `out/`,
+   and tell them about anything the check found that you left.
 
 ## The script
 
@@ -53,6 +55,21 @@ What's on screen, which files from `inputs` it uses, and what moves.
 `yolin script <project>` writes the estimated length under the title, and lists how long each
 scene takes and sentences too long for one caption. The estimate is for `af_heart` at normal
 speed. The real length comes from the preview.
+
+## The final check
+
+After saving, `yolin render` looks for cut-off, covered or tiny text, private details, captions
+that go by too fast, things that barely show, long stretches where nothing happens, and sound
+that's late or missing. `yolin review <project>` does it again without saving.
+
+- It reads the text in the video and its pictures with macOS's own text recognition, on this
+  computer. It knows what emails, keys, passwords, phone and card numbers look like, but not
+  names. List the names and other words that must never show in the storyboard, such as
+  `"private": ["Ada Fern"]`. Do this whenever you blur a name.
+- Findings marked "may be fine" are for you to judge. A zoom often cuts some text at its edge.
+- Finding nothing doesn't prove that nothing is there, mostly in small or blurry pictures and in
+  clips. Still look for yourself, and ask the user to confirm that nothing private is left.
+- Never repeat a password or key it finds, in the chat or in a file.
 
 ## Writing narration
 
@@ -77,6 +94,7 @@ speed. The real length comes from the preview.
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none |
 | `sounds` | `{"pack": "subtle"}`, or `null` for none. See Sound effects |
+| `private` | Names and other words that must never show. See The final check |
 | `motion` | `calm`, `normal` (default) or `lively` |
 | `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter`, `transition` and `effects` |
 
