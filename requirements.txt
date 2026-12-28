@@ -4,4 +4,5 @@ mlx-whisper==0.4.3
 playwright==1.66.1
 pydantic==2.14.4
 pygments==2.21.1
+pyobjc-framework-Vision==13.1; sys_platform == "darwin"
 soundfile==0.14.0
