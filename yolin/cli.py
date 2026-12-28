@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from yolin import YolinError, storyboard
+from yolin import YolinError, script, storyboard
 from yolin.shapes import SHAPES
 
 
@@ -16,6 +16,10 @@ def check(args) -> None:
     board.prepare(args.project.resolve())
     count = sum(len(scene.sentences) for scene in board.scenes)
     print(f"'{board.title}' is valid: {len(board.scenes)} scenes, {count} sentences")
+
+
+def read_script(args) -> None:
+    print("\n".join(script.describe(args.project)))
 
 
 def inspect(args) -> None:
@@ -81,13 +85,14 @@ def main() -> None:
 
     def command(name, run, help):
         sub = commands.add_parser(name, help=help, description=help)
-        sub.add_argument("project", type=Path, help="the folder that holds storyboard.json")
+        sub.add_argument("project", type=Path, help="the folder that holds the video's files")
         sub.set_defaults(run=run)
         return sub
 
     see = command("inspect", inspect, "Look through the inputs, with pictures of what happens in each clip")
     see.add_argument("--file", help="look closely at one clip, such as inputs/demo.mov")
     see.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="the moments to look at")
+    command("script", read_script, "Estimate the script's length, and compare it with the storyboard")
     command("check", check, "Check the storyboard for mistakes")
     command("preview", preview, "Open a live preview that updates as you edit").add_argument(
         "--port", type=int, default=8765)
