@@ -1,11 +1,12 @@
 """Record the stage page frame by frame into a video file."""
 
 import asyncio
+import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from yolin import YolinError, timeline as timelines
+from yolin import YolinError, storyboard, timeline as timelines
 from yolin.server import Server
 from yolin.shapes import SHAPES, Shape
 
@@ -128,6 +129,10 @@ def render(project: Path, options: Options, report=lambda done, total: None) -> 
         server.shutdown()
         server.server_close()
 
+    # What yolin review needs to know about it
+    (project / "cache" / "saved.json").write_text(json.dumps({
+        "video": str(video.relative_to(project)), "theme": theme, "shape": shape, "captions": burned,
+        "fps": options.fps, "private": storyboard.load(project).private, "timeline": timeline}))
     files = [video]
     if options.captions in ("both", "srt"):
         srt = out / f"{project.name}.srt"
