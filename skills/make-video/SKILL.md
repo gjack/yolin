@@ -453,10 +453,25 @@ Check for overflowing text, overlaps and colors that are hard to read.
 |---|---|---|
 | `--theme` | `midnight`, `daylight`, `paper`, `mono`, `aurora` | The storyboard's theme |
 | `--shape` | `wide`, `vertical`, `square` | The storyboard's shape |
-| `--resolution` | `720p`, `1080p`, `4k` | `1080p` |
-| `--fps` | `30`, `60` | `30` |
+| `--resolution` | `540p`, `720p`, `1080p`, `4k` | `1080p`, or `540p` for a GIF |
+| `--fps` | `15`, `30`, `60` | `30`, or `15` for a GIF |
+| `--format` | `mp4`, `hevc`, `webm`, `gif`, `mov` | `mp4` |
+| `--scene` | The `id` of one scene | The whole video |
+| `--from`, `--to` | Seconds | The whole video |
 | `--quality` | `draft` (720p, 15 fps), `standard`, `high` | `standard` |
 | `--captions` | `both`, `burned`, `srt`, `off` | `both` |
+
+- `mp4` plays everywhere, so use it unless there's a reason not to. `hevc` is a smaller file for
+  newer devices, and `webm` is for web pages.
+- `gif` is silent, plays by itself and starts again. Its first picture is how it ends, since that's
+  what shows where GIFs don't play. Keep GIFs under about 20 seconds: a whole video can take 40 MB.
+- `mov` has a clear background, to put over something else in a video editor. Files are very large.
+  Text in light colors can be hard to read over a bright picture, so ask what goes behind it.
+- For a highlight clip, pick the scene that makes sense by itself and shows the most, such as a
+  before and after, and save it with `--scene`. It comes without the scenes around it. `--from`
+  and `--to` keep them, so choose times between sentences.
+- The final check is only for whole videos with sound and a background. Look at a few frames of
+  anything else yourself, for private details too.
 
 ## Posting it
 
