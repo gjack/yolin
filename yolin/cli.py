@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from yolin import YolinError, script, storyboard
+from yolin import YolinError, script, storyboard, themes
 from yolin.shapes import SHAPES
 
 
@@ -61,8 +61,8 @@ def preview(args) -> None:
 def frames(args) -> None:
     from yolin import frames
 
-    themes = [args.theme] if args.theme else list(storyboard.THEMES)
-    for sheet in frames.take(args.project, themes, args.scene, args.at, args.shape):
+    chosen = [args.theme] if args.theme else list(dict.fromkeys([*themes.BUILT_IN, storyboard.load(args.project).theme]))
+    for sheet in frames.take(args.project, chosen, args.scene, args.at, args.shape):
         print(f"Saved {sheet}")
 
 
@@ -72,7 +72,7 @@ def choices(args) -> dict:
 
 def add_choices(parser) -> None:
     """The options that a preset can have too. Without a default, so a preset's choice can be told apart."""
-    parser.add_argument("--theme", choices=storyboard.THEMES, help="default: the storyboard's theme")
+    parser.add_argument("--theme", choices=themes.names(), help="default: the storyboard's theme")
     parser.add_argument("--shape", choices=SHAPES, help="default: the storyboard's shape")
     parser.add_argument("--resolution", choices=("540p", "720p", "1080p", "4k"), help="default: 1080p, or 540p for a GIF")
     parser.add_argument("--fps", type=int, choices=(15, 30, 60), help="default: 30, or 15 for a GIF")
@@ -136,6 +136,17 @@ def list_presets(args) -> None:
     print("\n".join(presets.describe()))
 
 
+def list_themes(args) -> None:
+    if args.new:
+        print(f"Change the colors and fonts in {themes.start(args.new, args.like)}")
+    elif args.check:
+        print("\n".join(themes.check(args.check) or [f"Everything in '{args.check}' is easy to read"]))
+    else:
+        if args.remove:
+            themes.remove(args.remove)
+        print("\n".join(themes.describe()))
+
+
 def review(args) -> None:
     from yolin import review
 
@@ -172,7 +183,7 @@ def main() -> None:
     look = command("frames", frames, "Save pictures of the scenes, to check them")
     look.add_argument("--scene", help="look closely at one scene, after each cue and at its end")
     look.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="choose the moments")
-    look.add_argument("--theme", choices=storyboard.THEMES, help="default: all of them")
+    look.add_argument("--theme", choices=themes.names(), help="default: the ones that come with Yolin, and the video's own")
     look.add_argument("--shape", choices=SHAPES, help="default: the storyboard's shape")
     save = command("render", render, "Save as a video")
     add_choices(save)
@@ -188,9 +199,14 @@ def main() -> None:
     kept.add_argument("--about", help="what it's for")
     kept.add_argument("--extras", action="store_true", help="make what yolin publish does too")
     add_choices(kept)
+    looks = command("themes", list_themes, "List the themes, or make and check your own", project=False)
+    looks.add_argument("--new", metavar="NAME", help="make a theme to change, for all your videos")
+    looks.add_argument("--like", metavar="THEME", default="daylight", help="the theme it starts as a copy of. Default: daylight")
+    looks.add_argument("--check", metavar="NAME", help="look for text and colors that are hard to see")
+    looks.add_argument("--remove", metavar="NAME", help="remove one of yours")
     command("review", review, "Check the last saved video for cut-off text, private details and timing")
     post = command("publish", publish, "Make the thumbnail, description and transcript to post with the video")
-    post.add_argument("--theme", choices=storyboard.THEMES, help="for the thumbnail. Default: the storyboard's theme")
+    post.add_argument("--theme", choices=themes.names(), help="for the thumbnail. Default: the storyboard's theme")
     post.add_argument("--shape", choices=SHAPES, help="for the thumbnail. Default: the storyboard's shape")
     args = parser.parse_args()
     try:

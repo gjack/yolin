@@ -9,9 +9,8 @@ from pathlib import Path
 from socketserver import TCPServer
 from urllib.parse import unquote, urlsplit
 
-from yolin import RUNTIME, YolinError, timeline
+from yolin import RUNTIME, YolinError, themes, timeline
 from yolin.shapes import SHAPES
-from yolin.storyboard import THEMES
 
 LONGEST_REQUEST = 10_000  # bytes
 
@@ -30,7 +29,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self, project: Path, port: int = 0):
         self.project = project.resolve()
         self.status = {"version": None, "error": None, "building": False,
-                       "themes": THEMES, "shapes": list(SHAPES)}
+                       "shapes": list(SHAPES)}
         self.busy = threading.Lock()  # held by whatever is writing the cache
         self.saver = None  # the preview has one, to save videos from its panel (yolin/save.py)
         super().__init__(("127.0.0.1", port), Handler)
@@ -65,8 +64,8 @@ class Server(ThreadingHTTPServer):
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     def fingerprint(self) -> tuple:
-        """Changes whenever the storyboard, the styles, a scene or an input file does."""
-        files = [self.project / "storyboard.json", self.project / "style.css",
+        """Changes whenever the storyboard, the styles, a scene, an input file or a theme of the user's does."""
+        files = [self.project / "storyboard.json", self.project / "style.css", *map(themes.path, themes.own()),
                  *sorted((self.project / "inputs").rglob("*")),
                  *sorted((self.project / "scenes").rglob("*"))]
         found = []
@@ -114,9 +113,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         path = unquote(urlsplit(self.path).path)
         if path == "/status":
-            return self.answer({**self.server.status, "saving": self.server.saver and self.server.saver.state})
+            return self.answer({**self.server.status, "themes": themes.names(), "saving": self.server.saver and self.server.saver.state})
         if view := self.server.saver and self.server.saver.views.get(path):
             return self.attempt(view, {})
+        name = path.removeprefix("/runtime/themes/").removesuffix(".css")
+        if name in themes.own():
+            return self.reply(themes.css(name).encode(), "text/css")
         file = self.server.find(path)
         if file is None:
             return self.send_error(404)

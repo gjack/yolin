@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from yolin import ROOT, YolinError, media, mix, music, storyboard, timeline, voice
+from yolin import ROOT, YolinError, media, mix, music, storyboard, themes, timeline, voice
 from yolin.server import Server
 
 
@@ -85,20 +85,20 @@ class StoryboardTest(Project):
         names = re.search(r"export const components = \{(.*?)\}", script, re.S)[1]
         names = {n.split(":")[0].strip(' "') for n in names.strip(" \n,").split(",\n")}
         self.assertEqual(names | {"custom"}, set(storyboard.COMPONENTS))
-        for theme in storyboard.THEMES:
+        for theme in themes.BUILT_IN:
             self.assertTrue((ROOT / "runtime" / "themes" / f"{theme}.css").exists())
 
     def test_themes_define_every_variable(self):
-        themes = [set(re.findall(r"--[\w-]+(?=:)", (ROOT / "runtime/themes" / f"{t}.css").read_text()))
-                  for t in storyboard.THEMES]
+        defined = [set(re.findall(r"--[\w-]+(?=:)", (ROOT / "runtime/themes" / f"{t}.css").read_text()))
+                   for t in themes.BUILT_IN]
         files = [f for kind in ("*.css", "*.js") for f in (ROOT / "runtime").rglob(kind)
                  if f.parent.name != "themes" and "preview" not in f.name]
         used = set(re.findall(r"var\((--[\w-]+)[,)]", "".join(f.read_text() for f in files)))
         # These are set by the components, not the themes.
         used -= {"--top", "--side", "--bottom", "--zoom", "--number-size", "--progress", "--rule-width", "--text-width", "--share", "--color", "--drawn", "--hole", "--spot", "--x", "--y"}
         used |= {f"--chart-{n}" for n in range(1, 5)}  # picked by number
-        for theme in themes:
-            self.assertEqual(theme, themes[0])
+        for theme in defined:
+            self.assertEqual(theme, defined[0])
             self.assertLessEqual(used, theme)
 
 

@@ -12,7 +12,7 @@ from yolin import YolinError
 from yolin.components import Model
 from yolin.record import CAPTIONS, FORMATS, QUALITIES, RESOLUTIONS, Options
 from yolin.shapes import SHAPES
-from yolin.storyboard import THEMES
+from yolin.themes import Theme
 from yolin.timeline import MUSIC_LEVELS
 
 FILE = Path.home() / ".config" / "yolin" / "presets.json"  # the user's own, for all their videos
@@ -22,7 +22,7 @@ class Preset(Model):
     """What isn't chosen here comes from the storyboard, or is what's usual."""
 
     about: str | None = None
-    theme: Literal[THEMES] | None = None
+    theme: Theme | None = None
     shape: Literal[tuple(SHAPES)] | None = None
     resolution: Literal[tuple(RESOLUTIONS)] | None = None
     fps: Literal[15, 30, 60] | None = None
@@ -50,7 +50,7 @@ def own() -> dict[str, Preset]:
     except FileNotFoundError:
         return {}
     except (ValueError, AttributeError) as error:
-        reason = error.errors()[0]["msg"] if isinstance(error, ValidationError) else error
+        reason = error.errors()[0]["msg"].removeprefix("Value error, ") if isinstance(error, ValidationError) else error
         raise YolinError(f"{FILE} needs fixing: {reason}") from None
 
 
