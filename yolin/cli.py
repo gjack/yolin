@@ -171,6 +171,33 @@ def list_voices(args) -> None:
         print("\n".join(own_voice.describe()))
 
 
+def narrate(args) -> None:
+    from yolin import choose, narration, own_voice
+
+    if args.setup:
+        own_voice.setup(roles=("listener",))
+        print("Ready to match recordings")
+    if not args.project:
+        if args.setup:
+            return
+        raise YolinError("Say which video it's for")
+    project = Path(args.project)
+    if args.file:
+        source = Path(args.file).expanduser()
+        if not source.is_file():
+            raise YolinError(f"Can't find '{args.file}'")
+        print("\n".join(narration.describe(narration.receive(project, source, args.scene))))
+        choose.write(project, "recorded", True)
+    elif args.remove:
+        narration.remove(project, args.remove)
+    if args.use:
+        choose.write(project, "recorded", args.use == "on")
+    listed = narration.listed(project)
+    about = {"recorded": "recorded", "part": "partly recorded", "changed": "recorded, but its words have changed", "none": "not recorded"}
+    print(f"The recorded narration is {'on' if listed['on'] else 'off'}. The rest is read by {listed['voice']}")
+    print("\n".join(f"  {scene['id']}: {about[scene['state']]}" for scene in listed["scenes"]))
+
+
 def list_brands(args) -> None:
     from yolin import brand
 
@@ -288,6 +315,13 @@ def main() -> None:
     voices.add_argument("--permission", action="store_true", help="it's your voice, or the person said yes to copying it")
     voices.add_argument("--say", metavar="TEXT", help="save a sentence, to hear what the voice is like")
     voices.add_argument("--remove", metavar="NAME", help="remove one of yours, with its recording")
+    own = command("narration", narrate, "Use narration that you record, matched to the script on this computer", project=False)
+    own.add_argument("project", nargs="?", help="the video's folder")
+    own.add_argument("--setup", action="store_true", help="download what matches recordings, about 1 GB")
+    own.add_argument("--file", help="a recording of the whole script, or of one scene with --scene")
+    own.add_argument("--scene", metavar="ID", help="the scene that the recording is of")
+    own.add_argument("--use", choices=("on", "off"), help="go back to the voice, or to the recordings")
+    own.add_argument("--remove", metavar="ID", help="delete the recording of a scene")
     mine = command("brands", list_brands, "List your brands (a name, logo and links for closing screens), or make and change them", project=False)
     mine.add_argument("brand", nargs="?", help="what you call it, such as knitting. Default: the usual one")
     mine.add_argument("--name", help="the name to show: yours, or your site's or company's")

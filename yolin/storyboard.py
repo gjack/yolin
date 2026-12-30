@@ -184,6 +184,7 @@ class Storyboard(Model):
     theme: themes.Theme = "midnight"
     shape: Literal[tuple(SHAPES)] = "wide"
     voice: str = "af_heart"
+    recorded: bool = False  # use the user's own narration, and the voice only for what isn't recorded
     speed: float = Field(1.0, ge=0.5, le=2)
     pronunciations: dict[str, str] = {}  # word -> spelling that the voice reads correctly
     music: Music | None = Music()

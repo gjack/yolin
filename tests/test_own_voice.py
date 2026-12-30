@@ -206,7 +206,7 @@ class OwnVoiceTest(unittest.TestCase):
         menu = choose.VoiceMenu(self.project, SimpleNamespace(state={"running": False}))
         go = threading.Event()
 
-        def setup(report):
+        def setup(report, roles):
             report("Downloading the speaker")
             go.wait(5)
             raise YolinError("No internet")
