@@ -147,6 +147,16 @@ def list_themes(args) -> None:
         print("\n".join(themes.describe()))
 
 
+def set_brand(args) -> None:
+    from yolin import brand
+
+    names = ("name", "logo", "ring", "message", "links", "theme", "voice", "music", "corner")
+    changes = {key: getattr(args, key) for key in names if getattr(args, key) is not None}
+    if changes:
+        brand.save(changes)
+    print("\n".join(brand.describe()))
+
+
 def review(args) -> None:
     from yolin import review
 
@@ -204,6 +214,16 @@ def main() -> None:
     looks.add_argument("--like", metavar="THEME", default="daylight", help="the theme it starts as a copy of. Default: daylight")
     looks.add_argument("--check", metavar="NAME", help="look for text and colors that are hard to see")
     looks.add_argument("--remove", metavar="NAME", help="remove one of yours")
+    mine = command("brand", set_brand, "Show or change your name, logo and links, for closing screens", project=False)
+    mine.add_argument("--name", help="your name, or your site's or company's")
+    mine.add_argument("--logo", metavar="FILE", help="a PNG with a clear background works best")
+    mine.add_argument("--ring", action=argparse.BooleanOptionalAction, help="a thin ring in the theme's color, for a round logo")
+    mine.add_argument("--message", help='a few words, such as "Thanks for watching"')
+    mine.add_argument("--links", nargs="*", metavar="ADDRESS", help="up to three, shown as you write them")
+    mine.add_argument("--theme", metavar="THEME", help="your usual theme for new videos")
+    mine.add_argument("--voice", metavar="VOICE", help="your usual voice")
+    mine.add_argument("--music", metavar="MOOD", help="your usual music")
+    mine.add_argument("--corner", metavar="PLACE", help="top-left or top-right, to usually keep the logo there")
     command("review", review, "Check the last saved video for cut-off text, private details and timing")
     post = command("publish", publish, "Make the thumbnail, description and transcript to post with the video")
     post.add_argument("--theme", choices=themes.names(), help="for the thumbnail. Default: the storyboard's theme")

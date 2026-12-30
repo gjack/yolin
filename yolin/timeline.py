@@ -21,6 +21,7 @@ SENTENCE_GAP = 0.3
 SCENE_GAP = 0.9
 SCENE_LEAD = 0.45  # how long a scene is on screen before its first sentence
 TAIL = 1.4  # time after the last sentence
+CLOSING_TAIL = 2.5  # the same after a closing scene, unless its last sentence has a pause
 MUSIC_LEVELS = {"on": 1.0, "quieter": 0.5, "off": 0.0}  # what can be chosen when saving
 
 
@@ -57,7 +58,11 @@ def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
                        "transition": scene.transition or board.transition, "start": round(start, 4), "sentences": sentences,
                        "effects": effects, "sounds": scene.sounds})
     # A whole number of frames at 15, 30 and 60 fps.
-    duration = math.ceil((scenes[-1]["sentences"][-1]["end"] + TAIL) * 15) / 15
+    last = board.scenes[-1]
+    tail = TAIL
+    if last.component == "closing":
+        tail = max(TAIL, CLOSING_TAIL if last.sentences[-1].pause is None else last.sentences[-1].pause)
+    duration = math.ceil((scenes[-1]["sentences"][-1]["end"] + tail) * 15) / 15
     for scene, following in zip(scenes, scenes[1:]):
         scene["end"] = following["start"]
     scenes[-1]["end"] = duration

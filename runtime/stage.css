@@ -86,3 +86,19 @@ h2 { font-size: 60px; margin-bottom: 52px; }
 :where(.narrow) .captions span { max-width: 960px; }
 :where([data-shape="vertical"]) .captions { bottom: 390px; }
 :where([data-shape="vertical"]) .captions span { font-size: 46px; }
+
+/* Closing screen */
+.logo { display: block; flex: none; }
+.logo.ring { border-radius: 50%; box-shadow: 0 0 0 7px var(--accent); }
+.scene-closing .logo { margin-bottom: 44px; }
+.scene-closing p { margin-top: 24px; font-size: 46px; line-height: 1.35; color: var(--muted); text-wrap: balance; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 64px; max-width: 100%; margin-top: 48px; }
+.links span { font-size: 46px; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+
+/* A small logo that stays while the video plays, in the space around the scenes */
+.corner { position: absolute; top: 36px; }
+.corner.top-left { left: 36px; }
+.corner.top-right { right: 36px; }
+.corner .logo { max-width: none; }
+.corner .ring { box-shadow: 0 0 0 3px var(--accent); }
+:where([data-shape="vertical"]) .corner { top: 124px; }
