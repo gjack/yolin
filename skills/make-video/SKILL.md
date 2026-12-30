@@ -5,8 +5,8 @@ description: Make a narrated, animated video with Yolin from a prompt, screensho
 
 # Make a video with Yolin
 
-Run Yolin as `"${CLAUDE_PLUGIN_ROOT}/bin/yolin"`. If it says it isn't set up, follow the
-setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what they install.
+Run Yolin as `"${CLAUDE_PLUGIN_ROOT}/bin/yolin"`. If it says it isn't set up,
+or that it needs other libraries, use the setup skill first.
 
 ## Steps
 
