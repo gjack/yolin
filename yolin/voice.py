@@ -78,24 +78,36 @@ def part_of(path: Path) -> Path:
     return path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
 
 
-def place(text: str, voice: str, speed: float, cache_dir: Path) -> Path:
-    """Where a sentence is kept once it's been read."""
+def place(text: str, voice: str, speed: float, cache_dir: Path, around=()) -> Path:
+    """Where a sentence is kept once it's been read. What's around it matters for a copied voice."""
     model = own_voice.fingerprint(voice) if own_voice.is_own(voice) else MODEL_FILES["kokoro-v1.0.onnx"]
-    key = json.dumps([text, voice, speed, model])
+    key = json.dumps([text, voice, speed, model, *around])
     return cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.wav"
 
 
-def copy(texts: list[str], voice: str, speed: float, cache_dir: Path, stale=lambda: False) -> None:
-    """Read what isn't cached yet in one of the user's voices, all together, since its model is slow to load."""
-    jobs = {text: path for text in texts if not (path := place(text, voice, speed, cache_dir)).exists()}
-    if jobs:
+def surroundings(texts: list[str], voice: str) -> list[tuple]:
+    """For each sentence of a scene, the ones it's read with, and its place among them."""
+    if not own_voice.is_own(voice):
+        return [()] * len(texts)
+    return [(group, n) for group in own_voice.together(texts) for n in range(len(group))]
+
+
+def copy(scenes: list[list[str]], voice: str, speed: float, cache_dir: Path, stale=lambda: False) -> None:
+    """Read what isn't cached yet in one of the user's voices, all in one run, since its model is slow to load."""
+    groups = {}
+    for texts in scenes:
+        for group in own_voice.together(texts):
+            paths = [place(text, voice, speed, cache_dir, (group, n)) for n, text in enumerate(group)]
+            if not all(path.exists() for path in paths):
+                groups[tuple(paths)] = list(zip(group, paths))
+    if groups:
         cache_dir.mkdir(parents=True, exist_ok=True)
-        own_voice.speak(voice, list(jobs.items()), speed, stale)
+        own_voice.speak(voice, list(groups.values()), speed, stale)
 
 
-def clip(text: str, voice: str, speed: float, cache_dir: Path, speak=synthesize) -> np.ndarray:
+def clip(text: str, voice: str, speed: float, cache_dir: Path, speak=synthesize, around=()) -> np.ndarray:
     """Return the audio for one sentence, speaking it only if it isn't cached."""
-    path = place(text, voice, speed, cache_dir)
+    path = place(text, voice, speed, cache_dir, around)
     if not path.exists():
         cache_dir.mkdir(parents=True, exist_ok=True)
         partial = part_of(path)
