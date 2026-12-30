@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from yolin import brand, media, mix, music, sounds, storyboard, voice
+from yolin import brand, media, mix, music, own_voice, sounds, storyboard, voice
 from yolin.shapes import SHAPES
 
 LEAD_IN = 0.7  # silence before the first sentence
@@ -114,6 +114,8 @@ def build(project: Path, speak=voice.synthesize, music_level: str = "on") -> dic
     board.prepare(project)
     if board.music and board.music.file:
         media.find(project, board.music.file)  # before spending time on the voice
+    if own_voice.is_own(board.voice):
+        voice.copy([board.spoken(s) for scene in board.scenes for s in scene.sentences], board.voice, board.speed, project / "cache" / "voice")
     clips = [
         [voice.clip(board.spoken(s), board.voice, board.speed, project / "cache" / "voice", speak)
          for s in scene.sentences]

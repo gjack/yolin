@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from yolin import YolinError
+from yolin import YolinError, own_voice
 
 RATE = 24_000
 
@@ -66,10 +66,24 @@ def part_of(path: Path) -> Path:
     return path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
 
 
+def place(text: str, voice: str, speed: float, cache_dir: Path) -> Path:
+    """Where a sentence is kept once it's been read."""
+    model = own_voice.fingerprint(voice) if own_voice.is_own(voice) else MODEL_FILES["kokoro-v1.0.onnx"]
+    key = json.dumps([text, voice, speed, model])
+    return cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.wav"
+
+
+def copy(texts: list[str], voice: str, speed: float, cache_dir: Path) -> None:
+    """Read what isn't cached yet in one of the user's voices, all together, since its model is slow to load."""
+    jobs = {text: path for text in texts if not (path := place(text, voice, speed, cache_dir)).exists()}
+    if jobs:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        own_voice.speak(voice, list(jobs.items()), speed)
+
+
 def clip(text: str, voice: str, speed: float, cache_dir: Path, speak=synthesize) -> np.ndarray:
     """Return the audio for one sentence, speaking it only if it isn't cached."""
-    key = json.dumps([text, voice, speed, MODEL_FILES["kokoro-v1.0.onnx"]])
-    path = cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.wav"
+    path = place(text, voice, speed, cache_dir)
     if not path.exists():
         cache_dir.mkdir(parents=True, exist_ok=True)
         partial = part_of(path)
