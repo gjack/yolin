@@ -10,8 +10,9 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from yolin import YolinError, brand, media, music, own_voice, storyboard, voice
+from yolin import YolinError, brand, media, music, narration, own_voice, storyboard, voice
 
+RECORDED = "recorded"  # the choice in the Voice menu that's the user's own narration
 SPACE = re.compile(r"\s*")
 
 
@@ -33,9 +34,11 @@ def put(text: str, key: str, value) -> str:
     return f'{text[:first]}{json.dumps(key)}: {new},{text[text.index("{") + 1:first] or " "}{text[first:]}'
 
 
-def write(project: Path, key: str, value) -> None:
+def write(project: Path, key: str, value, **more) -> None:
     path = (project / "storyboard.json").resolve()
     text = put(path.read_text(encoding="utf-8"), key, value)
+    for name, other in more.items():
+        text = put(text, name, other)
     try:
         storyboard.Storyboard.model_validate(json.loads(text))
     except (ValueError, ValidationError) as error:
@@ -80,18 +83,29 @@ class VoiceMenu:
         self.setup = {"running": False, "step": "", "error": None}
 
     def listed(self, _=None) -> dict:
-        return {"chosen": storyboard.load(self.project).voice, "groups": voice.groups(), "yours": own_voice.names(),
+        board = storyboard.load(self.project)
+        return {"chosen": RECORDED if board.recorded else board.voice, "recorded": bool(narration.index(self.project)), "groups": voice.groups(), "yours": own_voice.names(),
                 "possible": own_voice.is_possible(), "ready": own_voice.is_ready(), "setup": self.setup}
 
     def choose(self, request: dict) -> dict:
         wanted = request.get("voice")
+        if wanted == RECORDED:
+            if not narration.index(self.project):
+                raise YolinError("Nothing is recorded yet. See Record it yourself")
+            if self.saver.state["running"]:
+                raise YolinError("A video is being saved. Change the voice when it's done")
+            write(self.project, "recorded", True)
+            return self.listed()
         if wanted not in (*own_voice.names(), *(name for group in voice.groups() for name in group["voices"])):
             raise YolinError("That voice isn't there")
         if own_voice.is_own(wanted) and not own_voice.is_ready():
             raise YolinError("Your own voices need an extra download first. See Your voices")
         if self.saver.state["running"]:
             raise YolinError("A video is being saved. Change the voice when it's done")
-        if storyboard.load(self.project).voice != wanted:
+        board = storyboard.load(self.project)
+        if board.recorded:
+            write(self.project, "voice", wanted, recorded=False)
+        elif board.voice != wanted:
             write(self.project, "voice", wanted)
         return self.listed()
 
@@ -104,30 +118,32 @@ class VoiceMenu:
         own_voice.remove(name)
         return self.listed()
 
-    def open_page(self, _=None) -> None:
+    def open_page(self, request: dict) -> None:
         """Show this page in the usual browser, since a preview inside another app may not get the microphone."""
-        if not self.address or not webbrowser.open(f"{self.address}/#add-voice"):
+        page = "narration" if request.get("page") == "narration" else "add-voice"
+        if not self.address or not webbrowser.open(f"{self.address}/#{page}"):
             raise YolinError("Your browser couldn't be opened. Copy this page's address into it")
 
-    def download(self, _=None) -> dict:
-        """Get what copies voices, while the page shows how it's going."""
+    def download(self, request: dict | None = None) -> dict:
+        """Get what copies voices, or only what listens to recordings, while the page shows how it's going."""
+        roles = ("listener",) if (request or {}).get("only") == "listener" else tuple(own_voice.MODELS)
         if not own_voice.is_possible():
-            raise YolinError("Copied voices need a Mac with Apple Silicon")
+            raise YolinError("This needs a Mac with Apple Silicon")
         with self.lock:
-            if not self.setup["running"] and not own_voice.is_ready():
+            if not self.setup["running"] and not own_voice.is_ready(*roles):
                 self.setup = {"running": True, "step": "Starting", "error": None}
-                threading.Thread(target=self.run_setup, daemon=True).start()
+                threading.Thread(target=self.run_setup, args=(roles,), daemon=True).start()
         return self.listed()
 
-    def run_setup(self) -> None:
+    def run_setup(self, roles: tuple[str, ...]) -> None:
         error = None
         try:
-            own_voice.setup(lambda what: self.setup.update(step=what))
+            own_voice.setup(lambda what: self.setup.update(step=what), roles)
         except (YolinError, OSError) as problem:
             error = str(problem)
         self.setup = {"running": False, "step": "", "error": error}
 
-    def receive(self, data: bytes) -> dict:
+    def receive(self, data: bytes, _=None) -> dict:
         """Check a recording and write down what it says. It isn't kept until it's added."""
         if not own_voice.is_ready():
             raise YolinError("Your own voices need an extra download first")
@@ -155,6 +171,42 @@ class VoiceMenu:
             own_voice.add(name, str(kept), words, request.get("permission") is True)
             self.recording = None
         return {**self.listed(), "added": name}
+
+
+class NarrationPanel:
+    """The user's own narration, recorded scene by scene or as one file."""
+
+    def __init__(self, project: Path, saver, voices: VoiceMenu):
+        self.project = project
+        self.saver = saver
+        self.voices = voices
+        self.lock = threading.Lock()
+
+    def listed(self, _=None) -> dict:
+        return {**narration.listed(self.project), "possible": own_voice.is_possible(),
+                "ready": own_voice.is_ready("listener"), "setup": self.voices.setup}
+
+    def check(self) -> None:
+        if self.saver.state["running"]:
+            raise YolinError("A video is being saved. Change the narration when it's done")
+
+    def receive(self, data: bytes, query: dict) -> dict:
+        self.check()
+        with self.lock, tempfile.TemporaryDirectory() as temporary:
+            given = Path(temporary) / "recording"
+            given.write_bytes(data)
+            report = narration.receive(self.project, given, query.get("scene"))
+        if not storyboard.load(self.project).recorded:
+            write(self.project, "recorded", True)
+        return {"report": report}
+
+    def remove(self, request: dict) -> dict:
+        self.check()
+        with self.lock:
+            narration.remove(self.project, request.get("scene"))
+        if not narration.index(self.project) and storyboard.load(self.project).recorded:
+            write(self.project, "recorded", False)
+        return self.listed()
 
 
 class MusicMenu:

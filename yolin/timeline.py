@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from yolin import brand, media, mix, music, own_voice, sounds, storyboard, voice
+from yolin import brand, media, mix, music, narration, own_voice, sounds, storyboard, voice
 from yolin.shapes import SHAPES
 
 LEAD_IN = 0.7  # silence before the first sentence
@@ -117,12 +117,15 @@ def build(project: Path, speak=voice.synthesize, music_level: str = "on", stale=
         media.find(project, board.music.file)  # before spending time on the voice
     spoken = [[board.spoken(s) for s in scene.sentences] for scene in board.scenes]
     kept = project / "cache" / "voice"
-    if own_voice.is_own(board.voice):
-        voice.copy(spoken, board.voice, board.speed, kept, stale)
+    kept.mkdir(parents=True, exist_ok=True)
+    mine = narration.clips(project, board)
+    missing = [texts for scene, texts in zip(board.scenes, spoken) if any((scene.id, n) not in mine for n in range(len(texts)))]
+    if own_voice.is_own(board.voice) and missing:
+        voice.copy(missing, board.voice, board.speed, kept, stale)
     clips = [
-        [voice.clip(text, board.voice, board.speed, kept, speak, around)
-         for text, around in zip(texts, voice.surroundings(texts, board.voice))]
-        for texts in spoken
+        [mine[scene.id, n] if (scene.id, n) in mine else voice.clip(text, board.voice, board.speed, kept, speak, around)
+         for n, (text, around) in enumerate(zip(texts, voice.surroundings(texts, board.voice)))]
+        for scene, texts in zip(board.scenes, spoken)
     ]
     timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
     timeline["style"] = has_style
