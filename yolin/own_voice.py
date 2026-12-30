@@ -27,11 +27,21 @@ MODELS = {
     "listener": ("mlx-community/whisper-small.en-asr-fp16", "0184174e26a8143e8bc4289394006bd37aeed7c4"),
 }
 SHORTEST, LONGEST = 6, 40  # seconds of recording
+progress = None  # how many sentences are read, and of how many, for the preview to show
 SETUP = "Copied voices need an extra download of about 6 GB. Get it with: yolin voices --setup"
 
 
 def is_own(voice: str) -> bool:
     return "_" not in voice  # Kokoro's all have one, such as af_heart
+
+
+def files() -> list[Path]:
+    """What a preview has to watch."""
+    return sorted(FOLDER.glob("*/voice.json"))
+
+
+def is_possible() -> bool:
+    return sys.platform == "darwin" and os.uname().machine == "arm64"
 
 
 def names() -> list[str]:
@@ -49,9 +59,9 @@ def is_ready() -> bool:
     return (HOME / "ready").is_file() and (HOME / "ready").read_text() == json.dumps(MODELS)
 
 
-def setup() -> None:
+def setup(report=lambda what: print(f"{what}...", flush=True)) -> None:
     """Install what copies voices, and download its models. The recordings aren't part of this."""
-    if sys.platform != "darwin" or os.uname().machine != "arm64":
+    if not is_possible():
         raise YolinError("Copied voices need a Mac with Apple Silicon")
     HOME.mkdir(parents=True, exist_ok=True)
     fetch = "import sys; from huggingface_hub import snapshot_download as get; get(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])"
@@ -62,7 +72,7 @@ def setup() -> None:
     said = None
     for what, command in steps:
         if what != said:
-            print(f"{what}...", flush=True)
+            report(what)
         said = what
         done = subprocess.run(command, capture_output=True, text=True, env={**os.environ, "HF_HUB_DISABLE_TELEMETRY": "1"})
         if done.returncode:
@@ -116,6 +126,23 @@ def listen(path: Path) -> tuple[float, list[str]]:
     return seconds, notes
 
 
+def prepare(source: Path, kept: Path) -> tuple[float, list[str]]:
+    """Make a clean copy of a recording. Returns how long it is, and what could be better about it."""
+    media.about_sound(source)
+    quiet = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.2"
+    media.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-vn", "-ac", "1",
+               "-af", f"highpass=f=60,{quiet},areverse,{quiet},areverse,aresample=24000", str(kept)])
+    seconds, notes = listen(kept)
+    if not SHORTEST <= seconds <= LONGEST:
+        raise YolinError(f"The recording has {seconds:.0f} seconds of speech. It needs {SHORTEST} to {LONGEST}")
+    louder(kept)
+    return seconds, notes
+
+
+def transcribe(path: Path) -> str:
+    return " ".join(ask({"transcribe": str(path)})[0]["text"].split())
+
+
 def add(name: str, recording: str, words: str | None, permission: bool) -> list[str]:
     """Keep a recording to copy. Returns what could be better about it."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
@@ -127,19 +154,12 @@ def add(name: str, recording: str, words: str | None, permission: bool) -> list[
     source = Path(recording).expanduser()
     if not source.is_file():
         raise YolinError(f"Can't find '{recording}'")
-    media.about_sound(source)
     folder = FOLDER / name
     folder.mkdir(parents=True, exist_ok=True)
     kept = folder / "recording.wav"
-    quiet = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.2"
     try:
-        media.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-vn", "-ac", "1",
-                   "-af", f"highpass=f=60,{quiet},areverse,{quiet},areverse,aresample=24000", str(kept)])
-        seconds, notes = listen(kept)
-        if not SHORTEST <= seconds <= LONGEST:
-            raise YolinError(f"The recording has {seconds:.0f} seconds of speech. It needs {SHORTEST} to {LONGEST}")
-        louder(kept)
-        words = words or ask({"transcribe": str(kept)})[0]["text"]
+        _, notes = prepare(source, kept)
+        words = words or transcribe(kept)
         (folder / "voice.json").write_text(json.dumps({"words": " ".join(words.split()), "permission": True}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     except BaseException:
         if not (folder / "voice.json").exists():
@@ -183,10 +203,14 @@ def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1) -> None:
 
     parts = {str(part_of(path)): (text, path) for text, path in jobs}
     done = 0
+    global progress
+    progress = 0, len(jobs)
 
     def finish(result: dict) -> None:
         nonlocal done
+        global progress
         done += 1
+        progress = done, len(jobs)
         text, path = parts[result["path"]]
         part = Path(result["path"])
         if speed != 1:
@@ -201,6 +225,7 @@ def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1) -> None:
     try:
         ask({**load(name), "jobs": [{"text": text, "path": part} for part, (text, _) in parts.items()]}, finish)
     finally:
+        progress = None
         for part in parts:
             Path(part).unlink(missing_ok=True)
 

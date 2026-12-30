@@ -23,6 +23,18 @@ MODEL_FILES = {
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 }
 
+# The ones that speak English, by the start of their names.
+ENGLISH = {
+    "af": ("American, female", "heart alloy aoede bella jessica kore nicole nova river sarah sky"),
+    "am": ("American, male", "michael adam echo eric fenrir liam onyx puck santa"),
+    "bf": ("British, female", "alice emma isabella lily"),
+    "bm": ("British, male", "daniel fable george lewis"),
+}
+
+
+def groups() -> list[dict]:
+    return [{"name": about, "voices": [f"{start}_{name}" for name in names.split()]} for start, (about, names) in ENGLISH.items()]
+
 
 def get_model(name: str) -> Path:
     """Return a voice file, downloading and verifying it the first time."""
