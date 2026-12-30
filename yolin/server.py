@@ -7,9 +7,9 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
-from yolin import RUNTIME, YolinError, brand, own_voice, themes, timeline
+from yolin import RUNTIME, YolinError, brand, narration, own_voice, themes, timeline
 from yolin.shapes import SHAPES
 
 LONGEST_REQUEST = 10_000  # bytes
@@ -55,6 +55,7 @@ class Server(ThreadingHTTPServer):
             ("/project/scenes/", self.project / "scenes"),
             ("/project/cache/", self.project / "cache"),
             ("/project/out/", self.project / "out"),
+            ("/project/narration/", self.project / "narration"),
         ):
             if path.startswith(prefix):
                 file = (folder / path.removeprefix(prefix)).resolve()
@@ -66,7 +67,7 @@ class Server(ThreadingHTTPServer):
 
     def fingerprint(self) -> tuple:
         """Changes whenever the storyboard, the styles, a scene, an input file, or the user's brand or themes do."""
-        files = [self.project / "storyboard.json", self.project / "style.css", *map(themes.path, themes.own()), *brand.files(), *own_voice.files(),
+        files = [self.project / "storyboard.json", self.project / "style.css", *map(themes.path, themes.own()), *brand.files(), *own_voice.files(), *narration.files(self.project),
                  *sorted((self.project / "inputs").rglob("*")),
                  *sorted((self.project / "scenes").rglob("*"))]
         found = []
@@ -146,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(404 if not action else 413)
             body = self.rfile.read(length)
             if upload:
-                return self.attempt(upload, body)
+                return self.attempt(lambda data: upload(data, dict(parse_qsl(urlsplit(self.path).query))), body)
             request = json.loads(body)
             if not isinstance(request, dict):
                 raise ValueError

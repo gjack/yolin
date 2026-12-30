@@ -77,3 +77,14 @@ button:disabled, select:disabled { opacity: 0.5; }
 .voices li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px solid #333b49; }
 .voices li span { flex: 1 1 260px; }
 .voices .recording { padding: 6px 14px; }
+
+/* The "Record it yourself" panel */
+.script { padding: 0; list-style: none; max-width: 78ch; }
+.script li { padding: 14px 0 16px; border-top: 1px solid #333b49; }
+.script li > * + * { margin-top: 8px; }
+.script .head { display: flex; gap: 12px; align-items: baseline; }
+.script .words { font-size: 17px; line-height: 1.55; }
+.script .recorded .head .note { color: #7fd6a2; }
+.script .changed .head .note, .script .part .head .note, .script .warning { color: #f0c674; }
+.script .now { padding-left: 14px; border-left: 3px solid #ff5c6b; }
+.script .now .words { font-size: 20px; }

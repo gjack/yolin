@@ -15,7 +15,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from yolin import YolinError, presets, publish, record, review
-from yolin.choose import BrandMenu, MusicMenu, VoiceMenu
+from yolin.choose import BrandMenu, MusicMenu, NarrationPanel, VoiceMenu
 from yolin.record import Options
 
 NOT_CHECKED = "Only whole videos with sound and a background are checked, so look through this one yourself"
@@ -87,12 +87,14 @@ class Saver:
         self.thread = None
         self.stop_asked = False
         music, brands, voices = MusicMenu(project, self), BrandMenu(project, self), VoiceMenu(project, self)
+        narrated = NarrationPanel(project, self, voices)
         self.actions = {"/save": self.start, "/save/stop": lambda _: self.stop(), "/save/reveal": lambda _: self.reveal(),
                         "/presets": self.keep_preset, "/music": music.choose, "/brand": brands.choose, "/voice": voices.choose,
-                        "/voice/setup": voices.download, "/voice/add": voices.add, "/voice/open": voices.open_page, "/voice/remove": voices.remove}
+                        "/voice/setup": voices.download, "/voice/add": voices.add, "/voice/open": voices.open_page, "/voice/remove": voices.remove,
+                        "/narration/remove": narrated.remove}
         self.voices = voices
-        self.uploads = {"/voice/recording": voices.receive}
-        self.views = {"/presets": self.presets, "/music": music.listed, "/brand": brands.listed, "/voice": voices.listed}
+        self.uploads = {"/voice/recording": voices.receive, "/narration/recording": narrated.receive}
+        self.views = {"/presets": self.presets, "/music": music.listed, "/brand": brands.listed, "/voice": voices.listed, "/narration": narrated.listed}
 
     def presets(self, _=None) -> dict:
         return {"presets": presets.listed()}
