@@ -20,9 +20,10 @@
     <label>Shape <select id="shape"></select></label>
     <label>Theme <select id="theme"></select></label>
     <label>Music <select id="music"></select></label>
+    <label hidden>Brand <select id="brand"></select></label>
     <button id="open-save" type="button" aria-expanded="false" aria-controls="save">Save as video</button>
   </div>
-  <p id="hint">The music you choose is kept in the video. Shape, theme and captions only change what you see here.</p>
+  <p id="hint">The music<span hidden> and brand</span> you choose <span>is</span> kept in the video. Shape, theme and captions only change what you see here.</p>
   <section id="save" aria-label="Save as video" hidden></section>
 </main>
 <script type="module" src="/runtime/preview.js"></script>

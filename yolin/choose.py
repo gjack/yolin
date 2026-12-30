@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from yolin import YolinError, media, music, storyboard
+from yolin import YolinError, brand, media, music, storyboard
 
 SPACE = re.compile(r"\s*")
 
@@ -28,6 +28,41 @@ def put(text: str, key: str, value) -> str:
         return text[:found[0]] + new + text[found[1]:]
     first = text.index('"')
     return f'{text[:first]}{json.dumps(key)}: {new},{text[text.index("{") + 1:first] or " "}{text[first:]}'
+
+
+def write(project: Path, key: str, value) -> None:
+    path = (project / "storyboard.json").resolve()
+    text = put(path.read_text(encoding="utf-8"), key, value)
+    try:
+        storyboard.Storyboard.model_validate(json.loads(text))
+    except (ValueError, ValidationError) as error:
+        raise YolinError(f"The {key} couldn't be changed: {error}") from None
+    part = path.with_suffix(".part")
+    part.write_text(text, encoding="utf-8")
+    os.replace(part, path)
+
+
+class BrandMenu:
+    """The user's brands, for a video that shows one."""
+
+    def __init__(self, project: Path, saver):
+        self.project = project
+        self.saver = saver
+
+    def listed(self, _=None) -> dict:
+        board = storyboard.load(self.project)
+        return {"chosen": board.brand or brand.usual(), "used": board.uses_brand(),
+                "brands": [{"id": which, "name": brand.load(which).name} for which in brand.names()]}
+
+    def choose(self, request: dict) -> dict:
+        wanted = request.get("brand")
+        if wanted not in brand.names():
+            raise YolinError("That brand isn't there")
+        if self.saver.state["running"]:
+            raise YolinError("A video is being saved. Change the brand when it's done")
+        if storyboard.load(self.project).brand != wanted:
+            write(self.project, "brand", wanted)
+        return self.listed()
 
 
 class MusicMenu:
@@ -67,16 +102,5 @@ class MusicMenu:
             new = None if wanted == "none" else {**self.before.get(wanted, {kind: name})}
             if new and self.volume is not None:
                 new["volume"] = self.volume
-            self.write(new)
+            write(self.project, "music", new)
         return self.listed()
-
-    def write(self, new: dict | None) -> None:
-        path = (self.project / "storyboard.json").resolve()
-        text = put(path.read_text(encoding="utf-8"), "music", new)
-        try:
-            storyboard.Storyboard.model_validate(json.loads(text))
-        except (ValueError, ValidationError) as error:
-            raise YolinError(f"The music couldn't be changed: {error}") from None
-        part = path.with_suffix(".part")
-        part.write_text(text, encoding="utf-8")
-        os.replace(part, path)

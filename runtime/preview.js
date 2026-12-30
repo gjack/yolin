@@ -8,8 +8,8 @@ let player;
 let version;
 let reloading = false;
 let problem = ""; // why the current build can't be shown
-let changing = ""; // what went wrong with the last change of music
-let playOn = false; // keep playing when the new music arrives
+let changing = ""; // what went wrong with the last change of music or brand
+let playOn = false; // keep playing when the new music or brand arrives
 
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
@@ -113,6 +113,20 @@ async function fillMusic(asked) {
   $("music").value = chosen;
 }
 
+// There's only something to choose with two brands or more, in a video that shows one.
+async function fillBrand(asked) {
+  const { chosen, brands, used, error } = asked ?? await (await fetch("/brand")).json();
+  if (error) return;
+  const shown = used && brands.length > 1;
+  const same = (name) => brands.filter((brand) => brand.name === name).length > 1;
+  $("brand").replaceChildren(...brands.map(({ id, name }) => new Option(same(name) ? `${name} (${id})` : name, id)));
+  $("brand").value = chosen;
+  $("brand").parentElement.hidden = !shown;
+  const [and, verb] = $("hint").children;
+  and.hidden = !shown;
+  verb.textContent = shown ? "are" : "is";
+}
+
 // Pick up changes to the storyboard as they're saved.
 async function watch() {
   if (reloading) return;
@@ -121,8 +135,8 @@ async function watch() {
     const status = await (await fetch("/status")).json();
     fill($("theme"), status.themes);
     fill($("shape"), status.shapes);
-    if (!$("music").options.length || (status.version && status.version !== version)) await fillMusic();
-    $("music").disabled = Boolean(status.saving?.running);
+    if (!$("music").options.length || (status.version && status.version !== version)) await Promise.all([fillMusic(), fillBrand()]);
+    $("music").disabled = $("brand").disabled = Boolean(status.saving?.running);
     if (status.version && status.version !== version) {
       version = status.version;
       problem = "";
@@ -163,20 +177,23 @@ $("shape").onchange = () => {
   version = null;
   watch();
 };
-$("music").onchange = async () => {
+// These choices are written in the storyboard, so the video is built again.
+async function choose(what, refill) {
   playOn = !audio.paused;
   try {
-    const answer = await (await fetch("/music", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ music: $("music").value }),
+    const answer = await (await fetch(`/${what}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [what]: $(what).value }),
     })).json();
     changing = answer.error ?? "";
     if (changing) playOn = false;
-    await fillMusic(answer.error ? undefined : answer);
-    show(changing || "Changing the music…", Boolean(changing));
+    await refill(answer.error ? undefined : answer);
+    show(changing || `Changing the ${what}…`, Boolean(changing));
   } catch {
     playOn = false; // the page says when the server has stopped
   }
-};
+}
+$("music").onchange = () => choose("music", fillMusic);
+$("brand").onchange = () => choose("brand", fillBrand);
 addEventListener("keydown", (event) => {
   if (event.target.closest("button, select, summary, input:not(#scrubber)")) return;
   if (event.key === " ") { event.preventDefault(); toggle(); }
