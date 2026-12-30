@@ -51,6 +51,13 @@ them, and keeps your own:
 bin/yolin render examples/plant-bot --preset youtube blog shorts
 ```
 
+A closing screen can show your name, logo and links. Set them up once, for all your videos. They're
+kept in `~/.config/yolin/brand/` on your computer, and aren't part of the plugin:
+
+```bash
+bin/yolin brand --name "Ada Fern" --logo fern.png --links ada.example
+```
+
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
 
