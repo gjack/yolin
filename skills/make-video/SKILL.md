@@ -531,8 +531,8 @@ whatever the reason. `--permission` says that you asked, so never add it by your
 The user can do all of this in the preview too: the **Voice** menu has their voices and Yolin's
 English ones, and **Add a voice** takes a recording from the microphone or a file, and offers the
 download if it's needed. Choosing a voice changes `voice` in the storyboard, so read the file again
-before you edit it. The microphone may not work in a preview inside another app. The same address
-in their usual browser does the same.
+before you edit it. A preview inside another app, such as Claude's own browser pane, usually can't
+use the microphone, so there the page offers to open itself in the user's browser.
 
 - A minute of narration takes about a minute the first time. After that, only sentences that
   changed are read again.
