@@ -585,6 +585,24 @@
      "cue": "next"
     }
    ]
+  },
+  {
+   "id": "closing",
+   "component": "closing",
+   "props": {
+    "name": "Ada Fern",
+    "message": "Thanks for watching",
+    "links": [
+     "ada.example"
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Thanks for watching!",
+     "cue": "links",
+     "cue_at": 0.5
+    }
+   ]
   }
  ]
 }
