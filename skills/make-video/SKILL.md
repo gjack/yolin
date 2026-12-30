@@ -418,6 +418,10 @@ start, changes when the scenes do, gets quieter while the voice speaks and ends 
 - You can't hear the result, so say so, and let the user listen in the preview. When they can't
   choose, suggest two that fit the topic.
 
+The user can also choose in the preview, with the **Music** menu: a track, a music file in `inputs/`
+or none. That changes `music` in the storyboard, so read the file again before you edit it, and never
+write back an older copy. A file chosen there has no `credit` yet, so ask about it.
+
 To use the user's own music, put the file in `inputs/`:
 `{"file": "inputs/song.mp3", "start": 12, "credit": "Song by Ada Fern, CC BY 4.0"}`. It gets as loud
 as the composed tracks, and repeats if it's shorter than the video.
