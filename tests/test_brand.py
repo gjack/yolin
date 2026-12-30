@@ -5,13 +5,16 @@ import io
 import json
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import numpy as np
 
-from yolin import YolinError, brand, cli, media, storyboard, timeline, voice
+from yolin import YolinError, brand, choose, cli, media, save, storyboard, timeline, voice
 from yolin.server import Server
 
 SILENCE = np.zeros(voice.RATE, dtype=np.float32)
@@ -22,7 +25,7 @@ class BrandTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name).resolve()
-        patch = mock.patch.object(brand, "FOLDER", self.folder / "config" / "brand")
+        patch = mock.patch.object(brand, "FOLDER", self.folder / "config" / "brands")
         patch.start()
         self.addCleanup(patch.stop)
         self.project = self.folder / "video"
@@ -46,39 +49,107 @@ class BrandTest(unittest.TestCase):
         return out.getvalue()
 
     def test_details_are_kept_and_changed_one_by_one(self):
-        self.assertIn("no brand yet", self.run_yolin("brand"))
-        out = self.run_yolin("brand", "--name", "Ada Fern", "--logo", self.picture, "--ring", "--links", "ada.example", "@ada",
+        self.assertIn("no brand yet", self.run_yolin("brands"))
+        out = self.run_yolin("brands", "--name", "Ada Fern", "--logo", self.picture, "--ring", "--links", "ada.example", "@ada",
                              "--message", "Bye", "--theme", "paper")
         self.assertIn("Links: ada.example, @ada", out)
-        self.run_yolin("brand", "--message", "", "--no-ring", "--links")
-        self.assertEqual(brand.load(), brand.Brand(name="Ada Fern", logo="logo.png", theme="paper"))
+        self.run_yolin("brands", "--message", "", "--no-ring", "--links")
+        self.assertEqual(brand.names(), ["ada-fern"])
+        self.assertEqual(brand.load("ada-fern"), brand.Brand(name="Ada Fern", logo="logo.png", theme="paper"))
         self.picture.unlink()  # there's a copy
-        self.assertTrue((brand.FOLDER / "logo.png").is_file())
-        brand.save({"logo": ""})
-        self.assertIsNone(brand.load().logo)
+        self.assertTrue((brand.FOLDER / "ada-fern" / "logo.png").is_file())
+        brand.save(None, {"logo": ""})
+        self.assertIsNone(brand.load("ada-fern").logo)
+
+    def test_there_can_be_several(self):
+        self.run_yolin("brands", "--name", "Ada Fern")
+        self.run_yolin("brands", "club", "--name", "Fern Club", "--logo", self.picture)
+        self.assertEqual((brand.names(), brand.usual()), (["ada-fern", "club"], "ada-fern"))
+        self.assertEqual(self.build({})["scenes"][1]["props"]["name"], "Ada Fern")
+        built = self.build({}, brand="club", corner="top-left")
+        self.assertEqual((built["scenes"][1]["props"]["name"], built["corner"]["width"]), ("Fern Club", 300))
+        self.assertIn("club (the usual one)", self.run_yolin("brands", "club", "--usual"))
+        self.assertEqual(self.build({})["scenes"][1]["props"]["name"], "Fern Club")
+        self.run_yolin("brands", "--remove", "club")
+        self.assertEqual((brand.names(), brand.usual()), (["ada-fern"], "ada-fern"))
+        self.assertFalse((brand.FOLDER / "club").exists())
+        with self.assertRaisesRegex(YolinError, "no brand called 'club'"):
+            self.build({}, brand="club")
+
+    def test_the_menu(self):
+        menu = choose.BrandMenu(self.project, SimpleNamespace(state={"running": False}))
+        brand.save("ada", {"name": "Ada Fern"})
+        brand.save("club", {"name": "Fern Club"})
+        self.write({"name": "Someone"})
+        self.assertFalse(menu.listed()["used"])
+        self.write({})
+        self.assertEqual(menu.listed(), {"chosen": "ada", "used": True, "brands": [{"id": "ada", "name": "Ada Fern"}, {"id": "club", "name": "Fern Club"}]})
+        self.assertEqual(menu.choose({"brand": "club"})["chosen"], "club")
+        self.assertEqual(storyboard.load(self.project).brand, "club")
+        for wrong in ("forest", None, ["club"]):
+            with self.subTest(wrong), self.assertRaisesRegex(YolinError, "isn't there"):
+                menu.choose({"brand": wrong})
+
+    def test_choosing_in_the_preview(self):
+        from playwright.sync_api import sync_playwright
+
+        brand.save("ada", {"name": "Ada Fern"})
+        self.build({})  # so the voice isn't needed
+        server = Server(self.project)
+        server.saver = save.Saver(server.project, server.busy)
+        stop = threading.Event()
+        watcher = threading.Thread(target=server.watch, args=(stop,), daemon=True)
+        server.start()
+        watcher.start()
+        try:
+            with sync_playwright() as playwright:
+                page = playwright.chromium.launch().new_page()
+                page.goto(server.url)
+                name = lambda: page.frame_locator("#stage").locator(".scene-closing h1").text_content()
+
+                def until(check):
+                    deadline = time.time() + 15
+                    while not check():
+                        self.assertLess(time.time(), deadline)
+                        page.wait_for_timeout(100)
+
+                until(lambda: page.locator("#message").is_hidden() and name() == "Ada Fern")
+                self.assertTrue(page.locator("#brand").is_hidden())
+                brand.save("club", {"name": "Fern Club"})
+                until(page.locator("#brand").is_visible)
+                self.assertIn("music and brand you choose are kept", " ".join(page.inner_text("#hint").split()))
+                page.locator("#brand").select_option(label="Fern Club")
+                until(lambda: name() == "Fern Club")
+        finally:
+            stop.set()
+            watcher.join(10)
+            server.shutdown()
+            server.server_close()
 
     def test_mistakes_are_explained(self):
         notes = self.folder / "notes.txt"
         notes.write_text("hi")
-        with self.assertRaisesRegex(YolinError, "needs a name first"):
-            brand.save({"message": "Bye"})
-        brand.save({"name": "Ada Fern"})
+        with self.assertRaisesRegex(YolinError, "add --name"):
+            brand.save("ada", {"message": "Bye"})
+        with self.assertRaisesRegex(YolinError, "lowercase"):
+            brand.save("../ada", {"name": "Ada Fern"})
+        brand.save("ada", {"name": "Ada Fern"})
         for changes, message in (({"logo": "nothing.png"}, "Can't find"), ({"logo": str(notes)}, "has to be a picture"),
                                  ({"theme": "forest"}, "no theme called"), ({"music": "loud"}, "music"),
                                  ({"links": list("abcd")}, "links"), ({"name": ""}, "name")):
             with self.subTest(changes), self.assertRaisesRegex(YolinError, message):
-                brand.save(changes)
-        self.assertEqual(brand.load(), brand.Brand(name="Ada Fern"))
+                brand.save("ada", changes)
+        self.assertEqual(brand.load("ada"), brand.Brand(name="Ada Fern"))
         with self.assertRaisesRegex(YolinError, "no logo to put in the corner"):
             self.build({}, corner="top-left")
-        brand.file().write_text("{")
+        brand.file("ada").write_text("{")
         with self.assertRaisesRegex(YolinError, "needs fixing"):
-            brand.load()
+            brand.load("ada")
 
     def test_a_closing_scene_shows_the_brand(self):
-        with self.assertRaisesRegex(YolinError, "yolin brand --name"):
+        with self.assertRaisesRegex(YolinError, "yolin brands --name"):
             self.build({})
-        brand.save({"name": "Ada Fern", "logo": str(self.picture), "links": ["ada.example"], "message": "Bye"})
+        brand.save(None, {"name": "Ada Fern", "logo": str(self.picture), "links": ["ada.example"], "message": "Bye"})
         built = self.build({"message": "See you"}, corner="top-right")
         props = built["scenes"][1]["props"]
         self.assertEqual((props["name"], props["message"], props["links"]), ("Ada Fern", "See you", ["ada.example"]))
@@ -88,7 +159,7 @@ class BrandTest(unittest.TestCase):
         self.assertTrue(server.find(props["logo"]["src"]).is_file())
 
     def test_one_with_its_own_name_takes_nothing_from_the_brand(self):
-        brand.save({"name": "Ada Fern", "logo": str(self.picture), "links": ["ada.example"], "message": "Bye"})
+        brand.save(None, {"name": "Ada Fern", "logo": str(self.picture), "links": ["ada.example"], "message": "Bye"})
         built = self.build({"name": "Fern Club"})
         self.assertNotIn("corner", built)
         self.assertEqual(built["scenes"][1]["props"], {"name": "Fern Club", "logo": None, "message": None, "links": None})
@@ -104,7 +175,7 @@ class BrandTest(unittest.TestCase):
     def test_the_corner_logo_leaves_for_the_closing_scene(self):
         from playwright.sync_api import sync_playwright
 
-        brand.save({"name": "Ada Fern", "logo": str(self.picture), "ring": True, "links": ["ada.example"]})
+        brand.save(None, {"name": "Ada Fern", "logo": str(self.picture), "ring": True, "links": ["ada.example"]})
         built = self.build({}, corner="top-right")
         server = Server(self.project)
         server.start()
