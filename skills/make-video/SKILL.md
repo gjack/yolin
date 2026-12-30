@@ -36,6 +36,10 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 
 7. **Get it ready to post**, if the user plans to. See Posting it.
 
+The user can also save by themselves, with **Save as video** in the preview. It has the same
+choices, checks the result and shows what it found. Tell them it's there. Their files are in
+`out/` too, so look at those when they ask about something the check found.
+
 ## The script
 
 `script.md` is for the user to read, so describe what they'd see in plain words, without

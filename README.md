@@ -21,7 +21,8 @@ bin/yolin render examples/plant-bot
 ```
 
 `preview` opens a live version at http://127.0.0.1:8765 that updates as you edit
-`storyboard.json`, or `style.css`, which holds the looks for that one video. `render` saves
+`storyboard.json`, or `style.css`, which holds the looks for that one video. Its **Save as
+video** button has all the choices for saving. `render` does the same from the terminal. It saves
 an MP4 and subtitles in `examples/plant-bot/out/`. Add `--help` to see the options.
 
 `examples/everything` has every kind of scene in one video. `examples/charts`,
