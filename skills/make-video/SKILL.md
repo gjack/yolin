@@ -536,11 +536,10 @@ use the microphone, so there the page offers to open itself in the user's browse
 
 - A minute of narration takes one to two minutes the first time. After that, only scenes whose
   words changed are read again, since the sentences of a scene are read together to sound natural.
-- Yolin listens to every sentence and tries up to four times when a word is wrong, a
-  sentence is rushed, or there's a pause in the middle of a phrase. If it still
-  is, building prints "This may be read wrongly". Tell the user which ones to listen to. It's
-  sometimes the listening that's wrong. Otherwise, set `say` on that sentence with a spelling that
-  sounds right, or change the words with the user's OK.
+- Yolin reads each scene four times at once and keeps the reading that's most like the speaker, without
+  wrong words, rushing or odd pauses. If a word still seems wrong, building prints "This may be read
+  wrongly". Tell the user which ones to listen to. It's sometimes the listening that's wrong. Otherwise,
+  set `say` on that sentence with a spelling that sounds right, or change the words with the user's OK.
 - The length that `yolin script` estimates is for `af_heart`. Another voice can be slower.
 - Never put a recording in a project, the plugin or anything shared. When the user posts a video,
   tell them that some sites ask to be told about voices made by AI, even one's own.
