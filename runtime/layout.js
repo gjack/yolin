@@ -26,7 +26,7 @@ function windowFor(el, stage, area = stage.getBoundingClientRect()) {
   return area;
 }
 
-export function inspect(stage) {
+export function inspect(stage, small = SMALL) {
   const frame = stage.getBoundingClientRect();
   const scale = frame.width / stage.offsetWidth;
   const place = ({ left, top, right, bottom }) =>
@@ -70,7 +70,7 @@ export function inspect(stage) {
     const lineHeight = range.getClientRects()[0]?.height ?? 0;
     const natural = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth / (el.currentCSSZoom ?? 1) : null;
     const size = natural ? parseFloat(getComputedStyle(el).fontSize) * natural * (el.currentCSSZoom ?? 1) / scale : lineHeight / 1.2 / scale;
-    if (box.width > 2 && size < SMALL) add("small", box);
+    if (box.width > 2 && size < small) add("small", box);
   }
   if (caption && caption.height / scale > 190) problems.push({ kind: "tall-caption", text: pill.textContent, box: place(caption) });
   // The part of each picture that's showing, when it isn't all of it

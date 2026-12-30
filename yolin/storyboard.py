@@ -124,6 +124,18 @@ class Scene(Model):
         raise ValueError(f"no sentence in this scene says '{words}'")
 
 
+class Thumbnail(Model):
+    """A scene of its own that isn't in the video."""
+
+    component: str
+    props: dict
+
+    @model_validator(mode="after")
+    def check_component(self):
+        self.props = Scene(id="thumbnail", component=self.component, props=self.props, sentences=[{"text": "-"}]).props
+        return self
+
+
 class Music(Model):
     track: Literal["calm"] = "calm"
     volume: float = Field(0.12, ge=0, le=1)  # loudness compared with the voice
@@ -165,6 +177,8 @@ class Storyboard(Model):
     motion: Literal[MOTIONS] = "normal"  # how lively things are as they arrive
     blur: dict[str, list[Blur]] = {}  # file -> what to hide in it, wherever it's used
     private: list[str] = []  # names and other words that must never show
+    description: str | None = None  # what goes under the video where it's posted
+    thumbnail: Thumbnail | None = None  # the first scene, unless it has its own
     scenes: list[Scene] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -178,16 +192,16 @@ class Storyboard(Model):
     def prepare(self, project: Path) -> None:
         """Turn the props of scenes that need it into what the page draws."""
         blur = self.find_blurs(project)
-        for scene in self.scenes:
+        for scene in filter(None, (*self.scenes, self.thumbnail)):
             component = COMPONENTS[scene.component]
-            if component.own_cues:
+            if component.own_cues and scene is not self.thumbnail:
                 custom.check_cues(project, scene.props["file"], {s.cue for s in scene.sentences if s.cue})
             if component.prepare:
                 scene.props = component.prepare(project, scene.props, blur)
 
     def find_blurs(self, project: Path) -> dict[Path, list[dict]]:
         used = set()
-        for scene in self.scenes:
+        for scene in filter(None, (*self.scenes, self.thumbnail)):
             names = scene.props.get("media") or {}
             used |= {media.find(project, n) for n in ([names] if isinstance(names, str) else names.values())}
         blur = {}

@@ -16,7 +16,8 @@ export function title(scene, { heading, subheading, media }) {
   for (const part of heading.split(/(\S+-\S+)/)) {
     h1.append(/-/.test(part) && part.length <= 16 ? element("span", "together", part) : part);
   }
-  const size = headingSize(heading, media ? (narrow ? 100 : 116) : 148, media && !narrow ? room.width - 940 : room.width);
+  const larger = scene.data.id === "thumbnail" ? 1.5 : 1; // it's shown small
+  const size = headingSize(heading, larger * (media ? (narrow ? 100 : 116) : 148), media && !narrow ? room.width - 940 : room.width);
   h1.style.fontSize = `${size}px`;
   scene.tween(h1, at + 0.15, 0.9, { opacity: [0, 1], y: [50, 0] });
   const rule = scene.add(text, "div", "rule");
