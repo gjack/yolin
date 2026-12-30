@@ -28,6 +28,7 @@ MODELS = {
     "listener": ("mlx-community/whisper-small.en-asr-fp16", "0184174e26a8143e8bc4289394006bd37aeed7c4"),
 }
 SHORTEST, LONGEST = 6, 40  # seconds of recording
+LONGEST_READ = 350  # letters in one go, about 25 seconds
 progress = None  # how many sentences are read, and of how many, for the preview to show
 SETUP = "Copied voices need an extra download of about 6 GB. Get it with: yolin voices --setup"
 
@@ -201,20 +202,32 @@ def fingerprint(name: str) -> str:
     return hashlib.sha256(Path(voice["recording"]).read_bytes() + json.dumps([voice["words"], MODELS["speaker"]]).encode()).hexdigest()
 
 
-def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1, stale=lambda: False) -> None:
-    """Read sentences into WAV files, until they aren't needed any more."""
+def together(texts: list[str]) -> list[list[str]]:
+    """Which sentences of a scene are read in one go, so they flow. Very long ones would lose their way."""
+    groups = [[]]
+    for text in texts:
+        if groups[-1] and len(" ".join([*groups[-1], text])) > LONGEST_READ:
+            groups.append([])
+        groups[-1].append(text)
+    return groups
+
+
+def speak(name: str, groups: list[list[tuple[str, Path]]], speed: float = 1, stale=lambda: False) -> None:
+    """Read groups of sentences into WAV files, one for each sentence, until they aren't needed any more."""
     from yolin.voice import part_of
 
-    parts = {str(part_of(path)): (text, path) for text, path in jobs}
+    jobs = [{"texts": [text for text, _ in group], "paths": [f"{part_of(path)}-{n}" for n, (_, path) in enumerate(group)]} for group in groups]
+    parts = {part: pair for job, group in zip(jobs, groups) for part, pair in zip(job["paths"], group)}
+    last = {job["paths"][-1] for job in jobs}
     done = 0
     global progress
-    progress = 0, len(jobs)
+    progress = 0, len(parts)
 
     def finish(result: dict) -> None:
         nonlocal done
         global progress
         done += 1
-        progress = done, len(jobs)
+        progress = done, len(parts)
         text, path = parts[result["path"]]
         part = Path(result["path"])
         if speed != 1:
@@ -222,14 +235,14 @@ def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1, stale=lambd
             media.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(part), "-af", f"atempo={speed}", "-c:a", "pcm_f32le", str(changed)])
             os.replace(changed, part)
         os.replace(part, path)
-        print(f"Voiced {done} of {len(jobs)}", flush=True)
+        print(f"Voiced {done} of {len(parts)}", flush=True)
         if result["heard"] is not None:
             print(f"  This may be read wrongly: '{text}'\n  It sounds like: '{result['heard']}'", flush=True)
-        if done < len(jobs) and stale():
+        if done < len(parts) and result["path"] in last and stale():
             raise Interrupted("Something changed while the voice was reading")
 
     try:
-        ask({**load(name), "jobs": [{"text": text, "path": part} for part, (text, _) in parts.items()]}, finish)
+        ask({**load(name), "jobs": jobs}, finish)
     finally:
         progress = None
         for part in parts:
@@ -239,7 +252,7 @@ def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1, stale=lambd
 def sample(name: str, text: str) -> Path:
     path = HOME / "samples" / f"{known(name)}.wav"
     path.parent.mkdir(parents=True, exist_ok=True)
-    speak(name, [(text, path)])
+    speak(name, [[(text, path)]])
     return path
 
 

@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from difflib import SequenceMatcher
+from itertools import combinations
 
 import numpy as np
 
@@ -14,6 +15,10 @@ PACE = 6, 22  # characters a second that sound natural
 SMALL = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
          "seventeen eighteen nineteen").split()
 TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+TOGETHER = 0.7  # the same, below which sentences are read one by one instead
+SHORTEST_PAUSE, LONGEST_PAUSE = 0.2, 0.7  # seconds between sentences
+BREATH = 0.65  # the shortest rest after a full sentence, so it doesn't sound rushed
+LEAD, GAP = 0.04, 0.3  # what's kept before a sentence, and the pause that Yolin adds (SENTENCE_GAP in timeline.py)
 LEVEL, PEAK = 0.09, 0.4  # how loud the speech is on average, and at most
 
 
@@ -37,20 +42,74 @@ def alike(written: str, heard: str) -> float:
     return SequenceMatcher(None, "".join(words(written)), "".join(words(heard)), autojunk=False).ratio()
 
 
-def trim(audio: np.ndarray, rate: int) -> np.ndarray:
-    """Cut the silence around the words, and make every sentence equally loud."""
+def loudness(audio: np.ndarray, rate: int) -> tuple[np.ndarray, int]:
+    """How loud each 50th of a second is, and how many samples that is."""
     step = rate // 50
-    level = np.sqrt((audio[: len(audio) // step * step].reshape(-1, step) ** 2).mean(1))
-    loud = np.flatnonzero(level > max(level.max(initial=0) * 0.02, 1e-4))
-    if not len(loud):
+    return np.sqrt((audio[: len(audio) // step * step].reshape(-1, step) ** 2).mean(1)), step
+
+
+def level(audio: np.ndarray, rate: int) -> np.ndarray:
+    """Give the speech its usual loudness, and round off the highest peaks, so they don't distort."""
+    loud, _ = loudness(audio, rate)
+    heard = loud[loud > max(loud.max(initial=0) * 0.02, 1e-4)]
+    if not len(heard):
         return audio
-    start, end = max(0, loud[0] - 2) * step, min(len(audio), (loud[-1] + 7) * step)
-    audio, fade = audio[start:end].copy(), min(step, (end - start) // 2)
-    audio[:fade] *= np.linspace(0, 1, fade)
-    audio[-fade:] *= np.linspace(1, 0, fade)
-    audio *= LEVEL / np.sqrt((level[loud] ** 2).mean())
-    knee, size = PEAK * 0.7, np.abs(audio)  # round off the highest peaks, so they don't distort
+    audio = audio * (LEVEL / np.sqrt((heard ** 2).mean()))
+    knee, size = PEAK * 0.7, np.abs(audio)
     return np.where(size > knee, np.sign(audio) * (knee + (PEAK - knee) * np.tanh((size - knee) / (PEAK - knee))), audio).astype(np.float32)
+
+
+def split(audio: np.ndarray, rate: int, texts: list[str]) -> list[tuple[int, int]] | None:
+    """Where each sentence's speech starts and ends, or None when there's no telling.
+
+    A sentence ends at a pause, near the point where its share of the letters is over.
+    """
+    loud, step = loudness(audio, rate)
+    voiced = np.flatnonzero(loud > max(loud.max(initial=0) * 0.02, 1e-4))
+    if not len(voiced):
+        return None
+    first, last = voiced[0], voiced[-1] + 1
+    pauses = [(voiced[i] + 1, voiced[i + 1]) for i in np.flatnonzero(np.diff(voiced) > SHORTEST_PAUSE * 50)]
+    pauses = sorted(sorted(pauses, key=lambda p: p[0] - p[1])[: len(texts) + 6])
+    letters = np.cumsum([len(text) for text in texts])
+    shares = letters[:-1] / letters[-1]
+
+    def fit(chosen) -> float:
+        return sum(min((end - start) / 50, 0.8) - 5 * abs(((start + end) / 2 - first) / (last - first) - share)
+                   for (start, end), share in zip(chosen, shares))
+
+    ends = max(combinations(pauses, len(texts) - 1), key=fit, default=None)
+    if ends is None:
+        return None
+    return [(int(start) * step, int(end) * step) for start, end in
+            zip([first, *(end for _, end in ends)], [*(start for start, _ in ends), last])]
+
+
+def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[str]) -> list[np.ndarray]:
+    """One clip for each sentence. The pause after it is in its clip, except for the part that Yolin adds,
+    so together they sound as they were read. The last sounds of a sentence fade by themselves."""
+    pieces = []
+    for i, (start, end) in enumerate(spans):
+        start = max(0, start - round(LEAD * rate))
+        rest = 0
+        if i + 1 < len(spans):
+            rest = (BREATH if texts[i].rstrip("\"'”’) ")[-1:] in (".", "!", "?") else SHORTEST_PAUSE + LEAD + GAP) - LEAD - GAP
+            after = spans[i + 1][0] - round((LEAD + GAP) * rate)
+            until = min(max(after, end + round(0.12 * rate)), spans[i + 1][0], end + round(LONGEST_PAUSE * rate))
+        else:
+            until = min(len(audio), end + round(0.3 * rate))
+        piece = audio[start:until].copy()
+        fade_in, fade_out = min(rate // 100, len(piece)), min(rate // 10, max(1, until - end))
+        piece[:fade_in] *= np.linspace(0, 1, fade_in)
+        piece[-fade_out:] *= np.linspace(1, 0, fade_out)
+        pieces.append(np.pad(piece, (0, max(0, end + round(rest * rate) - until))))
+    return pieces
+
+
+def finished(audio: np.ndarray, rate: int) -> bool:
+    """Whether the last word was read to its end, instead of being cut off."""
+    loud, _ = loudness(audio, rate)
+    return len(loud) > 2 and loud[-2:].mean() < loud.max() * 0.06
 
 
 def natural(text: str, seconds: float) -> bool:
@@ -74,22 +133,42 @@ def main() -> None:
     if "transcribe" in request:
         return answer(text=listener.generate(request["transcribe"]).text.strip())
     model = load_voice(request["model"])
-    for job in request["jobs"]:
+
+    def read(texts: list[str], paths: list[str]) -> list[tuple[float, str]] | None:
+        """Read sentences together, as they'd be said, and keep the best try. Returns how well each went."""
         best = None
         for take in range(TAKES):
             mx.random.seed(take + 1)
-            made = list(model.generate(text=job["text"], ref_audio=request["recording"], ref_text=request["words"], lang_code="english"))
-            audio = trim(np.concatenate([np.array(r.audio, dtype=np.float32).reshape(-1) for r in made]), made[0].sample_rate)
-            sf.write(job["path"], audio, made[0].sample_rate, format="WAV", subtype="FLOAT")
-            heard = listener.generate(job["path"]).text.strip()
-            score = alike(job["text"], heard) - (0 if natural(job["text"], len(audio) / made[0].sample_rate) else 0.2)
+            made = list(model.generate(text=" ".join(texts), ref_audio=request["recording"], ref_text=request["words"], lang_code="english"))
+            rate = made[0].sample_rate
+            audio = np.concatenate([np.array(r.audio, dtype=np.float32).reshape(-1) for r in made])
+            spans = split(audio, rate, texts)
+            if spans is None:
+                continue
+            results = []
+            pieces = cut(level(audio, rate), rate, spans, texts)
+            for text, path, piece, (start, end) in zip(texts, paths, pieces, spans):
+                sf.write(path, piece, rate, format="WAV", subtype="FLOAT")
+                heard = listener.generate(path).text.strip()
+                results.append((alike(text, heard) - (0 if natural(text, (end - start) / rate) else 0.2), heard))
+            score = min(score for score, _ in results) - (0 if finished(audio, rate) else 0.2)
             if best is None or score > best[0]:
-                best = score, audio, heard
+                best = score, results, pieces, rate
             if score >= GOOD:
                 break
-        score, audio, heard = best
-        sf.write(job["path"], audio, made[0].sample_rate, format="WAV", subtype="FLOAT")
-        answer(path=job["path"], heard=None if alike(job["text"], heard) >= GOOD else heard)
+        if best is None:
+            return None
+        for path, piece in zip(paths, best[2]):
+            sf.write(path, piece, best[3], format="WAV", subtype="FLOAT")
+        return best[1]
+
+    for job in request["jobs"]:
+        texts, paths = job["texts"], job["paths"]
+        results = read(texts, paths)
+        if results is None or min(score for score, _ in results) < TOGETHER:  # they ran into each other
+            results = [(read([text], [path]) or [(0, "")])[0] for text, path in zip(texts, paths)]
+        for text, path, (_, heard) in zip(texts, paths, results):
+            answer(path=path, heard=None if alike(text, heard) >= GOOD else heard)
 
 
 if __name__ == "__main__":

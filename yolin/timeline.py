@@ -115,12 +115,14 @@ def build(project: Path, speak=voice.synthesize, music_level: str = "on", stale=
     board.prepare(project)
     if board.music and board.music.file:
         media.find(project, board.music.file)  # before spending time on the voice
+    spoken = [[board.spoken(s) for s in scene.sentences] for scene in board.scenes]
+    kept = project / "cache" / "voice"
     if own_voice.is_own(board.voice):
-        voice.copy([board.spoken(s) for scene in board.scenes for s in scene.sentences], board.voice, board.speed, project / "cache" / "voice", stale)
+        voice.copy(spoken, board.voice, board.speed, kept, stale)
     clips = [
-        [voice.clip(board.spoken(s), board.voice, board.speed, project / "cache" / "voice", speak)
-         for s in scene.sentences]
-        for scene in board.scenes
+        [voice.clip(text, board.voice, board.speed, kept, speak, around)
+         for text, around in zip(texts, voice.surroundings(texts, board.voice))]
+        for texts in spoken
     ]
     timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
     timeline["style"] = has_style
