@@ -67,7 +67,7 @@ def frames(args) -> None:
 
 
 def choices(args) -> dict:
-    return {key: getattr(args, key) for key in ("theme", "shape", "resolution", "fps", "quality", "format", "captions")}
+    return {key: getattr(args, key) for key in ("theme", "shape", "resolution", "fps", "quality", "format", "captions", "music")}
 
 
 def add_choices(parser) -> None:
@@ -83,6 +83,7 @@ def add_choices(parser) -> None:
                              "silent, and mov has a clear background, for video editors")
     parser.add_argument("--captions", choices=("both", "burned", "srt", "off"),
                         help="default: both. In the picture, in a separate .srt file, both or off")
+    parser.add_argument("--music", choices=("on", "quieter", "off"), help="default: on, as loud as the storyboard says")
 
 
 def render(args) -> None:

@@ -9,7 +9,7 @@ import numpy as np
 import soundfile as sf
 from pydantic import ValidationError
 
-from yolin import YolinError, inspect, media, mix, music, publish, storyboard, timeline
+from yolin import YolinError, inspect, media, mix, music, publish, record, review, storyboard, timeline
 from yolin.storyboard import Music
 from yolin.voice import RATE
 
@@ -121,12 +121,26 @@ class OwnMusicTest(unittest.TestCase):
         made = self.build({"file": "inputs/song.mp3", "credit": "Yarn by Ada Fern"})
         self.assertEqual(publish.description(storyboard.load(self.project), made), "Music: Yarn by Ada Fern\n")
 
+    def test_quieter_and_off_only_change_the_music(self):
+        heard = {}
+        for name in ("on", "quieter", "off"):
+            self.build({"track": "warm", "volume": 0.5}, music_level=name)
+            heard[name] = sf.read(self.project / "cache" / timeline.sound_file(name))[0]
+        self.assertAlmostEqual(level(heard["on"] - heard["off"]) / level(heard["quieter"] - heard["off"]), 2, places=1)
+        self.assertGreater(level(heard["off"]), 0.05)  # the voice is still there
+
     def test_new_music_counts_as_a_change(self):
         first, again, other = self.build({"track": "calm"}), self.build({"track": "calm"}), self.build({"track": "warm"})
         self.assertTrue(timeline.same_video(first, again))
         self.assertFalse(timeline.same_video(first, other))
         old = {key: value for key, value in first.items() if key != "sound"}
         self.assertTrue(timeline.same_video(old, other))  # saved before this was noted
+
+    def test_a_video_without_music_passes_the_check(self):
+        self.build({"track": "calm"})
+        files = record.render(self.project, record.Options(music="off", resolution="540p", fps=15))
+        self.assertIn("_no-music", files[0].name)
+        self.assertEqual([n for n in review.run(self.project) if "sound" in n.lower() or "silen" in n.lower()], [])
 
 
 if __name__ == "__main__":
