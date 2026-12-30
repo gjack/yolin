@@ -39,12 +39,14 @@ def inspect(args) -> None:
 
 
 def preview(args) -> None:
+    from yolin import save
     from yolin.server import Server
 
     try:
         server = Server(args.project, args.port)
     except OSError:
         raise YolinError(f"Port {args.port} is in use. Choose another with --port") from None
+    server.saver = save.Saver(server.project, server.busy)
     stop = threading.Event()
     server.start()
     print(f"Preview: {server.url} (press Control-C to stop)", flush=True)
@@ -52,6 +54,8 @@ def preview(args) -> None:
         server.watch(stop)
     except KeyboardInterrupt:
         print()
+    finally:
+        server.saver.finish()
 
 
 def frames(args) -> None:
@@ -82,42 +86,28 @@ def add_choices(parser) -> None:
 
 
 def render(args) -> None:
-    from yolin import presets, publish, record
+    from yolin import save
 
-    names = list(dict.fromkeys(args.preset or [None]))
-    part = {"scene": args.scene, "start": args.start, "end": args.end}
-    # Find any mistakes before spending time on the first one.
-    jobs = [(name, presets.options(name, {**choices(args), **part})) for name in names]
-    looks = []
+    jobs = save.plan(args.preset, {**choices(args), "scene": args.scene, "start": args.start, "end": args.end}, args.extras)
+    terminal = sys.stdout.isatty()
 
-    def report(done, total):
-        if sys.stdout.isatty():
-            print(f"\rRecording {done * 100 // total}%", end="", flush=True)
+    def report(what, job, done, total):
+        if terminal:
+            print(f"\r{what} {f'{done * 100 // total}%' if total else '...'}".ljust(30), end="", flush=True)
 
-    for name, options in jobs:
-        started = time.time()
-        files = record.render(args.project, options, report)
-        if sys.stdout.isatty():
-            print("\r", end="")
-        print(f"Saved {f'{name} ' if name else ''}in {time.time() - started:.0f} seconds:")
-        show(files)
-        if args.check:
-            if record.reviewable(args.project, files[0]):
-                review(args)
-            else:
-                print("Only whole videos with sound and a background are checked, so look through this one yourself")
-        look = (options.theme, options.shape)
-        if (args.extras or (name and presets.find(name).extras)) and look not in looks:
-            looks.append(look)
+    for result in save.run(args.project, jobs, args.check, report):
+        if terminal:
+            print("\r".ljust(31) + "\r", end="")
+        if result.extras:
+            print("Saved to go with it:")
+            show(result.files)
+            show_notes(result.notes)
+        else:
+            print(f"Saved {f'{result.name} ' if result.name else ''}in {result.seconds:.0f} seconds:")
+            show(result.files)
+            for note in result.notes:
+                print(note)
         sys.stdout.flush()
-    if looks:
-        notes = {}
-        print("Saved to go with it:")
-        for look in looks:
-            files, found = publish.run(args.project, *look)
-            show(files)
-            notes.update(dict.fromkeys(found))
-        show_notes(notes)
 
 
 def show(files) -> None:
