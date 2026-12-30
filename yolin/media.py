@@ -9,6 +9,7 @@ from pathlib import Path
 from yolin import YolinError
 
 IMAGES = {".png", ".jpg", ".jpeg", ".webp"}
+SOUNDS = {".mp3", ".m4a", ".aac", ".wav", ".aif", ".aiff", ".flac", ".ogg", ".opus"}
 VIDEOS = {".gif", ".mov", ".mp4", ".m4v", ".webm"}
 CLIP_FPS = 30
 
@@ -36,6 +37,18 @@ def probe(path: Path) -> dict:
         width, height = height, width
     return {"width": width, "height": height, "duration": float(data.get("format", {}).get("duration", 0)),
             "sound": any(s["codec_type"] == "audio" for s in streams)}
+
+
+def about_sound(path: Path) -> dict:
+    """How long a sound file is, and what it says about itself."""
+    data = json.loads(run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                           "stream=codec_type:stream_tags:format=duration:format_tags", "-of", "json", str(path)]))
+    if not data.get("streams"):
+        raise YolinError(f"{path.name} has no sound that can be read")
+    tags = {**data["streams"][0].get("tags", {}), **data.get("format", {}).get("tags", {})}
+    tags = {key.lower(): value for key, value in tags.items()}
+    return {"duration": float(data["format"].get("duration", 0)),
+            **{key: tags[key] for key in ("title", "artist", "copyright", "license") if tags.get(key)}}
 
 
 def cover(boxes: list[dict], width: int, height: int) -> str:

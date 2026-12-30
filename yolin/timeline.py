@@ -4,14 +4,16 @@ The narration drives everything: each sentence's clip has a known length, so
 scenes, captions and animation cues are placed from those lengths.
 """
 
+import hashlib
 import json
 import math
 import os
 from pathlib import Path
 
+import numpy as np
 import soundfile as sf
 
-from yolin import mix, music, sounds, storyboard, voice
+from yolin import media, mix, music, sounds, storyboard, voice
 from yolin.shapes import SHAPES
 
 LEAD_IN = 0.7  # silence before the first sentence
@@ -19,6 +21,7 @@ SENTENCE_GAP = 0.3
 SCENE_GAP = 0.9
 SCENE_LEAD = 0.45  # how long a scene is on screen before its first sentence
 TAIL = 1.4  # time after the last sentence
+MUSIC_LEVELS = {"on": 1.0, "quieter": 0.5, "off": 0.0}  # what can be chosen when saving
 
 
 def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
@@ -64,12 +67,48 @@ def arrange(board: storyboard.Storyboard, lengths: list[list[float]]) -> dict:
             "duration": duration, "scenes": scenes}
 
 
-def build(project: Path, speak=voice.synthesize) -> dict:
-    """Voice what changed, then write cache/timeline.json and cache/audio.wav."""
+def sound_file(music_level: str) -> str:
+    return "audio.wav" if music_level == "on" else f"audio-{music_level}.wav"
+
+
+def soundtrack(project: Path, board: storyboard.Storyboard, timeline: dict, clips: list[list[np.ndarray]], level: float) -> np.ndarray:
+    """The voice, the music at some level and the sound effects."""
+    placed = [
+        (sentence["start"], audio)
+        for scene, scene_clips in zip(timeline["scenes"], clips)
+        for sentence, audio in zip(scene["sentences"], scene_clips)
+    ]
+    duration = timeline["duration"]
+    samples = round(duration * voice.RATE)
+    chosen, track = board.music, None
+    if chosen and level:
+        if chosen.file:
+            track = music.from_file(media.find(project, chosen.file), samples, chosen.start)
+        else:
+            track = music.compose(chosen.track, samples, chosen.tempo, chosen.energy, chosen.variation,
+                                  [scene["start"] for scene in timeline["scenes"][1:]])
+    events = sounds.find(timeline["scenes"], board.sounds.amount == "all") if board.sounds else []
+    extra = sounds.track(events, board.sounds.pack, samples) * board.sounds.volume if events else None
+    return mix.soundtrack(placed, duration, track, chosen.volume * level if chosen else 0, extra)
+
+
+def write_sound(path: Path, audio: np.ndarray) -> None:
+    part = path.with_suffix(".part")
+    sf.write(part, audio, voice.RATE, format="WAV", subtype="PCM_16")
+    os.replace(part, path)
+
+
+def build(project: Path, speak=voice.synthesize, music_level: str = "on") -> dict:
+    """Voice what changed, then write cache/timeline.json and cache/audio.wav.
+
+    With another music level, there's a second soundtrack, and the preview keeps the first.
+    """
     project = project.resolve()
     board = storyboard.load(project)
     has_style = storyboard.check_style(project)
     board.prepare(project)
+    if board.music and board.music.file:
+        media.find(project, board.music.file)  # before spending time on the voice
     clips = [
         [voice.clip(board.spoken(s), board.voice, board.speed, project / "cache" / "voice", speak)
          for s in scene.sentences]
@@ -78,23 +117,12 @@ def build(project: Path, speak=voice.synthesize) -> dict:
     timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
     timeline["style"] = has_style
 
-    placed = [
-        (sentence["start"], audio)
-        for scene, scene_clips in zip(timeline["scenes"], clips)
-        for sentence, audio in zip(scene["sentences"], scene_clips)
-    ]
-    duration = timeline["duration"]
-    track = None
-    if board.music:
-        track = music.compose(**board.music.model_dump(exclude={"volume"}), samples=round(duration * voice.RATE),
-                              changes=[scene["start"] for scene in timeline["scenes"][1:]])
-    events = sounds.find(timeline["scenes"], board.sounds.amount == "all") if board.sounds else []
-    extra = sounds.track(events, board.sounds.pack, round(duration * voice.RATE)) * board.sounds.volume if events else None
-    audio = mix.soundtrack(placed, duration, track, board.music.volume if board.music else 0, extra)
-
+    for name, level in MUSIC_LEVELS.items():
+        if name == music_level or name == "on":
+            write_sound(project / "cache" / sound_file(name), soundtrack(project, board, timeline, clips, level))
     cache = project / "cache"
-    sf.write(cache / "audio.part", audio, voice.RATE, format="WAV", subtype="PCM_16")
-    os.replace(cache / "audio.part", cache / "audio.wav")
+    # So that changing only the music counts as changing the video
+    timeline["sound"] = hashlib.sha256((cache / sound_file("on")).read_bytes()).hexdigest()[:20]
     (cache / "timeline.part").write_text(json.dumps(timeline, indent=1))
     os.replace(cache / "timeline.part", cache / "timeline.json")
     return timeline
@@ -102,9 +130,11 @@ def build(project: Path, speak=voice.synthesize) -> dict:
 
 def same_video(first: dict, second: dict) -> bool:
     """Whether two timelines look and sound the same. Chapters don't show."""
+    old = "sound" not in first or "sound" not in second  # from before the sound was noted
+
     def shown(timeline):
         # One that was saved as JSON has lists where a new one has tuples.
-        return json.dumps({**timeline, "scenes": [{**scene, "chapter": None} for scene in timeline["scenes"]]}, sort_keys=True)
+        return json.dumps({**timeline, "sound": None if old else timeline["sound"], "scenes": [{**scene, "chapter": None} for scene in timeline["scenes"]]}, sort_keys=True)
     return shown(first) == shown(second)
 
 
