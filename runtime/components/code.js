@@ -1,6 +1,7 @@
 import { addHeading, itemTimes, progress, roomBelow } from "../parts.js";
 
 const LARGEST = 40;
+const LARGEST_NARROW = 48; // these are watched on phones
 const COMFORTABLE = 32; // scroll rather than go smaller than this to fit more lines
 const LINE = 1.55; // line height
 const CHARACTER = 0.62; // width of a character, compared with the font size
@@ -16,10 +17,10 @@ export function code(scene, { heading, title, first, lines, steps, typing }) {
   const room = roomBelow(scene, heading) - 50 - (title ? 64 : 0) - forNotes - 2 * PADDING;
 
   // As large as the longest line allows, scrolling if there are too many lines.
-  const columns = Math.max(36, ...lengths) + digits + 5;
+  const columns = Math.max(scene.narrow ? 24 : 36, ...lengths) + digits + 5;
   const toFitWidth = (width - 2 * PADDING) / (columns * CHARACTER);
   const toFitHeight = room / (lines.length * LINE);
-  const size = Math.floor(Math.min(LARGEST, toFitWidth, Math.max(COMFORTABLE, toFitHeight)));
+  const size = Math.floor(Math.min(scene.narrow ? LARGEST_NARROW : LARGEST, toFitWidth, Math.max(COMFORTABLE, toFitHeight)));
   const lineHeight = Math.round(size * LINE);
   const visible = Math.min(lines.length, Math.floor(room / lineHeight));
 
