@@ -339,6 +339,8 @@ def main() -> None:
     post = command("publish", publish, "Make the thumbnail, description and transcript to post with the video")
     post.add_argument("--theme", choices=themes.names(), help="for the thumbnail. Default: the storyboard's theme")
     post.add_argument("--shape", choices=SHAPES, help="for the thumbnail. Default: the storyboard's shape")
+    for name, help in (("setup", "Install what Yolin needs, and check that it works"), ("doctor", "Say what's installed and what's missing")):
+        commands.add_parser(name, help=help)  # bin/yolin does these, since they have to work before the rest
     args = parser.parse_args()
     try:
         args.run(args)

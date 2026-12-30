@@ -1,8 +1,28 @@
 #!/bin/sh
 # Runs Yolin with its own Python environment, from any folder.
 root="$(cd "$(dirname "$0")/.." && pwd)"
-if [ ! -x "$root/.venv/bin/python" ]; then
-  echo "Yolin isn't set up yet. See the setup steps in $root/README.md" >&2
+installed="$HOME/.cache/yolin/env"
+
+case "$1" in
+  setup | doctor)
+    for python in python3.13 python3.12 python3; do
+      if "$python" -c 'import sys; sys.exit(sys.version_info[:2] not in ((3, 12), (3, 13)))' 2>/dev/null; then
+        exec "$python" -I "$root/scripts/setup.py" "$@"
+      fi
+    done
+    echo "Yolin needs Python 3.12 or 3.13. On a Mac, get it with: brew install python@3.13" >&2
+    exit 1 ;;
+esac
+
+if [ -x "$root/.venv/bin/python" ]; then  # for working on Yolin itself
+  python="$root/.venv/bin/python"
+elif [ ! -x "$installed/bin/python" ]; then
+  echo "Yolin isn't set up yet. Run: yolin setup" >&2
   exit 1
+elif ! cmp -s "$root/requirements.txt" "$installed/installed.txt"; then
+  echo "This version of Yolin needs other libraries. Run: yolin setup" >&2
+  exit 1
+else
+  python="$installed/bin/python"
 fi
-PYTHONPATH="$root" exec "$root/.venv/bin/python" -m yolin "$@"
+PYTHONPATH="$root" exec "$python" -m yolin "$@"

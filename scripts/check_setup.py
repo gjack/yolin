@@ -1,6 +1,6 @@
 """Check the setup by making a short test video with voice and animation.
 
-Run from the repo root: .venv/bin/python scripts/check_setup.py
+The last step of: yolin setup
 """
 
 import shutil
@@ -18,7 +18,7 @@ from yolin import voice as voices  # noqa: E402
 FPS = 30
 MIN_SECONDS = 3.0
 TEXT = "Hello from Yolin. Your setup is working."
-OUT = ROOT / "out"
+OUT = Path.home() / ".cache" / "yolin" / "check"  # not in the plugin, which can be replaced by an update
 
 
 def make_voice(path: Path) -> float:
@@ -61,7 +61,7 @@ def record(voice: Path, video: Path, seconds: float) -> None:
 def main() -> None:
     if not shutil.which("ffmpeg"):
         sys.exit("FFmpeg is missing. Install it with: brew install ffmpeg")
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     voice, video = OUT / "check.wav", OUT / "check.mp4"
     seconds = max(MIN_SECONDS, make_voice(voice))
     record(voice, video, seconds)
