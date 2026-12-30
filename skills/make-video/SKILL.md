@@ -129,7 +129,8 @@ that's late or missing. `yolin review <project>` does it again without saving.
 | `theme` | `midnight` (default) or another. See Themes |
 | `shape` | `wide` (default), `vertical` or `square` |
 | `voice` | A Kokoro voice, `af_heart` by default. `am_michael` is a male option. Or one of the user's own. See The user's own voice |
-| `speed` | 0.5 to 2, normally 1 |
+| `recorded` | `true` to use the narration the user recorded. `voice` reads what isn't recorded. See Narration the user records |
+| `speed` | 0.5 to 2, normally 1. It doesn't change recorded narration |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none. See Music |
 | `sounds` | `{"pack": "subtle"}`, or `null` for none. See Sound effects |
@@ -507,6 +508,33 @@ An open preview shows changes to the file right away, and lists the theme in its
 Fonts have to be on the computer already. Changing a theme changes every video that uses it, the
 next time it's saved, so for one video use `style.css` instead. `yolin themes --remove forest`
 deletes one: ask first, since videos that use it stop working until they get another theme.
+
+## Narration the user records
+
+The user can read the script themself. Yolin finds each sentence in the recording, so captions and
+animations follow it. It happens on this computer, and needs a Mac with Apple Silicon.
+
+The easiest way is **Record it yourself** in the preview. It shows the script scene by scene, with a
+button to record each one, and takes a file with the whole script too. It offers the download if it's
+needed (about 1 GB, once, and nothing more if copied voices are set up). With files instead:
+
+- `yolin narration --setup` gets the download. Tell the user the size and ask first.
+- `yolin narration PROJECT --file FILE` matches a recording of the whole script. With `--scene ID`,
+  it's of one scene, and the others stay as they were.
+- `yolin narration PROJECT` lists what's recorded. `--use off` goes back to the voice, and keeps the
+  recordings. `--remove ID` deletes the recording of a scene. Ask first, since there's no other copy.
+
+Good to know:
+
+- Settle the script before the user records it. A sentence matches by its `text`, so when you change
+  one, `voice` reads it until it's recorded again. Tell the user which sentences those are, and don't
+  change the words of a recorded sentence without asking.
+- Mistakes are fine: when a sentence is said again, the last time counts. What's said between
+  sentences is left out, and long pauses get shorter.
+- It reports sentences that it didn't hear, and those that sounded different from the script. Ask
+  whether to change the script or record again. It's sometimes the listening that's wrong.
+- For one voice in the whole video, record every scene, or set `voice` to a copy of the user's voice.
+- The recordings are in the video's `narration` folder. Never send them anywhere.
 
 ## The user's own voice
 

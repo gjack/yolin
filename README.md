@@ -77,6 +77,15 @@ bin/yolin voices --new my-voice --recording me.m4a --permission --say "Hello, th
 
 The preview can do this as well, with its **Voice** menu and **Your voices** button.
 
+You can also read the script yourself. **Record it yourself** in the preview shows it scene by scene, and
+the captions and animations follow your recording. The recordings stay in the video's folder. This also
+needs a Mac with Apple Silicon, and a download of about 1 GB. A recording made elsewhere works too:
+
+```bash
+bin/yolin narration --setup
+bin/yolin narration path/to/video --file me.m4a
+```
+
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
 
