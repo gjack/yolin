@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +30,10 @@ MODELS = {
 SHORTEST, LONGEST = 6, 40  # seconds of recording
 progress = None  # how many sentences are read, and of how many, for the preview to show
 SETUP = "Copied voices need an extra download of about 6 GB. Get it with: yolin voices --setup"
+
+
+class Interrupted(YolinError):
+    """Something changed, so the rest doesn't need to be read."""
 
 
 def is_own(voice: str) -> bool:
@@ -85,8 +90,7 @@ def ask(request: dict, report=lambda result: None) -> list[dict]:
     if not is_ready():
         raise YolinError(SETUP)
     request = {**request, "listener": str(HOME / "listener"), "model": str(HOME / "speaker")}
-    errors = HOME / f"errors-{os.getpid()}.txt"
-    with errors.open("w+") as log:
+    with tempfile.TemporaryFile("w+") as log:
         worker = subprocess.Popen([str(PYTHON), "-I", str(ROOT / "yolin" / "copier.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=log, text=True, env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"})
         try:
@@ -99,10 +103,10 @@ def ask(request: dict, report=lambda result: None) -> list[dict]:
             failed = worker.wait()
         finally:
             worker.kill()
+            worker.wait()
             worker.stdout.close()
         log.seek(0)
         said = log.read()
-    errors.unlink()
     if failed:
         raise YolinError(f"The voice couldn't be copied:\n{said.strip()[-800:]}")
     return results
@@ -197,8 +201,8 @@ def fingerprint(name: str) -> str:
     return hashlib.sha256(Path(voice["recording"]).read_bytes() + json.dumps([voice["words"], MODELS["speaker"]]).encode()).hexdigest()
 
 
-def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1) -> None:
-    """Read sentences into WAV files."""
+def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1, stale=lambda: False) -> None:
+    """Read sentences into WAV files, until they aren't needed any more."""
     from yolin.voice import part_of
 
     parts = {str(part_of(path)): (text, path) for text, path in jobs}
@@ -221,6 +225,8 @@ def speak(name: str, jobs: list[tuple[str, Path]], speed: float = 1) -> None:
         print(f"Voiced {done} of {len(jobs)}", flush=True)
         if result["heard"] is not None:
             print(f"  This may be read wrongly: '{text}'\n  It sounds like: '{result['heard']}'", flush=True)
+        if done < len(jobs) and stale():
+            raise Interrupted("Something changed while the voice was reading")
 
     try:
         ask({**load(name), "jobs": [{"text": text, "path": part} for part, (text, _) in parts.items()]}, finish)
