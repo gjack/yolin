@@ -91,6 +91,16 @@ MOODS = {
                      "strings", 0.3, 1.0, "pulse", "deep", 0.35),
 }
 
+ABOUT = {  # for choosing one by name
+    "calm": "soft and slow",
+    "warm": "electric piano",
+    "upbeat": "bright and quick",
+    "focused": "steady, for code",
+    "dreamy": "slow bells",
+    "playful": "marimba and snaps",
+    "dramatic": "dark strings",
+}
+
 
 def _time(seconds: float) -> np.ndarray:
     return np.arange(int(seconds * RATE)) / RATE

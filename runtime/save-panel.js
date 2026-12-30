@@ -9,9 +9,9 @@ const LABELS = {
   fps: { 15: "15 a second", 30: "30 a second", 60: "60 a second, smoother" },
   quality: { draft: "Draft, a quick check", standard: "Standard", high: "High, larger file" },
   captions: { both: "In the picture and a file", burned: "In the picture", srt: "In a separate file", off: "None" },
-  music: { on: "As in the video", quieter: "Quieter", off: "Off" },
+  music: { on: "As in the preview", quieter: "Quieter", off: "Off" },
 };
-const NAMES = { format: "Format", resolution: "Size", fps: "Frames", quality: "Quality", theme: "Theme", shape: "Shape", captions: "Captions", music: "Music" };
+const NAMES = { format: "Format", resolution: "Size", fps: "Frames", quality: "Quality", theme: "Theme", shape: "Shape", captions: "Captions", music: "Music in this file" };
 const USUAL = { format: "mp4", resolution: "1080p", fps: "30", quality: "standard", captions: "both", music: "on" };
 
 const title = (name) => TITLES[name] ?? name[0].toUpperCase() + name.slice(1);

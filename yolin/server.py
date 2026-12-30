@@ -115,8 +115,8 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path == "/status":
             return self.answer({**self.server.status, "saving": self.server.saver and self.server.saver.state})
-        if path == "/presets" and self.server.saver:
-            return self.attempt(self.server.saver.presets, {})
+        if view := self.server.saver and self.server.saver.views.get(path):
+            return self.attempt(view, {})
         file = self.server.find(path)
         if file is None:
             return self.send_error(404)
