@@ -9,7 +9,8 @@ from itertools import combinations
 
 import numpy as np
 
-TAKES = 4  # how many times to try a sentence that comes out wrong
+TAKES, ROUNDS = 4, 2  # how many times to read a scene at once, and how often to do that when none is right
+PASSABLE = 0.88  # how well the worst sentence has to go, counting mistakes, rushing and odd pauses
 GOOD = 0.95  # how much of a sentence has to be heard as written
 PACE = 6, 22  # characters a second that sound natural
 SMALL = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -17,6 +18,8 @@ SMALL = ("zero one two three four five six seven eight nine ten eleven twelve th
 TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
 TOGETHER = 0.7  # the same, below which sentences are read one by one instead
 EXTRA = "Thank you."  # read after the last sentence and thrown away, since the voice tends to cut off whatever comes last
+TEMPERATURE = 0.6  # how freely it reads. Higher ones pause in odd places more often
+UNLIKE = 12  # likeness is measured in very small steps. With this, the same voice is about 0.98, and others 0.2 or less
 RUSHED = 18.5  # letters a second, above which a slower try is better
 SHORTEST_PAUSE, LONGEST_PAUSE = 0.2, 0.7  # seconds between sentences
 ODD_PAUSE = 0.17  # the longest that sounds right in the middle of a phrase. The rests between sounds are shorter
@@ -163,36 +166,55 @@ def main() -> None:
         score -= max(0, len(text) / seconds - RUSHED) * 0.04
         return score - sum(0.05 + pause - ODD_PAUSE for pause in odd_pauses(audio, rate, text, said)), heard.text.strip()
 
-    def read(texts: list[str], paths: list[str]) -> list[tuple[float, str]] | None:
-        """Read sentences together, as they'd be said, until there's a good try of each. Returns how well they went."""
-        best = [None] * len(texts)
-        for take in range(TAKES):
-            mx.random.seed(take + 1)
-            made = list(model.generate(text=" ".join([*texts, EXTRA]), ref_audio=request["recording"], ref_text=request["words"], lang_code="english"))
-            rate = made[0].sample_rate
-            audio = np.concatenate([np.array(r.audio, dtype=np.float32).reshape(-1) for r in made])
+    def who(audio: np.ndarray, rate: int) -> np.ndarray:
+        """What a voice is like, as a direction to compare with others."""
+        found = np.array(model.extract_speaker_embedding(mx.array(audio.astype(np.float32)), rate)).astype(float).reshape(-1)
+        return found / np.linalg.norm(found)
+
+    def tries(texts: list[str]) -> list[tuple]:
+        """Read sentences several times at once. Returns the ones that can be split, most like the speaker first."""
+        count, found = TAKES, []
+        made = [[] for _ in range(count)]
+        for part in model.batch_generate(texts=[" ".join([*texts, EXTRA])] * count, ref_audio=request["recording"],
+                                         ref_text=request["words"], lang_code="english", temperature=TEMPERATURE):
+            made[part.sequence_idx].append(np.array(part.audio, dtype=np.float32).reshape(-1))
+        rate = model.sample_rate
+        for audio in (np.concatenate(parts) for parts in made if parts):
             spans = split(audio, rate, [*texts, EXTRA])
             if spans is None and any(text.rstrip()[-1:] not in (".", "!", "?") for text in texts):
                 spans = split(audio, rate, [*texts, EXTRA], SHORTEST_DIP)
             if spans is None:
                 continue
             *spans, (limit, _) = spans
-            pieces = cut(level(audio, rate), rate, spans, texts, limit)
-            for n, (piece, (start, end)) in enumerate(zip(pieces, spans)):
-                if best[n] and best[n][0] >= GOOD:
-                    continue
-                sf.write(paths[n], piece, rate, format="WAV", subtype="FLOAT")
-                score, heard = judge(texts[n], paths[n], (end - start) / rate)
-                if best[n] is None or score > best[n][0]:
-                    best[n] = score, heard, piece, rate
-            if min(score for score, *_ in best) >= GOOD:
-                break
-        if best[0] is None:
-            return None
-        for path, (_, _, piece, rate) in zip(paths, best):
-            sf.write(path, piece, rate, format="WAV", subtype="FLOAT")
-        return [(score, heard) for score, heard, *_ in best]
+            likeness = 1 - UNLIKE * (1 - float(who(audio[spans[0][0]:spans[-1][1]], rate) @ speaker))
+            found.append((likeness, spans, cut(level(audio, rate), rate, spans, texts, limit)))
+        return sorted(found, key=lambda one: -one[0])
 
+    def read(texts: list[str], paths: list[str]) -> list[tuple[float, str]] | None:
+        """Read sentences together, as they'd be said, and keep the try that's best as a whole, since parts of
+        different ones don't join well. Returns how well each sentence went."""
+        best, rate = None, model.sample_rate
+        for n in range(ROUNDS):
+            mx.random.seed(n + 1)
+            for likeness, spans, pieces in tries(texts):
+                if best and best[0] >= 1 + likeness:
+                    break  # the rest can't be better
+                results = []
+                for text, path, piece, (start, end) in zip(texts, paths, pieces, spans):
+                    sf.write(path, piece, rate, format="WAV", subtype="FLOAT")
+                    results.append(judge(text, path, (end - start) / rate))
+                total = min(score for score, _ in results) + likeness
+                if best is None or total > best[0]:
+                    best = total, results, pieces
+            if best and min(score for score, _ in best[1]) >= PASSABLE:
+                break
+        if best is None:
+            return None
+        for path, piece in zip(paths, best[2]):
+            sf.write(path, piece, rate, format="WAV", subtype="FLOAT")
+        return best[1]
+
+    speaker = who(*sf.read(request["recording"], dtype="float32"))
     for job in request["jobs"]:
         texts, paths = job["texts"], job["paths"]
         results = read(texts, paths)
