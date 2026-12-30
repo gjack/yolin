@@ -164,6 +164,30 @@ def list_brands(args) -> None:
     print("\n".join(brand.describe()))
 
 
+def new(args) -> None:
+    from yolin import templates
+
+    chosen = templates.begin(args.project, args.template, args.theme, args.shape, args.brand)
+    print(f"Started a video in {args.project.resolve()}")
+    print("  script.md: the outline, with blanks in [brackets] to fill in")
+    print("  storyboard.json: " + ", ".join(f"{key} {value['track'] if key == 'music' else value}" for key, value in chosen.items() if key != "title"))
+    print("  inputs: a place for screenshots, clips and recordings")
+
+
+def list_templates(args) -> None:
+    from yolin import templates
+
+    if args.new:
+        print(f"Change the outline in {templates.copy(args.new, args.like)}")
+    elif args.template:
+        templates.load(args.template)
+        print(templates.text(args.template))
+    else:
+        if args.remove:
+            templates.remove(args.remove)
+        print("\n".join(templates.describe()))
+
+
 def review(args) -> None:
     from yolin import review
 
@@ -190,6 +214,11 @@ def main() -> None:
         sub.set_defaults(run=run)
         return sub
 
+    begin = command("new", new, "Start a video from a template, with your usual choices")
+    begin.add_argument("--template", required=True, help="see yolin templates")
+    begin.add_argument("--theme", choices=themes.names(), help="default: your brand's usual theme")
+    begin.add_argument("--shape", choices=SHAPES, help="default: what suits the template")
+    begin.add_argument("--brand", help="default: the usual one")
     see = command("inspect", inspect, "Look through the inputs, with pictures of what happens in each clip")
     see.add_argument("--file", help="look closely at one clip, such as inputs/demo.mov")
     see.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="the moments to look at")
@@ -221,6 +250,11 @@ def main() -> None:
     looks.add_argument("--like", metavar="THEME", default="daylight", help="the theme it starts as a copy of. Default: daylight")
     looks.add_argument("--check", metavar="NAME", help="look for text and colors that are hard to see")
     looks.add_argument("--remove", metavar="NAME", help="remove one of yours")
+    outlines = command("templates", list_templates, "List the outlines a video can start from, or make your own", project=False)
+    outlines.add_argument("template", nargs="?", help="show the whole outline of this one")
+    outlines.add_argument("--new", metavar="NAME", help="make a template to change, for all your videos")
+    outlines.add_argument("--like", metavar="TEMPLATE", default="project-story", help="the one it starts as a copy of. Default: project-story")
+    outlines.add_argument("--remove", metavar="NAME", help="remove one of yours")
     mine = command("brands", list_brands, "List your brands (a name, logo and links for closing screens), or make and change them", project=False)
     mine.add_argument("brand", nargs="?", help="what you call it, such as knitting. Default: the usual one")
     mine.add_argument("--name", help="the name to show: yours, or your site's or company's")

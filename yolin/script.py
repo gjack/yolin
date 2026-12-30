@@ -15,6 +15,7 @@ from yolin import YolinError, storyboard, timeline
 SENTENCE = 0.26  # seconds, whatever the sentence
 LETTER = 0.051  # seconds more for each character
 CAPTION = 90  # characters that fit comfortably in a caption
+BLANK = re.compile(r"(?<!\w)\[[^\[\]]+\](?!\()")  # what a template leaves to fill in, but not a link or code
 LENGTH = re.compile(r"^\*About .+, \d+ scenes?\*$")
 
 
@@ -133,13 +134,22 @@ def describe(project: Path) -> list[str]:
     lines += [f"  {n}. {s.name}: {s.seconds:.0f} seconds" for n, s in enumerate(script.scenes, 1)]
     lines += [f"  Long for one caption ({len(x)} characters): {x}"
               for s in script.scenes for x in s.sentences if len(x) > CAPTION]
+    if left := blanks(script):
+        lines += ["Still to fill in:", *(f"  {line}" for line in left)]
     return lines + compare(project)
+
+
+def blanks(script: Script) -> list[str]:
+    """What's still in brackets, in the title and the narration."""
+    return [text for text in (script.title, *(x for s in script.scenes for x in s.sentences)) if BLANK.search(text)]
 
 
 def compare(project: Path) -> list[str]:
     """Check a storyboard against the script, when a project has both."""
     if not (project / "script.md").is_file() or not (project / "storyboard.json").is_file():
         return []
+    if not storyboard.started(project):
+        return ["The storyboard has no scenes yet"]
     found = differences(load(project), storyboard.load(project))
     if not found:
         return ["The narration is the same as in script.md"]
