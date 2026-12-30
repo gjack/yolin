@@ -1,6 +1,7 @@
 // The live preview: plays the same stage page that the recorder captures.
 
 import { title } from "./parts.js";
+import { createBrandPanel } from "./brand-panel.js";
 import { createPanel } from "./save-panel.js";
 import { createNarrationPanel } from "./narration-panel.js";
 import { createVoicePanel } from "./voice-panel.js";
@@ -40,8 +41,17 @@ const narrationPanel = createNarrationPanel($("narration"), $("open-narration"),
   quiet: () => audio.pause(),
 });
 
+const brandPanel = createBrandPanel($("brand-panel"), $("open-brand"), {
+  changed(answer, text) {
+    changing = "";
+    fillBrand(answer);
+    show(text);
+    ready = { text, until: Date.now() + 1500 }; // until the server notices the change
+  },
+});
+
 // One panel at a time, so that what was just opened is next to the controls.
-const openers = [$("open-voice"), $("open-narration"), $("open-save")];
+const openers = [$("open-voice"), $("open-narration"), $("open-brand"), $("open-save")];
 const isOpen = (opener) => opener.getAttribute("aria-expanded") === "true";
 for (const opener of openers) {
   opener.addEventListener("click", () => {
@@ -155,16 +165,17 @@ async function fillMusic(asked) {
   $("music").value = chosen;
 }
 
-// There's only something to choose with two brands or more, in a video that shows one.
+const NEW_BRAND = "+"; // not something a brand can be called
+
 async function fillBrand(asked) {
-  const { chosen, brands, used, error } = asked ?? await (await fetch("/brand")).json();
-  if (error) return;
-  const shown = used && brands.length > 1;
+  const answer = asked ?? await (await fetch("/brand")).json();
+  if (answer.error) return;
+  const { chosen, brands } = answer;
   const same = (name) => brands.filter((brand) => brand.name === name).length > 1;
-  $("brand").replaceChildren(...brands.map(({ id, name }) => new Option(same(name) ? `${name} (${id})` : name, id)));
-  $("brand").value = chosen;
-  $("brand").parentElement.hidden = !shown;
-  $("hint").firstElementChild.textContent = shown ? "voice, music and brand" : "voice and music";
+  $("brand").replaceChildren(new Option("None", ""), ...brands.map(({ id, name }) => new Option(same(name) ? `${name} (${id})` : name, id)),
+    new Option(brands.length ? "Create another brand…" : "Create a brand…", NEW_BRAND));
+  $("brand").value = $("brand").dataset.now = chosen;
+  brandPanel.update(answer);
 }
 
 // What's being done while the video is built again.
@@ -263,7 +274,11 @@ async function choose(what, refill) {
 }
 $("voice").onchange = () => choose("voice", fillVoice);
 $("music").onchange = () => choose("music", fillMusic);
-$("brand").onchange = () => choose("brand", fillBrand);
+$("brand").onchange = () => {
+  if ($("brand").value !== NEW_BRAND) return choose("brand", fillBrand);
+  $("brand").value = $("brand").dataset.now;
+  brandPanel.create();
+};
 addEventListener("keydown", (event) => {
   if (event.target.closest("button, select, summary, textarea, audio, input:not(#scrubber)")) return;
   if (event.key === " ") { event.preventDefault(); toggle(); }

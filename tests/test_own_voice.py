@@ -289,7 +289,7 @@ class OwnVoiceTest(unittest.TestCase):
                 add = page.get_by_role("button", name="Add and use in this video")
                 add.wait_for()
                 self.assertEqual(page.get_by_label("What it says").input_value(), "What it says.")
-                page.get_by_label("Name").fill("My voice")
+                page.locator("#add-voice").get_by_label("Name").fill("My voice")
                 self.assertTrue(add.is_disabled())
                 page.get_by_label("This is my voice").check()
                 add.click()

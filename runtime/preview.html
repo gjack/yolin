@@ -23,12 +23,14 @@
     <button id="open-voice" type="button" aria-expanded="false" aria-controls="add-voice">Add a voice</button>
     <button id="open-narration" type="button" aria-expanded="false" aria-controls="narration">Read the script yourself</button>
     <label>Music <select id="music"></select></label>
-    <label hidden>Brand <select id="brand"></select></label>
+    <label>Brand <select id="brand"></select></label>
+    <button id="open-brand" type="button" aria-expanded="false" aria-controls="brand-panel">Brand options</button>
     <button id="open-save" type="button" aria-expanded="false" aria-controls="save">Save as video</button>
   </div>
-  <p id="hint">The <span>voice and music</span> you choose are kept in the video. Shape, theme and captions only change what you see here.</p>
+  <p id="hint">The voice, music and brand you choose are kept in the video. Shape, theme and captions only change what you see here.</p>
   <section id="add-voice" class="panel" aria-label="Your voices" hidden></section>
   <section id="narration" class="panel" aria-label="Read the script yourself" hidden></section>
+  <section id="brand-panel" class="panel" aria-label="Your brand" hidden></section>
   <section id="save" class="panel" aria-label="Save as video" hidden></section>
 </main>
 <script type="module" src="/runtime/preview.js"></script>
