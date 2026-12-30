@@ -226,7 +226,8 @@ function shrinkToFit(el, room, scale) {
   el.classList.remove("measuring");
 }
 
-export async function createPlayer(stage, timeline, shape) {
+// With only, the id of a scene, that scene is shown without the ones before and after it.
+export async function createPlayer(stage, timeline, shape, only = null) {
   const custom = timeline.scenes.filter((data) => data.component === "custom");
   await Promise.all(custom.map(async (data) => (data.draw = await loadCustom(data.props))));
   const holder = element("div", "scenes");
@@ -252,7 +253,7 @@ export async function createPlayer(stage, timeline, shape) {
     edge.style.display = "none";
     scenes.forEach((scene, i) => {
       const next = scenes[i + 1];
-      const visible = t >= scene.start && (!next || t < next.start + LENGTHS[next.transition]);
+      const visible = only ? scene.data.id === only : t >= scene.start && (!next || t < next.start + LENGTHS[next.transition]);
       scene.el.style.display = visible ? "" : "none";
       if (!visible) {
         for (const clip of scene.clips) clip.video.pause();
@@ -267,7 +268,7 @@ export async function createPlayer(stage, timeline, shape) {
     });
     const i = scenes.findLastIndex((scene) => t >= scene.start);
     const { el, start, transition } = scenes[i];
-    if (i && t < start + LENGTHS[transition]) {
+    if (!only && i && t < start + LENGTHS[transition]) {
       const p = (t - start) / LENGTHS[transition];
       if (moves.has(scenes[i])) drawMove(moves.get(scenes[i]), p);
       else draw(transition, p, scenes[i - 1].el, el, edge);

@@ -11,6 +11,9 @@ html, body { height: 100%; overflow: hidden; background: #000; }
   -webkit-font-smoothing: antialiased;
 }
 .backdrop { position: absolute; inset: 0; background: var(--background); }
+/* Saved without a background, to put over something else */
+html.clear, .clear body { background: transparent; }
+.clear .backdrop { display: none; }
 /* Faint grain, which keeps smooth gradients from showing bands. */
 .backdrop::after {
   content: ""; position: absolute; inset: 0; opacity: var(--grain);
