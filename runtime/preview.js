@@ -8,6 +8,8 @@ let player;
 let version;
 let reloading = false;
 let problem = ""; // why the current build can't be shown
+let changing = ""; // what went wrong with the last change of music
+let playOn = false; // keep playing when the new music arrives
 
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
@@ -89,6 +91,25 @@ function fill(select, names) {
   select.append(...names.map((name) => new Option(name[0].toUpperCase() + name.slice(1), name)));
 }
 
+async function fillMusic(asked) {
+  const { chosen, files, moods, error } = asked ?? await (await fetch("/music")).json();
+  if (error) return; // the storyboard needs fixing, and the page already says so
+  const group = (label, options) => {
+    const el = document.createElement("optgroup");
+    el.label = label;
+    el.append(...options);
+    return el;
+  };
+  const help = new Option("Add a music file to the inputs folder", "");
+  help.disabled = true;
+  $("music").replaceChildren(
+    group("Moods", moods.map(({ name, about }) => new Option(`${name[0].toUpperCase()}${name.slice(1)}: ${about}`, `track:${name}`))),
+    group("Your files", files.length ? files.map((name) => new Option(name.replace(/^inputs\//, ""), `file:${name}`)) : [help]),
+    new Option("No music", "none"),
+  );
+  $("music").value = chosen;
+}
+
 // Pick up changes to the storyboard as they're saved.
 async function watch() {
   if (reloading) return;
@@ -97,13 +118,17 @@ async function watch() {
     const status = await (await fetch("/status")).json();
     fill($("theme"), status.themes);
     fill($("shape"), status.shapes);
+    if (!$("music").options.length || (status.version && status.version !== version)) await fillMusic();
+    $("music").disabled = Boolean(status.saving?.running);
     if (status.version && status.version !== version) {
       version = status.version;
       problem = "";
       await load().catch((error) => (problem = error.message));
+      if (playOn && player) audio.play().catch(() => {});
+      playOn = false;
     }
     panel.update(status.saving);
-    const error = status.error ?? problem;
+    const error = (status.error ?? problem) || changing;
     show(error || (status.building ? "Updating…" : ""), Boolean(error));
   } catch (error) {
     show(error instanceof TypeError ? "The preview server has stopped." : error.message, true);
@@ -134,6 +159,20 @@ $("shape").onchange = () => {
   $("shape").dataset.chosen = $("shape").value;
   version = null;
   watch();
+};
+$("music").onchange = async () => {
+  playOn = !audio.paused;
+  try {
+    const answer = await (await fetch("/music", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ music: $("music").value }),
+    })).json();
+    changing = answer.error ?? "";
+    if (changing) playOn = false;
+    await fillMusic(answer.error ? undefined : answer);
+    show(changing || "Changing the music…", Boolean(changing));
+  } catch {
+    playOn = false; // the page says when the server has stopped
+  }
 };
 addEventListener("keydown", (event) => {
   if (event.target.closest("button, select, summary, input:not(#scrubber)")) return;
