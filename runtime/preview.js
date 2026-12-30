@@ -87,8 +87,11 @@ async function load() {
 }
 
 function fill(select, names) {
-  if (select.options.length) return;
-  select.append(...names.map((name) => new Option(name[0].toUpperCase() + name.slice(1), name)));
+  if ([...select.options].map(({ value }) => value).join() === names.join()) return;
+  const now = select.value;
+  select.replaceChildren(...names.map((name) => new Option((name[0].toUpperCase() + name.slice(1)).replaceAll("-", " "), name)));
+  if (names.includes(now)) select.value = now;
+  else delete select.dataset.chosen; // it's been removed
 }
 
 async function fillMusic(asked) {

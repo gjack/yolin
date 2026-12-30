@@ -14,7 +14,7 @@ const LABELS = {
 const NAMES = { format: "Format", resolution: "Size", fps: "Frames", quality: "Quality", theme: "Theme", shape: "Shape", captions: "Captions", music: "Music in this file" };
 const USUAL = { format: "mp4", resolution: "1080p", fps: "30", quality: "standard", captions: "both", music: "on" };
 
-const title = (name) => TITLES[name] ?? name[0].toUpperCase() + name.slice(1);
+const title = (name) => TITLES[name] ?? (name[0].toUpperCase() + name.slice(1)).replaceAll("-", " ");
 const size = (bytes) => (bytes >= 1e5 ? ` (${(bytes / 1e6).toFixed(1)} MB)` : "");
 
 async function ask(path, body) {
@@ -183,6 +183,7 @@ export function createPanel(root, opener, page) {
     root.hidden = !root.hidden;
     opener.setAttribute("aria-expanded", String(!root.hidden));
     if (root.hidden) return;
+    controls.theme.replaceChildren(...page.names("theme").map((name) => new Option(title(name), name))); // there can be new ones
     Object.entries(page.look()).forEach(([key, value]) => (controls[key].value = value)); // save what's showing
     const before = part.value;
     part.replaceChildren(new Option("The whole video", ""), new Option("From one time to another", "times"),
