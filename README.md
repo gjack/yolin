@@ -4,17 +4,44 @@ A Claude Code plugin that turns prompts, screenshots, recordings and notes into 
 animated videos, with voiceover, music and captions. Rendering runs on your own computer
 with free, open-source software.
 
-**Status:** early development. The core engine works, with titles, big numbers,
-screenshots, clips, nine kinds of chart or list, code panels, diagrams, summaries and
-scenes written for one video, in seven themes or your own. Private details in screenshots and clips can
-be blurred. Videos can be wide, vertical or square, with eight transitions between
-scenes, camera moves, and effects such as typewriter text, highlighter strokes and rings
-timed to the narration, with their own sound effects. The music is composed for each video,
-in seven moods, or comes from a file of yours. Progress is tracked in the issues.
+A video can have titles, charts, code, diagrams, screenshots, clips, or scenes written just for it,
+in seven themes or your own, and in wide, vertical or square. Voices, music and sound effects are
+included, and private details in screenshots can be blurred. It's at an early stage. What's planned is in the issues.
 
-## Try the sample
+## Install
 
-After the setup below:
+You need [Claude Code](https://code.claude.com) and a Mac with Apple Silicon. Other computers haven't been
+tested, and Windows isn't supported. In Claude Code:
+
+```
+/plugin install yolin --marketplace gjack/yolin
+```
+
+Then ask Claude to **set up Yolin**. It checks what's missing and asks before installing it. If you'd
+rather do it yourself, get Python and FFmpeg from [Homebrew](https://brew.sh), and run the rest from a
+copy of this repo:
+
+```bash
+brew install python@3.13 ffmpeg
+bin/yolin setup
+```
+
+That downloads about 1.5 GB, and ends by making a 3-second test video. `bin/yolin doctor` says what's
+there and what's missing.
+
+## Make a video
+
+Tell Claude what you want, in your own words, and where your screenshots, recordings or notes are:
+
+> Make a 60-second video about this project, from the README and the screenshots in this folder.
+
+Claude writes a script for you to approve, then opens a preview that updates as you ask for changes.
+From there, you can choose the voice, music and theme, and save the video. Everything is made on your
+computer. Claude sees what you give it to make the video, as with anything else you share with it.
+
+## From the command line
+
+Claude uses these commands, and you can too, from a copy of this repo. To try the sample:
 
 ```bash
 bin/yolin preview examples/plant-bot
@@ -90,22 +117,25 @@ bin/yolin narration path/to/video --file me.m4a
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
 
-## Development setup
+## Work on Yolin itself
 
-Tested on a Mac with Apple Silicon and Python 3.13.
+Tested on a Mac with Apple Silicon and Python 3.13. With a `.venv` folder in the repo, `bin/yolin` uses that:
 
 ```bash
-brew install ffmpeg
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/playwright install chromium
-.venv/bin/python scripts/check_setup.py
+bin/yolin setup
+.venv/bin/python -m unittest
 ```
 
-The last command makes a 3-second test video at `out/check.mp4`. The first run also
-downloads the voice files (about 350 MB) to `~/.cache/yolin`.
+## Remove it
 
-Run the tests with `.venv/bin/python -m unittest`.
+Uninstall the plugin, and delete `~/.cache/yolin`. Your own brands, themes, presets and voice recordings
+are in `~/.config/yolin`. Your videos stay where you saved them.
+
+## License
+
+[MIT](LICENSE). What Yolin downloads during setup has its own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Name
 

@@ -2,5 +2,17 @@
   "name": "yolin",
   "version": "0.1.0",
   "description": "Make narrated, animated videos from prompts, screenshots, recordings and notes.",
-  "author": { "name": "gjack" }
+  "author": {
+    "name": "gjack"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/gjack/yolin",
+  "keywords": [
+    "video",
+    "animation",
+    "voiceover",
+    "explainer",
+    "demo"
+  ],
+  "icon": "./icon.png"
 }
