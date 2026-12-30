@@ -75,9 +75,9 @@ bin/yolin voices --setup
 bin/yolin voices --new my-voice --recording me.m4a --permission --say "Hello, this is a test."
 ```
 
-The preview can do this as well, with its **Voice** menu and **Your voices** button.
+The preview can do this as well, with its **Voice** menu and **Add a voice** button.
 
-You can also read the script yourself. **Record it yourself** in the preview shows it scene by scene, and
+You can also narrate a video yourself. **Read the script yourself** in the preview shows it scene by scene, and
 the captions and animations follow your recording. The recordings stay in the video's folder. This also
 needs a Mac with Apple Silicon, and a download of about 1 GB. A recording made elsewhere works too:
 

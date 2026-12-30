@@ -201,6 +201,12 @@ class NarrationTest(unittest.TestCase):
                     panel.get_by_role("button", name="Remove the recording of two").click()
                     panel.locator("[data-scene=two].none").wait_for()
                     self.assertFalse(storyboard.load(self.project).recorded)
+                    page.get_by_role("button", name="Add a voice").click()  # one panel at a time
+                    page.locator("#add-voice").wait_for()
+                    self.assertTrue(panel.is_hidden())
+                    page.get_by_role("button", name="Read the script yourself").click()
+                    panel.wait_for()
+                    self.assertTrue(page.locator("#add-voice").is_hidden())
                     self.assertEqual(problems, [])
             finally:
                 stop.set()

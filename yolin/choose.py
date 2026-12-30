@@ -91,7 +91,7 @@ class VoiceMenu:
         wanted = request.get("voice")
         if wanted == RECORDED:
             if not narration.index(self.project):
-                raise YolinError("Nothing is recorded yet. See Record it yourself")
+                raise YolinError("Nothing is recorded yet. See Read the script yourself")
             if self.saver.state["running"]:
                 raise YolinError("A video is being saved. Change the voice when it's done")
             write(self.project, "recorded", True)
@@ -99,7 +99,7 @@ class VoiceMenu:
         if wanted not in (*own_voice.names(), *(name for group in voice.groups() for name in group["voices"])):
             raise YolinError("That voice isn't there")
         if own_voice.is_own(wanted) and not own_voice.is_ready():
-            raise YolinError("Your own voices need an extra download first. See Your voices")
+            raise YolinError("Your own voices need an extra download first. See Add a voice")
         if self.saver.state["running"]:
             raise YolinError("A video is being saved. Change the voice when it's done")
         board = storyboard.load(self.project)

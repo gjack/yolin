@@ -266,7 +266,7 @@ class OwnVoiceTest(unittest.TestCase):
                     if (!asked++) throw new DOMException("No", "NotAllowedError");
                     const context = new AudioContext(), tone = context.createOscillator(), out = context.createMediaStreamDestination();
                     tone.connect(out); tone.start(); return out.stream; } }""")
-                page.get_by_role("button", name="Your voices").click()
+                page.get_by_role("button", name="Add a voice").click()
                 page.get_by_role("button", name="Record", exact=True).click()
                 with mock.patch.object(choose.webbrowser, "open", return_value=True) as opened:
                     server.saver.voices.address = server.url
@@ -296,7 +296,7 @@ class OwnVoiceTest(unittest.TestCase):
                 page.get_by_text("My voice is ready. Press Play").wait_for()
                 self.assertEqual(chosen.input_value(), "my-voice")
                 self.assertTrue(page.locator("#add-voice").is_hidden())
-                page.get_by_role("button", name="Your voices").click()
+                page.get_by_role("button", name="Add a voice").click()
                 self.assertTrue(page.get_by_role("button", name="Remove My voice").is_disabled())  # it's in the video
                 page.get_by_role("button", name="Remove Other").click()
                 page.get_by_role("button", name="Keep it").click()

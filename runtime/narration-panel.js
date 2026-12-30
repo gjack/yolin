@@ -1,4 +1,4 @@
-// The "Record it yourself" panel in the preview: the script, scene by scene. The server matches what's
+// The "Read the script yourself" panel in the preview: the script, scene by scene. The server matches what's
 // recorded to its sentences (yolin/narration.py), on this computer.
 
 import { ask, element, title } from "./parts.js";
@@ -64,7 +64,7 @@ export function createNarrationPanel(root, opener, page) {
   const list = element("ol", "script");
   const player = new Audio();
   const main = hidden(element("div", "steps"), about, blockedNote, list, choose, picker);
-  root.append(element("h2", "", "Record it yourself"), setup, main, status, problem);
+  root.append(element("h2", "", "Read the script yourself"), setup, main, status, problem);
 
   function stopPlaying() {
     player.pause();
