@@ -66,6 +66,15 @@ tip. `new` starts a video from one, with your brand's usual choices, and `bin/yo
 bin/yolin new ~/Movies/my-tip --template quick-tip
 ```
 
+Videos can also be read in your own voice, copied from a short recording. It needs a Mac with Apple
+Silicon and an extra download of about 6 GB. The recording stays on your computer, in
+`~/.config/yolin/voices/`. Only copy your own voice, or that of someone who said yes to it:
+
+```bash
+bin/yolin voices --setup
+bin/yolin voices --new my-voice --recording me.m4a --permission --say "Hello, this is a test."
+```
+
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
 
