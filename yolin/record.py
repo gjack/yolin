@@ -38,6 +38,7 @@ class Options:
     quality: str = "standard"
     captions: str = "both"
     format: str = "mp4"
+    music: str = "on"  # or quieter, or off
     scene: str | None = None  # save only this scene
     start: float | None = None  # or only a part, in seconds
     end: float | None = None
@@ -182,7 +183,8 @@ def reviewable(project: Path, video: Path) -> bool:
 def render(project: Path, options: Options, report=lambda done, total: None) -> list[Path]:
     """Build the project and save it as a video. Returns the files written."""
     project = project.resolve()
-    timeline = timelines.build(project)
+    timeline = timelines.build(project, music_level=options.music)
+    sound = f"cache/{timelines.sound_file(options.music)}"
     start, end = options.part(timeline)
     whole = options.whole(timeline)
     theme = options.theme or timeline["theme"]
@@ -202,12 +204,14 @@ def render(project: Path, options: Options, report=lambda done, total: None) -> 
         name += "_draft"
     elif options.fps != 30:
         name += f"_{options.fps}fps"
+    if options.music != "on" and options.format != "gif":
+        name += "_no-music" if options.music == "off" else "_quiet-music"
     if options.name:  # two presets can differ in something that the name doesn't show
         name += f"_{options.name}"
     video = out / f"{name}.{FORMATS[options.format]}"
     partial = out / f"{name}.part.{'mkv' if options.format == 'gif' else video.suffix[1:]}"
     burned = options.captions in ("both", "burned")
-    command = encoder(options, project / "cache" / "audio.wav", start, end, partial)
+    command = encoder(options, project / sound, start, end, partial)
     frames = list(range(round(start * options.fps), round(end * options.fps)))
     if options.format == "gif":
         # Where a GIF doesn't play by itself, people see its first picture, so show how it ends.
@@ -246,7 +250,7 @@ def render(project: Path, options: Options, report=lambda done, total: None) -> 
 
     if can_review(options, whole):  # what yolin review needs to know about it
         (project / "cache" / "saved.json").write_text(json.dumps({
-            "video": str(video.relative_to(project)), "theme": theme, "shape": shape, "captions": burned,
+            "video": str(video.relative_to(project)), "theme": theme, "shape": shape, "captions": burned, "sound": sound,
             "fps": options.fps, "private": storyboard.load(project).private, "timeline": timeline}))
     files = [video]
     if options.captions in ("both", "srt") and options.format != "gif":

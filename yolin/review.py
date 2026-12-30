@@ -245,7 +245,7 @@ def sound(project: Path, video: Path, saved: dict) -> list[Finding]:
     length = media.probe(video)["duration"]
     if abs(length - timeline["duration"]) > 0.2:
         found.append(Finding(0, f"The video is {length:.1f} seconds long, and should be {timeline['duration']:.1f}"))
-    made = listen(project / "cache" / "audio.wav")
+    made = listen(project / saved.get("sound", "cache/audio.wav"))
     size = 2 ** int(np.ceil(np.log2(len(heard) + len(made))))
     match = np.fft.irfft(np.fft.rfft(heard, size) * np.conj(np.fft.rfft(made, size)), size)
     late = int(np.argmax(match))

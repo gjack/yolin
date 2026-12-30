@@ -9,9 +9,10 @@ const LABELS = {
   fps: { 15: "15 a second", 30: "30 a second", 60: "60 a second, smoother" },
   quality: { draft: "Draft, a quick check", standard: "Standard", high: "High, larger file" },
   captions: { both: "In the picture and a file", burned: "In the picture", srt: "In a separate file", off: "None" },
+  music: { on: "As in the video", quieter: "Quieter", off: "Off" },
 };
-const NAMES = { format: "Format", resolution: "Size", fps: "Frames", quality: "Quality", theme: "Theme", shape: "Shape", captions: "Captions" };
-const USUAL = { format: "mp4", resolution: "1080p", fps: "30", quality: "standard", captions: "both" };
+const NAMES = { format: "Format", resolution: "Size", fps: "Frames", quality: "Quality", theme: "Theme", shape: "Shape", captions: "Captions", music: "Music" };
+const USUAL = { format: "mp4", resolution: "1080p", fps: "30", quality: "standard", captions: "both", music: "on" };
 
 const title = (name) => TITLES[name] ?? name[0].toUpperCase() + name.slice(1);
 const size = (bytes) => (bytes >= 1e5 ? ` (${(bytes / 1e6).toFixed(1)} MB)` : "");
@@ -126,7 +127,7 @@ export function createPanel(root, opener, page) {
     controls.fps.querySelector('[value="60"]').disabled = gif;
     if (gif && controls.fps.value === "60") controls.fps.value = "30";
     controls.fps.disabled = controls.resolution.disabled = draft && !gif;
-    controls.quality.disabled = gif;
+    controls.quality.disabled = controls.music.disabled = gif;
     extras.disabled = chosen.some((p) => p.extras);
     extras.checked = extras.disabled || wanted;
   }

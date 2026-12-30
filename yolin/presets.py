@@ -13,6 +13,7 @@ from yolin.components import Model
 from yolin.record import CAPTIONS, FORMATS, QUALITIES, RESOLUTIONS, Options
 from yolin.shapes import SHAPES
 from yolin.storyboard import THEMES
+from yolin.timeline import MUSIC_LEVELS
 
 FILE = Path.home() / ".config" / "yolin" / "presets.json"  # the user's own, for all their videos
 
@@ -28,6 +29,7 @@ class Preset(Model):
     quality: Literal[tuple(QUALITIES)] | None = None
     format: Literal[tuple(FORMATS)] | None = None
     captions: Literal[CAPTIONS] | None = None
+    music: Literal[tuple(MUSIC_LEVELS)] | None = None
     extras: bool = False  # a thumbnail, a description and a transcript too
 
     def choices(self) -> dict:
