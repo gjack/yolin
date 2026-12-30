@@ -2,6 +2,7 @@
 
 import { title } from "./parts.js";
 import { createPanel } from "./save-panel.js";
+import { createNarrationPanel } from "./narration-panel.js";
 import { createVoicePanel } from "./voice-panel.js";
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,11 @@ const voicePanel = createVoicePanel($("add-voice"), $("open-voice"), {
     $("voice").focus();
     return choose("voice", fillVoice);
   },
+});
+
+const narrationPanel = createNarrationPanel($("narration"), $("open-narration"), {
+  changed: () => watch(),
+  quiet: () => audio.pause(),
 });
 
 function show(message, isError = false, share = null) {
@@ -118,12 +124,12 @@ const group = (label, options) => {
 };
 
 async function fillVoice(asked) {
-  const { chosen, groups, yours, error } = asked ?? await (await fetch("/voice")).json();
+  const { chosen, recorded, groups, yours, error } = asked ?? await (await fetch("/voice")).json();
   if (error) return;
-  const every = [...(yours.length ? [{ name: "Yours", voices: yours }] : []), ...groups];
+  const every = [...(recorded || chosen === "recorded" ? [{ name: "You", voices: ["recorded"] }] : []), ...(yours.length ? [{ name: "Yours", voices: yours }] : []), ...groups];
   if (!every.some(({ voices }) => voices.includes(chosen))) every.push({ name: "Other", voices: [chosen] });
   $("voice").replaceChildren(...every.map(({ name, voices }) =>
-    group(name, voices.map((voice) => new Option(title(voice.replace(/^[a-z]{2}_/, "")), voice)))));
+    group(name, voices.map((voice) => new Option(voice === "recorded" ? "Your recording" : title(voice.replace(/^[a-z]{2}_/, "")), voice)))));
   $("voice").value = chosen;
 }
 
@@ -181,6 +187,7 @@ async function watch() {
     const status = await (await fetch("/status")).json();
     fill($("theme"), status.themes);
     fill($("shape"), status.shapes);
+    if (status.version !== version) narrationPanel.refresh();
     if (!$("music").options.length || (status.version && status.version !== version)) await Promise.all([fillVoice(), fillMusic(), fillBrand()]);
     $("voice").disabled = $("music").disabled = $("brand").disabled = Boolean(status.saving?.running);
     if (status.version && status.version !== version) {
