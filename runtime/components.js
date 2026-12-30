@@ -2,6 +2,7 @@
 
 import { bars } from "./components/bars.js";
 import { checklist } from "./components/checklist.js";
+import { closing } from "./components/closing.js";
 import { code } from "./components/code.js";
 import { compare } from "./components/compare.js";
 import { diagram } from "./components/diagram.js";
@@ -20,6 +21,7 @@ import { title } from "./components/title.js";
 export const components = {
   bars,
   checklist,
+  closing,
   code,
   compare,
   diagram,

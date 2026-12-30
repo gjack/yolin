@@ -1,7 +1,7 @@
 import { element, progress } from "../parts.js";
 
 // Smaller for long titles, and for a long word that wouldn't fit on a line.
-function headingSize(text, large, width) {
+export function headingSize(text, large, width) {
   const longest = Math.max(...text.split(/\s+/).map((word) => word.length));
   const size = large * (text.length <= 24 ? 1 : text.length <= 48 ? 0.8 : 0.62);
   return Math.round(Math.min(size, width / (longest * 0.55)));

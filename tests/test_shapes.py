@@ -12,7 +12,9 @@ from yolin.server import Server
 from yolin.shapes import SHAPES
 
 LABEL = "A fairly long label here"
-SCENES = {  # as much as each of these allows
+SCENES = {
+    "closing": {"name": "The Balcony Gardening Club", "message": "Thanks for watching, and happy gardening to all of you",
+                "links": ["balcony-gardening-club.example", "@balconygardeningclub", "youtube.example/balcony"]},  # as much as each of these allows
     "title": {"heading": "A rather long title that keeps going until it has about eighty letters in it",
               "subheading": "And a subheading that is also on the long side of things"},
     "stat": {"to": 1234567, "prefix": "$", "label": "saved across every plant", "note": "More than last year"},
@@ -47,7 +49,7 @@ class ShapesTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         project = Path(folder.name).resolve()
         scenes = [{"id": name, "component": name, "sentences": [{"text": "Hello."}],
-                   "props": props if name in ("title", "stat") else {"heading": "A heading long enough to wrap", **props}}
+                   "props": props if name in ("title", "stat", "closing") else {"heading": "A heading long enough to wrap", **props}}
                   for name, props in SCENES.items()]
         (project / "storyboard.json").write_text(json.dumps({"title": "T", "music": None, "scenes": scenes}))
         silence = np.zeros(voice.RATE, dtype=np.float32)
