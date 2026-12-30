@@ -36,6 +36,11 @@ After saving a video, Yolin checks it for cut-off text, private details and timi
 text in pictures is read by macOS on your computer, and isn't sent anywhere.
 `bin/yolin publish` makes what goes with a video when you post it: a thumbnail, a description
 with chapters, and a transcript.
+`bin/yolin render` can also save one scene, or a GIF, a web video or a clip without a background:
+
+```bash
+bin/yolin render examples/plant-bot --scene readings --format gif
+```
 
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
