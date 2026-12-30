@@ -92,7 +92,8 @@ def split(audio: np.ndarray, rate: int, texts: list[str], shortest: float = SHOR
             zip([first, *(end for _, end in ends)], [*(start for start, _ in ends), last])]
 
 
-def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[str], limit: int) -> list[np.ndarray]:
+def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[str], limit: int,
+        breath: float = BREATH) -> list[np.ndarray]:
     """One clip for each sentence. The pause after it is in its clip, except for the part that Yolin adds,
     so together they sound as they were read. The limit is where the last one has to end. The last sounds of a sentence fade by themselves."""
     pieces = []
@@ -100,7 +101,7 @@ def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[
         start = max(0, start - round(LEAD * rate))
         rest = 0
         if i + 1 < len(spans):
-            rest = (BREATH if texts[i].rstrip("\"'”’) ")[-1:] in (".", "!", "?") else SHORTEST_PAUSE + LEAD + GAP) - LEAD - GAP
+            rest = (breath if texts[i].rstrip("\"'”’) ")[-1:] in (".", "!", "?") else min(breath, SHORTEST_PAUSE + LEAD + GAP)) - LEAD - GAP
             after = spans[i + 1][0] - round((LEAD + GAP) * rate)
             until = min(max(after, end + round(0.12 * rate)), spans[i + 1][0], end + round(LONGEST_PAUSE * rate))
         else:
@@ -147,6 +148,9 @@ def main() -> None:
     def answer(**result):
         print(json.dumps(result), file=answers, flush=True)
 
+    if "times" in request:
+        found = listener.generate(request["times"], word_timestamps=True)
+        return answer(times=[[w["word"], float(w["start"]), float(w["end"])] for s in found.segments for w in s.get("words", [])])
     if "transcribe" in request:
         return answer(text=listener.generate(request["transcribe"]).text.strip())
     model = load_voice(request["model"])
