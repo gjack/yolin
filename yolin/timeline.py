@@ -84,7 +84,10 @@ def build(project: Path, speak=voice.synthesize) -> dict:
         for sentence, audio in zip(scene["sentences"], scene_clips)
     ]
     duration = timeline["duration"]
-    track = music.compose(board.music.track, round(duration * voice.RATE)) if board.music else None
+    track = None
+    if board.music:
+        track = music.compose(**board.music.model_dump(exclude={"volume"}), samples=round(duration * voice.RATE),
+                              changes=[scene["start"] for scene in timeline["scenes"][1:]])
     events = sounds.find(timeline["scenes"], board.sounds.amount == "all") if board.sounds else []
     extra = sounds.track(events, board.sounds.pack, round(duration * voice.RATE)) * board.sounds.volume if events else None
     audio = mix.soundtrack(placed, duration, track, board.music.volume if board.music else 0, extra)

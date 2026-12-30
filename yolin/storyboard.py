@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from yolin import YolinError, custom, media, sounds
+from yolin import YolinError, custom, media, music, sounds
 from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
 
@@ -137,7 +137,10 @@ class Thumbnail(Model):
 
 
 class Music(Model):
-    track: Literal["calm"] = "calm"
+    track: Literal[tuple(music.MOODS)] = "calm"
+    tempo: int | None = Field(None, ge=50, le=150)  # beats a minute. Each mood has its own
+    energy: Literal[music.ENERGIES] | None = None  # how much is playing. Usually medium
+    variation: int = Field(1, ge=1, le=99)  # another one gives the same mood a new tune
     volume: float = Field(0.12, ge=0, le=1)  # loudness compared with the voice
 
 
