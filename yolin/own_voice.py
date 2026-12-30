@@ -38,6 +38,9 @@ class Interrupted(YolinError):
     """Something changed, so the rest doesn't need to be read."""
 
 
+SETUP_LISTENER = "Matching a recording to the script needs an extra download of about 1 GB. Get it with: yolin narration --setup"
+
+
 def is_own(voice: str) -> bool:
     return "_" not in voice  # Kokoro's all have one, such as af_heart
 
@@ -62,20 +65,29 @@ def known(name: str) -> str:
     return name
 
 
-def is_ready() -> bool:
-    return (HOME / "ready").is_file() and (HOME / "ready").read_text() == json.dumps(MODELS)
+def installed() -> dict:
+    try:
+        return {role: tuple(model) for role, model in json.loads((HOME / "ready").read_text()).items()}
+    except (FileNotFoundError, ValueError, AttributeError):
+        return {}
 
 
-def setup(report=lambda what: print(f"{what}...", flush=True)) -> None:
-    """Install what copies voices, and download its models. The recordings aren't part of this."""
+def is_ready(*roles: str) -> bool:
+    """Whether everything is downloaded, or only what's named."""
+    have = installed()
+    return all(have.get(role) == MODELS[role] for role in roles or MODELS)
+
+
+def setup(report=lambda what: print(f"{what}...", flush=True), roles=tuple(MODELS)) -> None:
+    """Install what copies voices, and download its models, or only some of them. The recordings aren't part of this."""
     if not is_possible():
-        raise YolinError("Copied voices need a Mac with Apple Silicon")
+        raise YolinError("This needs a Mac with Apple Silicon")
     HOME.mkdir(parents=True, exist_ok=True)
     fetch = "import sys; from huggingface_hub import snapshot_download as get; get(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])"
     steps = [("Making a place for it", [sys.executable, "-m", "venv", str(HOME / "venv")]),
              ("Installing", [str(PYTHON), "-m", "pip", "install", "-q", "-U", "pip"]),
              ("Installing", [str(PYTHON), "-m", "pip", "install", "-q", "-r", str(ROOT / "requirements-voice.txt")]),
-             *((f"Downloading the {role}", [str(PYTHON), "-c", fetch, *MODELS[role], str(HOME / role)]) for role in MODELS)]
+             *((f"Downloading the {role}", [str(PYTHON), "-c", fetch, *MODELS[role], str(HOME / role)]) for role in roles)]
     said = None
     for what, command in steps:
         if what != said:
@@ -84,12 +96,13 @@ def setup(report=lambda what: print(f"{what}...", flush=True)) -> None:
         done = subprocess.run(command, capture_output=True, text=True, env={**os.environ, "HF_HUB_DISABLE_TELEMETRY": "1"})
         if done.returncode:
             raise YolinError(f"{what} didn't work:\n{done.stderr.strip()[-800:]}")
-    (HOME / "ready").write_text(json.dumps(MODELS))
+    have = {**installed(), **{role: MODELS[role] for role in roles}}
+    (HOME / "ready").write_text(json.dumps({role: have[role] for role in MODELS if role in have}))
 
 
 def ask(request: dict, report=lambda result: None) -> list[dict]:
     """Have the copier do something, with no way to reach the internet for its models."""
-    if not is_ready():
+    if not is_ready(*(() if "jobs" in request else ("listener",))):
         raise YolinError(SETUP)
     request = {**request, "listener": str(HOME / "listener"), "model": str(HOME / "speaker")}
     with tempfile.TemporaryFile("w+") as log:
