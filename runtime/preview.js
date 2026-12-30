@@ -1,5 +1,7 @@
 // The live preview: plays the same stage page that the recorder captures.
 
+import { createPanel } from "./save-panel.js";
+
 const $ = (id) => document.getElementById(id);
 const audio = new Audio();
 let player;
@@ -8,6 +10,13 @@ let reloading = false;
 let problem = ""; // why the current build can't be shown
 
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+
+const panel = createPanel($("save"), $("open-save"), {
+  now: () => audio.currentTime,
+  timeline: () => player?.timeline,
+  look: () => ({ theme: $("theme").value, shape: $("shape").value }),
+  names: (id) => [...$(id).options].map(({ value }) => value),
+});
 
 function show(message, isError = false) {
   $("message").hidden = !message;
@@ -93,6 +102,7 @@ async function watch() {
       problem = "";
       await load().catch((error) => (problem = error.message));
     }
+    panel.update(status.saving);
     const error = status.error ?? problem;
     show(error || (status.building ? "Updating…" : ""), Boolean(error));
   } catch (error) {
@@ -126,7 +136,7 @@ $("shape").onchange = () => {
   watch();
 };
 addEventListener("keydown", (event) => {
-  if (event.target.closest("button, select, input[type=checkbox]")) return;
+  if (event.target.closest("button, select, summary, input:not(#scrubber)")) return;
   if (event.key === " ") { event.preventDefault(); toggle(); }
 });
 
