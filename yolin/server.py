@@ -13,6 +13,8 @@ from yolin import RUNTIME, YolinError, timeline
 from yolin.shapes import SHAPES
 from yolin.storyboard import THEMES
 
+LONGEST_REQUEST = 10_000  # bytes
+
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("video/webm", ".webm")
 
@@ -29,6 +31,8 @@ class Server(ThreadingHTTPServer):
         self.project = project.resolve()
         self.status = {"version": None, "error": None, "building": False,
                        "themes": THEMES, "shapes": list(SHAPES)}
+        self.busy = threading.Lock()  # held by whatever is writing the cache
+        self.saver = None  # the preview has one, to save videos from its panel (yolin/save.py)
         super().__init__(("127.0.0.1", port), Handler)
         self.url = f"http://127.0.0.1:{self.server_port}"
 
@@ -50,6 +54,7 @@ class Server(ThreadingHTTPServer):
             ("/project/inputs/", self.project / "inputs"),
             ("/project/scenes/", self.project / "scenes"),
             ("/project/cache/", self.project / "cache"),
+            ("/project/out/", self.project / "out"),
         ):
             if path.startswith(prefix):
                 file = (folder / path.removeprefix(prefix)).resolve()
@@ -79,7 +84,8 @@ class Server(ThreadingHTTPServer):
         version = 0
         while not stop.is_set():
             current = self.fingerprint()
-            if current != seen:
+            # While a video is being saved, changes wait, so they don't end up in half of it.
+            if current != seen and self.busy.acquire(blocking=False):
                 seen = current
                 self.status = {**self.status, "building": True}
                 try:
@@ -93,6 +99,8 @@ class Server(ThreadingHTTPServer):
                 except Exception as error:  # keep the preview alive and show what happened
                     traceback.print_exc()
                     result = {"error": f"Unexpected problem: {error}"}
+                finally:
+                    self.busy.release()
                 self.status = {**self.status, **result, "building": False}
             stop.wait(0.5)
 
@@ -102,21 +110,52 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Refuse other host names, so a website can't reach this server through DNS tricks.
-        host = self.headers.get("Host", "").rsplit(":", 1)[0]
-        if host not in ("127.0.0.1", "localhost"):
+        if not self.is_local():
             return self.send_error(403)
         path = unquote(urlsplit(self.path).path)
         if path == "/status":
-            return self.reply(json.dumps(self.server.status).encode(), "application/json")
+            return self.answer({**self.server.status, "saving": self.server.saver and self.server.saver.state})
+        if path == "/presets" and self.server.saver:
+            return self.attempt(self.server.saver.presets, {})
         file = self.server.find(path)
         if file is None:
             return self.send_error(404)
         kind = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
         self.reply(file.read_bytes(), kind)
 
+    def is_local(self) -> bool:
+        return self.headers.get("Host", "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
+
+    def do_POST(self):
+        """What the buttons in the preview ask for. Other websites can't: a browser says where a request
+        comes from, and only lets a page send JSON to its own server."""
+        if (not self.is_local() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}"
+                or self.headers.get_content_type() != "application/json"):
+            return self.send_error(403)
+        action = self.server.saver and self.server.saver.actions.get(urlsplit(self.path).path)
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not action or not 0 < length <= LONGEST_REQUEST:
+                return self.send_error(404 if not action else 413)
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError
+        except ValueError:
+            return self.send_error(400)
+        self.attempt(action, request)
+
+    def attempt(self, action, request: dict) -> None:
+        try:
+            self.answer(action(request) or {})
+        except YolinError as error:
+            self.answer({"error": str(error)})
+
+    def answer(self, data: dict) -> None:
+        self.reply(json.dumps(data).encode(), "application/json")
+
     def reply(self, body: bytes, kind: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", kind)
+        self.send_header("Content-Type", f"{kind}; charset=utf-8" if kind.startswith("text/") else kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy", ONLY_LOCAL)

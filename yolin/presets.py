@@ -35,10 +35,10 @@ class Preset(Model):
 
 
 BUILT_IN = {
-    "youtube": Preset(about="YouTube, with captions in a separate file, and the extras to post it", shape="wide",
+    "youtube": Preset(about="Smooth and high quality, with captions in a separate file, and the extras to post it", shape="wide",
                       fps=60, quality="high", captions="srt", extras=True),
-    "blog": Preset(about="A page on a website, with captions in the picture", captions="burned"),
-    "shorts": Preset(about="YouTube Shorts, Reels and TikTok", shape="vertical", captions="burned"),
+    "blog": Preset(about="For a page on a website, with captions in the picture", captions="burned"),
+    "shorts": Preset(about="Vertical, for YouTube Shorts, Reels and TikTok, with captions in the picture", shape="vertical", captions="burned"),
 }
 
 
@@ -86,6 +86,13 @@ def remove(name: str) -> None:
                          else f"There's no preset called '{name}'")
     del every[name]
     write(every)
+
+
+def listed() -> list[dict]:
+    """Every preset, for the preview's panel."""
+    mine = own()
+    return [{"name": name, "yours": name in mine, "about": preset.about, "extras": preset.extras, "choices": preset.choices()}
+            for name, preset in {**BUILT_IN, **mine}.items()]
 
 
 def describe() -> list[str]:
