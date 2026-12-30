@@ -29,7 +29,7 @@ def probe(path: Path) -> dict:
     data = json.loads(out)
     streams = data.get("streams", [])
     picture = next((s for s in streams if s["codec_type"] == "video"), None)
-    if not picture:
+    if not picture or not picture.get("width") or not picture.get("height"):  # a damaged one has no size
         raise YolinError(f"{path.name} has no picture that can be read")
     width, height = picture["width"], picture["height"]
     # Phones store upright recordings sideways, with a note to turn them.
