@@ -605,8 +605,11 @@ its `logo` is a file in `inputs`. Offer a closing scene for videos that will be 
 links. It stays 2.5 seconds after the last word, or as long as that sentence's `pause`. For
 YouTube's own end screen, which needs 5 to 20 seconds, use a longer `pause`.
 
-The user can also switch with the **Brand** menu in the preview. It's there when they have more
-than one and the video shows one. It writes `brand` in the storyboard, and nothing else.
+The user can do this in the preview too. The **Brand** menu is always there, and can create a brand.
+Choosing one in a video that shows none adds a `closing` scene at the end, which says "Thanks for
+watching." **None** takes out that scene and the corner logo, and brings the same words back if they
+choose a brand again. **Brand options** has the closing scene, the corner logo and the brand's details.
+So read the storyboard again before you edit it, and update `script.md` if a closing scene came or went.
 
 Set `corner` only if the user wants the logo there all the time. It leaves during the closing scene.
 
