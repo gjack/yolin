@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from yolin import media, mix, music, sounds, storyboard, voice
+from yolin import brand, media, mix, music, sounds, storyboard, voice
 from yolin.shapes import SHAPES
 
 LEAD_IN = 0.7  # silence before the first sentence
@@ -121,6 +121,8 @@ def build(project: Path, speak=voice.synthesize, music_level: str = "on") -> dic
     ]
     timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
     timeline["style"] = has_style
+    if board.corner:
+        timeline["corner"] = brand.corner(project, board.corner)
 
     for name, level in MUSIC_LEVELS.items():
         if name == music_level or name == "on":

@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from yolin import YolinError, custom, media, music, sounds, themes
+from yolin import YolinError, brand, custom, media, music, sounds, themes
 from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
 
@@ -189,6 +189,7 @@ class Storyboard(Model):
     sounds: Sounds | None = Sounds(amount="some")
     transition: Literal[TRANSITIONS] = "fade"
     motion: Literal[MOTIONS] = "normal"  # how lively things are as they arrive
+    corner: Literal[brand.CORNERS] | None = None  # where the user's logo stays during the video
     blur: dict[str, list[Blur]] = {}  # file -> what to hide in it, wherever it's used
     private: list[str] = []  # names and other words that must never show
     description: str | None = None  # what goes under the video where it's posted

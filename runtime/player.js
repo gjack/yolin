@@ -226,6 +226,26 @@ function shrinkToFit(el, room, scale) {
   el.classList.remove("measuring");
 }
 
+// The user's logo, small, until a closing scene shows it large.
+function createCorner({ src, width, height, ring, place }, scenes) {
+  const el = element("div", `corner ${place}`);
+  const img = element("img", ring ? "logo ring" : "logo");
+  const fit = Math.min(72 / height, 200 / width);
+  img.src = src;
+  img.style.width = `${Math.round(width * fit)}px`;
+  img.style.height = `${Math.round(height * fit)}px`;
+  el.append(img);
+  const closings = scenes.filter((scene) => scene.data.component === "closing");
+  return {
+    el,
+    loading: img.decode(),
+    update(t) {
+      const near = closings.map(({ start, end }) => (t < start ? 1 : t < end ? 1 - progress(t, start, 0.4) : progress(t, end, 0.4)));
+      el.style.opacity = Math.min(progress(t, 0.2, 0.6), ...near);
+    },
+  };
+}
+
 // With only, the id of a scene, that scene is shown without the ones before and after it.
 export async function createPlayer(stage, timeline, shape, only = null) {
   const custom = timeline.scenes.filter((data) => data.component === "custom");
@@ -237,10 +257,11 @@ export async function createPlayer(stage, timeline, shape, only = null) {
   scenes[0].transition = "fade"; // there's nothing before it
   const captions = createCaptions(timeline);
   const edge = element("div", "wipe-edge");
-  stage.replaceChildren(element("div", "backdrop"), holder, edge, captions.el);
+  const corner = timeline.corner && createCorner(timeline.corner, scenes);
+  stage.replaceChildren(element("div", "backdrop"), holder, edge, ...(corner ? [corner.el] : []), captions.el);
   const moves = new Map(); // for each scene that comes in with a "move", what moves
   const notes = []; // things worth telling whoever wrote the storyboard
-  await Promise.all([document.fonts.ready, ...scenes.flatMap((scene) => scene.loading)]);
+  await Promise.all([document.fonts.ready, corner?.loading, ...scenes.flatMap((scene) => scene.loading)]);
   scenes.forEach(addEffects);
 
   let now = 0;
@@ -274,6 +295,7 @@ export async function createPlayer(stage, timeline, shape, only = null) {
       else draw(transition, p, scenes[i - 1].el, el, edge);
     }
     captions.update(t);
+    corner?.update(t);
     await Promise.all(waiting);
   }
 
