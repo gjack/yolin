@@ -1,6 +1,5 @@
 # Tested with Python 3.13.
 kokoro-onnx==0.7.0
-mlx-whisper==0.4.3
 playwright==1.66.1
 pydantic==2.14.4
 pygments==2.21.1
