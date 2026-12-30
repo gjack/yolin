@@ -250,8 +250,18 @@ def check_style(project: Path) -> bool:
     return True
 
 
+def started(project: Path) -> bool:
+    """Whether a new video has any scenes. Before that, its storyboard only has its settings."""
+    try:
+        return json.loads((project / "storyboard.json").read_text())["scenes"] != []
+    except (ValueError, KeyError, TypeError):
+        return True  # it has another problem, which loading it explains
+
+
 def load(project: Path) -> Storyboard:
     path = project / "storyboard.json"
+    if path.is_file() and not started(project):
+        raise YolinError("This video has no scenes yet. They're added once its script is ready")
     try:
         return Storyboard.model_validate(json.loads(path.read_text()))
     except FileNotFoundError:
