@@ -89,7 +89,8 @@ class Saver:
         music, brands, voices = MusicMenu(project, self), BrandMenu(project, self), VoiceMenu(project, self)
         self.actions = {"/save": self.start, "/save/stop": lambda _: self.stop(), "/save/reveal": lambda _: self.reveal(),
                         "/presets": self.keep_preset, "/music": music.choose, "/brand": brands.choose, "/voice": voices.choose,
-                        "/voice/setup": voices.download, "/voice/add": voices.add}
+                        "/voice/setup": voices.download, "/voice/add": voices.add, "/voice/open": voices.open_page}
+        self.voices = voices
         self.uploads = {"/voice/recording": voices.receive}
         self.views = {"/presets": self.presets, "/music": music.listed, "/brand": brands.listed, "/voice": voices.listed}
 

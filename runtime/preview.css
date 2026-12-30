@@ -64,6 +64,11 @@ button:disabled, select:disabled { opacity: 0.5; }
 .panel > .field.wide { max-width: 70ch; }
 .panel audio { width: min(100%, 412px); height: 40px; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.panel .recording { border-color: #e5636f; background: #6b2630; }
+.panel .recording { padding: 10px 28px; border-color: #ff8a94; background: #c22f3e; color: #fff; font-weight: 600; }
+.live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-radius: 8px; background: #4a1f24; }
+.live strong::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 9px; border-radius: 50%; background: #ff5c6b; animation: blink 1.2s ease-in-out infinite; }
+.live meter { width: 180px; height: 14px; }
+@keyframes blink { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .live strong::before { animation: none; } }
 .steps > * + * { margin-top: 12px; }
 .steps > .field:not(.wide) { max-width: 412px; }

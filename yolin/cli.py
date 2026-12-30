@@ -47,6 +47,7 @@ def preview(args) -> None:
     except OSError:
         raise YolinError(f"Port {args.port} is in use. Choose another with --port") from None
     server.saver = save.Saver(server.project, server.busy)
+    server.saver.voices.address = f"http://localhost:{server.server_port}"
     stop = threading.Event()
     server.start()
     print(f"Preview: {server.url} (press Control-C to stop)", flush=True)

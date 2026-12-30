@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import threading
+import webbrowser
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -75,6 +76,7 @@ class VoiceMenu:
         self.saver = saver
         self.recording = None  # one that's been checked, until it's added. It's not on the disk
         self.lock = threading.Lock()
+        self.address = None  # where the preview is
         self.setup = {"running": False, "step": "", "error": None}
 
     def listed(self, _=None) -> dict:
@@ -92,6 +94,11 @@ class VoiceMenu:
         if storyboard.load(self.project).voice != wanted:
             write(self.project, "voice", wanted)
         return self.listed()
+
+    def open_page(self, _=None) -> None:
+        """Show this page in the usual browser, since a preview inside another app may not get the microphone."""
+        if not self.address or not webbrowser.open(f"{self.address}/#add-voice"):
+            raise YolinError("Your browser couldn't be opened. Copy this page's address into it")
 
     def download(self, _=None) -> dict:
         """Get what copies voices, while the page shows how it's going."""

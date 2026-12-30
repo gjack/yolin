@@ -55,11 +55,30 @@ export function createVoicePanel(root, opener, page) {
     picker.value = "";
   };
   const choose = button("Choose a file", () => picker.click());
+  const elsewhere = button("Record in your browser", async () => {
+    tell();
+    try {
+      await ask("/voice/open", {});
+      say("Carry on in the page that opened in your browser. The voice shows up here too when it's added.");
+    } catch (error) {
+      tell(error);
+    }
+  }, "main");
+  elsewhere.hidden = true;
   const ways = element("div", "ways");
-  ways.append(record, choose, picker);
+  ways.append(record, elsewhere, choose, picker);
+  const blocked = hidden(element("p", "note", "The microphone is blocked here, so recording needs your usual browser. If this is your usual browser, allow the microphone for this page and load it again."));
+  const meter = element("meter");
+  meter.max = 1;
+  meter.setAttribute("aria-label", "How loud you are");
+  const live = hidden(element("div", "live"), element("strong", "", "Recording. Read the text above, then press Stop."), meter);
+  const showBlocked = (isBlocked) => {
+    blocked.hidden = elsewhere.hidden = !isBlocked;
+    record.hidden = isBlocked;
+  };
   const give = hidden(element("div"),
     element("p", "", "Give it 15 to 30 seconds of one person talking, in a quiet room and close to the microphone. The voice copies the tone too, so talk the way your videos should sound. You can read this:"),
-    element("blockquote", "", TO_READ), ways);
+    element("blockquote", "", TO_READ), blocked, live, ways);
   give.classList.add("steps");
 
   // Check it and give it a name
@@ -84,7 +103,7 @@ export function createVoicePanel(root, opener, page) {
   details.classList.add("steps");
 
   const done = hidden(element("div", "steps"));
-  root.append(element("h2", "", "Add a voice"), problem, setup, give, status, details, done);
+  root.append(element("h2", "", "Add a voice"), setup, give, status, problem, details, done);
 
   async function startRecording() {
     tell();
@@ -99,24 +118,32 @@ export function createVoicePanel(root, opener, page) {
       if (mine !== asked) return;
       say();
       record.disabled = false;
-      return tell("The microphone can't be used here. Allow it if you're asked, open this page in your usual browser, or record with another app and choose the file.");
+      return showBlocked(true);
     }
     if (mine !== asked) return stream.getTracks().forEach((track) => track.stop());
     say();
     record.disabled = false;
     const parts = [];
+    const sound = new AudioContext();
+    const analyser = sound.createAnalyser();
+    sound.createMediaStreamSource(stream).connect(analyser);
+    const wave = new Float32Array(analyser.fftSize);
     const began = Date.now();
     recorder = new MediaRecorder(stream, { audioBitsPerSecond: 256000 });
     recorder.ondataavailable = ({ data }) => parts.push(data);
     const count = () => {
+      analyser.getFloatTimeDomainData(wave);
+      meter.value = Math.min(1, Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length) * 8);
       const seconds = Math.floor((Date.now() - began) / 1000);
       record.textContent = `Stop (${seconds} s)`;
       if (seconds >= LONGEST && recorder.state === "recording") recorder.stop();
     };
-    const timer = setInterval(count, 250);
+    const timer = setInterval(count, 100);
     recorder.onstop = () => {
       clearInterval(timer);
       stream.getTracks().forEach((track) => track.stop());
+      sound.close();
+      live.hidden = true;
       const { mimeType } = recorder;
       recorder = null;
       record.textContent = "Record again";
@@ -127,6 +154,7 @@ export function createVoicePanel(root, opener, page) {
     recorder.start();
     record.classList.add("recording");
     choose.disabled = true;
+    live.hidden = false;
     count();
   }
 
@@ -198,9 +226,12 @@ export function createVoicePanel(root, opener, page) {
     tell();
     try {
       showSetup(await ask("/voice"));
+      const allowed = await navigator.permissions?.query({ name: "microphone" }).catch(() => null);
+      showBlocked(!navigator.mediaDevices || allowed?.state === "denied");
       root.scrollIntoView({ block: "nearest", behavior: "smooth" });
     } catch (error) {
       tell(error);
     }
   };
+  if (location.hash === "#add-voice") opener.click();
 }
