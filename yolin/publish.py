@@ -135,7 +135,9 @@ def run(project: Path, theme: str | None = None, shape: str | None = None) -> tu
     if len(board.title) > LONGEST_TITLE:
         notes.append(f"The title has {len(board.title)} characters, and YouTube takes {LONGEST_TITLE}")
 
-    files = [out / "thumbnail.jpg"]
+    # One for each look, when there are several
+    look = "_".join(["thumbnail", *([theme] if theme != board.theme else []), *([shape] if shape != board.shape else [])])
+    files = [out / f"{look}.jpg"]
     notes += thumbnail(project, board, theme, shape, files[0])
     if ocr.available():
         notes += private("Thumbnail", "\n".join(line.text for line in ocr.read(files[0])), board.private)
