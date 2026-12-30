@@ -42,6 +42,13 @@ with chapters, and a transcript.
 bin/yolin render examples/plant-bot --scene readings --format gif
 ```
 
+Presets are named sets of choices, and several can be saved at once. `bin/yolin presets` lists
+them, and keeps your own:
+
+```bash
+bin/yolin render examples/plant-bot --preset youtube blog shorts
+```
+
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
 

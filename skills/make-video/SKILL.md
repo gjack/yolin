@@ -458,8 +458,17 @@ Check for overflowing text, overlaps and colors that are hard to read.
 | `--format` | `mp4`, `hevc`, `webm`, `gif`, `mov` | `mp4` |
 | `--scene` | The `id` of one scene | The whole video |
 | `--from`, `--to` | Seconds | The whole video |
+| `--preset` | One or more names | None |
+| `--extras` | Makes what `yolin publish` does too | Off |
 | `--quality` | `draft` (720p, 15 fps), `standard`, `high` | `standard` |
 | `--captions` | `both`, `burned`, `srt`, `off` | `both` |
+
+A preset is a named set of these choices. `yolin presets` lists them: `youtube`, `blog`, `shorts`
+and the user's own. `yolin render <project> --preset youtube blog` saves the video once for each,
+checks each one, and makes the extras if a preset has them. Anything chosen by hand comes on top.
+When the user keeps asking for the same choices, offer to keep them for all their videos, such as
+`yolin presets --save my-blog --theme paper --captions burned --about "Posts on my blog"`. Before
+saving a wide video as `shorts`, look at it in that shape with `yolin frames --shape vertical`.
 
 - `mp4` plays everywhere, so use it unless there's a reason not to. `hevc` is a smaller file for
   newer devices, and `webm` is for web pages.
