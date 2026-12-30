@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+import threading
 import urllib.request
 from functools import cache
 from pathlib import Path
@@ -59,13 +61,18 @@ def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
     return np.asarray(audio, dtype=np.float32).squeeze()
 
 
+def part_of(path: Path) -> Path:
+    """Where to write a file until it's whole. A preview and a command can be building at the same time."""
+    return path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
+
+
 def clip(text: str, voice: str, speed: float, cache_dir: Path, speak=synthesize) -> np.ndarray:
     """Return the audio for one sentence, speaking it only if it isn't cached."""
     key = json.dumps([text, voice, speed, MODEL_FILES["kokoro-v1.0.onnx"]])
     path = cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.wav"
     if not path.exists():
         cache_dir.mkdir(parents=True, exist_ok=True)
-        partial = path.with_suffix(".part")
+        partial = part_of(path)
         sf.write(partial, speak(text, voice, speed), RATE, format="WAV", subtype="FLOAT")
         partial.rename(path)
     return sf.read(path, dtype="float32")[0]

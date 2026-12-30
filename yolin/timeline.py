@@ -93,7 +93,7 @@ def soundtrack(project: Path, board: storyboard.Storyboard, timeline: dict, clip
 
 
 def write_sound(path: Path, audio: np.ndarray) -> None:
-    part = path.with_suffix(".part")
+    part = voice.part_of(path)
     sf.write(part, audio, voice.RATE, format="WAV", subtype="PCM_16")
     os.replace(part, path)
 
@@ -123,8 +123,9 @@ def build(project: Path, speak=voice.synthesize, music_level: str = "on") -> dic
     cache = project / "cache"
     # So that changing only the music counts as changing the video
     timeline["sound"] = hashlib.sha256((cache / sound_file("on")).read_bytes()).hexdigest()[:20]
-    (cache / "timeline.part").write_text(json.dumps(timeline, indent=1))
-    os.replace(cache / "timeline.part", cache / "timeline.json")
+    part = voice.part_of(cache / "timeline.json")
+    part.write_text(json.dumps(timeline, indent=1))
+    os.replace(part, cache / "timeline.json")
     return timeline
 
 
