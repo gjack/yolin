@@ -6,7 +6,7 @@ from typing import Annotated, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from yolin import brand, code, custom, diagram, media
+from yolin import code, custom, diagram, media
 
 
 class Model(BaseModel):
@@ -72,7 +72,7 @@ class MediaProps(Model):
 
 
 class ClosingProps(Model):
-    """Without a name, it's the user's own brand (yolin/brand.py)."""
+    """Without a name, it's one of the user's brands. The storyboard fills it in, since it knows which."""
 
     name: str | None = Field(None, max_length=60)
     logo: str | None = None
@@ -112,7 +112,7 @@ COMPONENTS: dict[str, Component] = {
     "stat": Component(StatProps, {"count-up", "note"}),
     "stats": Component(StatsProps, {"count-up", "note"}, "items"),
     "summary": Component(SummaryProps, {"next"}, "items"),
-    "closing": Component(ClosingProps, {"links"}, prepare=brand.closing),
+    "closing": Component(ClosingProps, {"links"}),
     "media": Component(MediaProps, {"zoom", "zoom-out"}, prepare=with_media),
 }
 

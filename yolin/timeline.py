@@ -122,7 +122,7 @@ def build(project: Path, speak=voice.synthesize, music_level: str = "on") -> dic
     timeline = arrange(board, [[len(c) / voice.RATE for c in scene] for scene in clips])
     timeline["style"] = has_style
     if board.corner:
-        timeline["corner"] = brand.corner(project, board.corner)
+        timeline["corner"] = brand.corner(project, board.corner, board.brand)
 
     for name, level in MUSIC_LEVELS.items():
         if name == music_level or name == "on":
