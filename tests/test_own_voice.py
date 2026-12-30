@@ -121,6 +121,16 @@ class OwnVoiceTest(unittest.TestCase):
         self.assertEqual([f.suffix for f in (self.project / "cache" / "voice").iterdir()], [".wav"] * 4)
         self.assertNotIn(str(own_voice.FOLDER), (self.project / "cache" / "timeline.json").read_text())
 
+    def test_a_change_stops_the_reading(self):
+        self.add()
+        with self.assertRaises(own_voice.Interrupted), contextlib.redirect_stdout(io.StringIO()):
+            self.build("Zero.")
+            (self.project / "storyboard.json").write_text((self.project / "storyboard.json").read_text().replace(
+                '{"text": "Zero."}', '{"text": "One."}, {"text": "Two."}, {"text": "Three."}'))
+            timeline.build(self.project, stale=lambda: True)
+        self.assertEqual(len(list((self.project / "cache" / "voice").iterdir())), 2)  # what was read is kept, and no parts
+        self.assertIsNone(own_voice.progress)
+
     def test_another_recording_means_reading_it_all_again(self):
         self.add()
         before = voice.place("One.", "me", 1, self.project)
@@ -262,15 +272,16 @@ class OwnVoiceTest(unittest.TestCase):
                 page.get_by_role("alert").get_by_text("It needs 6 to 40").wait_for()  # too short
                 self.assertFalse(page.get_by_text("Recording. Read the text").is_visible())
                 page.get_by_label("Recording", exact=True).set_input_files(self.recording)
-                add = page.get_by_role("button", name="Add the voice")
+                add = page.get_by_role("button", name="Add and use in this video")
                 add.wait_for()
                 self.assertEqual(page.get_by_label("What it says").input_value(), "What it says.")
                 page.get_by_label("Name").fill("My voice")
                 self.assertTrue(add.is_disabled())
                 page.get_by_label("This is my voice").check()
                 add.click()
-                page.get_by_role("button", name="Use it in this video").click()
-                until(lambda: chosen.input_value() == "my-voice" and page.locator("#message").is_hidden())
+                page.get_by_text("My voice is ready. Press Play").wait_for()
+                self.assertEqual(chosen.input_value(), "my-voice")
+                self.assertTrue(page.locator("#add-voice").is_hidden())
                 self.assertEqual(json.loads((self.project / "storyboard.json").read_text())["voice"], "my-voice")
                 self.assertEqual(problems, [])
         finally:
@@ -305,7 +316,7 @@ class CopierTest(unittest.TestCase):
             with mock.patch.object(own_voice, "PYTHON", Path(sys.executable)):  # which doesn't have what it needs
                 with self.assertRaisesRegex(YolinError, "couldn't be copied:\n(.|\n)*mlx_audio"):
                     own_voice.ask({"jobs": []})
-            self.assertEqual(os.listdir(folder), ["ready"])
+            self.assertEqual(os.listdir(folder), ["ready"])  # nothing is left behind
 
 
 if __name__ == "__main__":

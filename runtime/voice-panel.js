@@ -1,6 +1,6 @@
 // The "Add a voice" panel in the preview. The server does the work (yolin/choose.py), all on this computer.
 
-import { ask, element, title } from "./parts.js";
+import { ask, element } from "./parts.js";
 import { button, field } from "./save-panel.js";
 
 const LONGEST = 38; // seconds
@@ -94,7 +94,7 @@ export function createVoicePanel(root, opener, page) {
   permission.type = "checkbox";
   const agree = element("label", "check");
   agree.append(permission, "This is my voice, or the person said yes to copying it");
-  const add = button("Add the voice", addVoice, "main");
+  const add = button("Add and use in this video", addVoice, "main");
   const allow = () => (add.disabled = !permission.checked || !name.value.trim() || !words.value.trim());
   permission.onchange = name.oninput = words.oninput = allow;
   const wordsField = field("What it says. Correct anything that's wrong, since it helps to copy the voice", words);
@@ -102,14 +102,13 @@ export function createVoicePanel(root, opener, page) {
   const details = hidden(element("div"), player, notes, wordsField, field("Name", name), agree, add);
   details.classList.add("steps");
 
-  const done = hidden(element("div", "steps"));
-  root.append(element("h2", "", "Add a voice"), setup, give, status, problem, details, done);
+  root.append(element("h2", "", "Add a voice"), setup, give, status, problem, details);
 
   async function startRecording() {
     tell();
     const mine = ++asked;
     record.disabled = true;
-    done.hidden = details.hidden = true;
+    details.hidden = true;
     say("Waiting for the microphone. Allow it if you're asked. If nothing happens, record with another app and choose the file.");
     let stream;
     try {
@@ -161,7 +160,7 @@ export function createVoicePanel(root, opener, page) {
   async function check(file) {
     asked += 1;
     tell();
-    done.hidden = details.hidden = true;
+    details.hidden = true;
     record.disabled = choose.disabled = true;
     say("Listening to the recording…");
     try {
@@ -191,12 +190,8 @@ export function createVoicePanel(root, opener, page) {
       details.hidden = true;
       player.pause();
       name.value = "";
-      const use = button("Use it in this video", () => {
-        done.hidden = true;
-        page.use(answer.added);
-      }, "main");
-      done.replaceChildren(element("p", "", `"${title(answer.added)}" is now in the Voice menu, for this and your other videos.`), use);
-      done.hidden = false;
+      close();
+      page.use(answer.added);
     } catch (error) {
       tell(error);
       allow();
@@ -215,14 +210,18 @@ export function createVoicePanel(root, opener, page) {
     }
   }
 
+  function close() {
+    root.hidden = true;
+    opener.setAttribute("aria-expanded", "false");
+    asked += 1;
+    record.disabled = false;
+    recorder?.stop();
+  }
+
   opener.onclick = async () => {
-    root.hidden = !root.hidden;
-    opener.setAttribute("aria-expanded", String(!root.hidden));
-    if (root.hidden) {
-      asked += 1;
-      record.disabled = false;
-      return recorder?.stop();
-    }
+    if (!root.hidden) return close();
+    root.hidden = false;
+    opener.setAttribute("aria-expanded", "true");
     tell();
     try {
       showSetup(await ask("/voice"));
