@@ -3,6 +3,8 @@
   "theme": "midnight",
   "voice": "af_heart",
   "music": { "track": "calm", "volume": 0.12 },
+  "description": "How my plant-watering bot measures the soil, and decides when to water.",
+  "thumbnail": { "component": "title", "props": { "heading": "A bot that waters my plants", "media": "inputs/dashboard.png" } },
   "scenes": [
     {
       "id": "title",
