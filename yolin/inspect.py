@@ -123,6 +123,12 @@ def place(project: Path, path: Path) -> Path:
 def describe(project: Path, path: Path) -> list[str]:
     """Lines about one input. For a clip, also save a sheet of its main moments."""
     name, kind = path.relative_to(project), path.suffix.lower()
+    if kind in media.SOUNDS:
+        try:
+            about = media.about_sound(path)
+        except YolinError as error:
+            return [f"{name}: can't be read. {str(error).splitlines()[-1]}"]
+        return [f"{name}: sound, {clock(about.pop('duration'))} long", *(f"  {key}: {value}" for key, value in about.items())]
     if kind not in media.IMAGES | media.VIDEOS:
         try:
             return [f"{name}: text, {len(path.read_text().split())} words"]

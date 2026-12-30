@@ -141,7 +141,19 @@ class Music(Model):
     tempo: int | None = Field(None, ge=50, le=150)  # beats a minute. Each mood has its own
     energy: Literal[music.ENERGIES] | None = None  # how much is playing. Usually medium
     variation: int = Field(1, ge=1, le=99)  # another one gives the same mood a new tune
+    file: str | None = None  # the user's own, in inputs, instead of a track
+    start: float = Field(0, ge=0)  # where in the file to begin, in seconds
+    credit: str | None = None  # what the file's license asks to say
     volume: float = Field(0.12, ge=0, le=1)  # loudness compared with the voice
+
+    @model_validator(mode="after")
+    def check_file(self):
+        composed = self.model_fields_set & {"track", "tempo", "energy", "variation"}
+        if self.file and composed:
+            raise ValueError(f"{', '.join(sorted(composed))} can't go with a file, which is already composed")
+        if not self.file and (self.start or self.credit):
+            raise ValueError("start and credit are for a music file")
+        return self
 
 
 class Sounds(Model):

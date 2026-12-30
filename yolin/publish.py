@@ -51,6 +51,8 @@ def description(board: storyboard.Storyboard, timeline: dict) -> str:
     parts = [board.description.strip()] if board.description else []
     if not chapter_problems(timeline):
         parts.append("\n".join(f"{stamp(start)} {name}" for start, name in chapters(timeline)))
+    if board.music and board.music.credit:
+        parts.append(f"Music: {board.music.credit}")
     return "\n\n".join(parts) + "\n" if parts else ""
 
 
@@ -144,6 +146,8 @@ def run(project: Path, theme: str | None = None, shape: str | None = None) -> tu
 
     if problems := chapter_problems(timeline):
         notes.append(f"No chapters in the description: {'; '.join(problems)}")
+    if board.music and board.music.file and not board.music.credit:
+        notes.append(f"{board.music.file} has no credit. Give the music a 'credit' if its license asks for one")
     if not board.description:
         notes.append("The storyboard has no 'description'")
     for name, text in (("description.txt", description(board, timeline)), ("transcript.md", transcript(timeline))):

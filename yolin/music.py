@@ -1,10 +1,13 @@
 """Background music, composed in code so there's nothing to license or credit."""
 
+import subprocess
 from functools import cache
+from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
 
+from yolin import YolinError, media
 from yolin.voice import RATE
 
 BAR = 4.0  # seconds per chord
@@ -278,6 +281,45 @@ def compose(track: str, samples: int, tempo: float | None = None, energy: str | 
     made = arrange(MOODS[track], samples / RATE, tempo, energy or "medium", variation, list(changes))
     made = np.pad(made, ((0, max(0, samples - len(made))), (0, 0)))[:samples]
     return (made * audible(calm_loop()) / audible(made)).astype(np.float32)
+
+
+def from_file(path: Path, samples: int, start: float = 0) -> np.ndarray:
+    """A music file as loud as the composed tracks, repeated if it's shorter than the video."""
+    if path.suffix.lower() not in media.SOUNDS:
+        raise YolinError(f"'{path.name}' isn't a supported music file ({', '.join(sorted(media.SOUNDS))})")
+    length = media.about_sound(path)["duration"]
+    if start and start >= length - 1:
+        raise YolinError(f"The music can't start at {start:g} seconds, because {path.name} is {length:.0f} seconds long")
+    wanted = samples / RATE + 60  # with some to spare, in case it starts with silence
+    done = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(start), "-i", str(path), "-vn", "-ac", "2", "-ar", str(RATE),
+                           "-t", str(wanted), "-f", "f32le", "-"], capture_output=True)
+    if done.returncode:
+        raise YolinError(f"{path.name} can't be read:\n{done.stderr.decode().strip()[-500:]}")
+    audio = np.frombuffer(done.stdout, np.float32).reshape(-1, 2)
+    loud = np.flatnonzero(np.abs(audio).max(axis=1) > 0.003) if len(audio) else []
+    if not len(loud):
+        raise YolinError(f"{path.name} is silent" + (f" after {start:g} seconds" if start else ""))
+    audio = audio[loud[0]:loud[-1] + 1]  # without the silence around it, which would leave gaps
+    if len(audio) < 2 * RATE:
+        raise YolinError(f"{path.name} is too short for music. It needs at least 2 seconds")
+    made = repeat(audio, samples)
+    return (made * audible(calm_loop()) / audible(made)).astype(np.float32)
+
+
+def repeat(audio: np.ndarray, samples: int) -> np.ndarray:
+    """Play a piece again and again, each time fading in over the end of the last."""
+    if len(audio) >= samples:
+        return audio[:samples]
+    blend = min(2 * RATE, len(audio) // 4)
+    out = np.zeros((samples, 2), np.float32)
+    rise = np.sin(np.linspace(0, np.pi / 2, blend))[:, None]
+    for at in range(0, samples, len(audio) - blend):
+        part = audio.copy()
+        if at:
+            part[:blend] *= rise
+        part[-blend:] *= rise[::-1]
+        out[at:at + len(part)] += part[:samples - at]
+    return out
 
 
 def audible(audio: np.ndarray) -> float:
