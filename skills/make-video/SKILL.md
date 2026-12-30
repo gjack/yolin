@@ -443,9 +443,31 @@ as the composed tracks, and repeats if it's shorter than the video.
 | `mono` | Black and white with yellow, square corners | High contrast, code, minimal videos |
 | `aurora` | Dark with colorful gradients, livelier motion | Launches, YouTube |
 
-Suggest one that fits the content, and let the user choose. They can switch themes in the
+The user's own themes work in the same way, and `yolin themes` lists them. Suggest one that fits
+the content, and let the user choose. They can switch themes in the
 preview without rebuilding anything. If a chart needs its colors told apart at a glance, avoid
 `mono`, where they're yellow and shades of gray.
+
+### Making a theme
+
+When the user describes a look, shows a screenshot or names a website or brand, make a theme for
+all their videos:
+
+1. `yolin themes --new forest --like daylight` copies the closest theme, light or dark, to a file
+   in `~/.config/yolin/themes/` and says where. Name it after the look, not the video.
+2. Change the values in that file. Take colors from what the user gave you, and say which ones you
+   chose yourself. Keep every variable. Other rules can follow them, as in `aurora.css`, but not
+   animations or anything from the web.
+3. `yolin themes --check forest` finds text that's hard to read, chart colors that look alike, also
+   to color-blind people, and fonts that aren't on this computer. Fix everything it finds. Change
+   how light or dark a color is before changing its hue, so it still looks like the brand.
+4. Look at it with `yolin frames <project> --theme forest`, on a video with code, charts or
+   pictures. Show the user, and use it by putting its name in the storyboard's `theme`.
+
+An open preview shows changes to the file right away, and lists the theme in its **Theme** menu.
+Fonts have to be on the computer already. Changing a theme changes every video that uses it, the
+next time it's saved, so for one video use `style.css` instead. `yolin themes --remove forest`
+deletes one: ask first, since videos that use it stop working until they get another theme.
 
 ## Shapes
 
