@@ -10,7 +10,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 
 ## Steps
 
-1. **Gather.** Run `yolin brand` to see the user's usual choices (see The user's brand). Put the project in the user's own folder, never inside the plugin:
+1. **Gather.** Run `yolin brands` to see the user's usual choices (see The user's brands). Put the project in the user's own folder, never inside the plugin:
    `<name>/inputs/` for screenshots, GIFs and recordings, `<name>/storyboard.json`, and
    optionally `<name>/style.css` and `<name>/scenes/`. Run `yolin inspect <project>`, then
    look at every image and at the pictures it saves of each clip. Read the notes, and the
@@ -100,7 +100,8 @@ that's late or missing. `yolin review <project>` does it again without saving.
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none. See Music |
 | `sounds` | `{"pack": "subtle"}`, or `null` for none. See Sound effects |
-| `corner` | `top-left` or `top-right`, to keep the user's logo there. See The user's brand |
+| `brand` | Which of the user's brands, or leave it out for the usual one |
+| `corner` | `top-left` or `top-right`, to keep the user's logo there. See The user's brands |
 | `private` | Names and other words that must never show. See The final check |
 | `description` | What goes under the video where it's posted. See Posting it |
 | `thumbnail` | `component` and `props`, like a scene. See Posting it |
@@ -118,7 +119,7 @@ far into the sentence), `pause` (seconds of silence afterwards) and `say`.
 | `summary` | `items` (1 to 5 of `text`, `note`), `heading`, `next` (a link or next step) | `item-1`..., `next` |
 | `media` | `media`, `heading`, `zoom` (`x` and `y` from 0 to 1, and `scale`) | `zoom`, `zoom-out` |
 
-| `closing` | Nothing, to use the user's brand, or `name`, `logo`, `message`, `links`. See The user's brand | `links` |
+| `closing` | Nothing, to use the user's brand, or `name`, `logo`, `message`, `links`. See The user's brands | `links` |
 
 End most videos with a `summary` or a `title`. A summary repeats the main points in a few
 words each, and adds nothing new. `${CLAUDE_PLUGIN_ROOT}/examples/everything` has every kind
@@ -474,31 +475,44 @@ Fonts have to be on the computer already. Changing a theme changes every video t
 next time it's saved, so for one video use `style.css` instead. `yolin themes --remove forest`
 deletes one: ask first, since videos that use it stop working until they get another theme.
 
-## The user's brand
+## The user's brands
 
-`yolin brand` shows the user's name, logo, message and links, and their usual `theme`, `voice`,
-`music` and `corner`. For a new video, write those usual choices in its storyboard, unless the
-user asks for something else or the video isn't for them. When there's no brand yet, don't bring
-it up before their first video is done. Then offer to set one up:
+A brand is a name, logo, message and links for closing screens, and the usual `theme`, `voice`,
+`music` and `corner` for new videos. `yolin brands` lists them. Most people have one.
 
-`yolin brand --name "Ada Fern" --logo fern.png --links ada.example --message "Thanks for watching"`
+For a new video, write the brand's usual choices in the storyboard, unless the user asks for
+something else or the video isn't for them. With more than one brand, use the one that fits what
+they asked for, say which, and write it in `brand`, so the video keeps it. When there's none yet,
+don't bring it up before their first video is done. Then offer to set one up:
 
-- Only what you name changes. An empty text, or `--links` with nothing after it, removes a detail.
+`yolin brands --name "Ada Fern" --logo fern.png --links ada.example --message "Thanks for watching"`
+
+- With the same command, only what you name changes. An empty text, or `--links` with nothing
+  after it, removes a detail.
+- `yolin brands knitting --name "Fern Knits"` makes another, or changes it if it's there. Without
+  a brand's name, the command is about the usual one. `yolin brands knitting --usual` changes which
+  one that is, for every video that has no `brand`.
+- `yolin brands --remove knitting` deletes one, with its logo. Ask first, since videos that use it
+  stop working until they get another.
 - `--ring` puts a thin ring in the theme's color around a round logo. Use it when the logo is hard
   to see on the theme's background. A picture with a clear background works best.
 - Ask before adding a logo, address or name that the user didn't give you for this.
+- Show the user the closing screen in the preview before saying it's done.
 
 A `closing` scene with no `props` shows the brand. Its `message` and `links` can be changed for
-one video. One with a `name` is for somebody else, so it takes nothing from the brand, and its
-`logo` is a file in `inputs`. Offer a closing scene for videos that will be posted, after the
+one video. One with a `name` is for somebody else, so it takes nothing from the user's brands, and
+its `logo` is a file in `inputs`. Offer a closing scene for videos that will be posted, after the
 `summary`, with one short sentence such as "Thanks for watching." The cue `links` brings in the
 links. It stays 2.5 seconds after the last word, or as long as that sentence's `pause`. For
 YouTube's own end screen, which needs 5 to 20 seconds, use a longer `pause`.
 
+The user can also switch with the **Brand** menu in the preview. It's there when they have more
+than one and the video shows one. It writes `brand` in the storyboard, and nothing else.
+
 Set `corner` only if the user wants the logo there all the time. It leaves during the closing scene.
 
-The brand is kept in `~/.config/yolin/brand/`, only on the user's computer. Never copy it into the
-plugin, an example or anything shared. Changing it changes the closing scene of every video that
+Brands are kept in `~/.config/yolin/brands/`, only on the user's computer. Never copy them into the
+plugin, an example or anything shared. Changing one changes the closing scene of every video that
 uses it, the next time it's saved.
 
 ## Shapes
