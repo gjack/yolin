@@ -534,9 +534,10 @@ download if it's needed. Choosing a voice changes `voice` in the storyboard, so 
 before you edit it. A preview inside another app, such as Claude's own browser pane, usually can't
 use the microphone, so there the page offers to open itself in the user's browser.
 
-- A minute of narration takes about a minute the first time. After that, only scenes whose
+- A minute of narration takes one to two minutes the first time. After that, only scenes whose
   words changed are read again, since the sentences of a scene are read together to sound natural.
-- Yolin listens to every sentence and tries up to three times when a word is wrong. If it still
+- Yolin listens to every sentence and tries up to four times when a word is wrong, a
+  sentence is rushed, or there's a pause in the middle of a phrase. If it still
   is, building prints "This may be read wrongly". Tell the user which ones to listen to. It's
   sometimes the listening that's wrong. Otherwise, set `say` on that sentence with a spelling that
   sounds right, or change the words with the user's OK.
