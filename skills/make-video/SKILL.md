@@ -98,7 +98,7 @@ that's late or missing. `yolin review <project>` does it again without saving.
 | `voice` | A Kokoro voice, `af_heart` by default. `am_michael` is a male option |
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
-| `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none |
+| `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none. See Music |
 | `sounds` | `{"pack": "subtle"}`, or `null` for none. See Sound effects |
 | `private` | Names and other words that must never show. See The final check |
 | `description` | What goes under the video where it's posted. See Posting it |
@@ -393,6 +393,30 @@ export default function (scene, { data, media }) {
   how it moves with `--at`, a few tenths of a second apart.
 
 `${CLAUDE_PLUGIN_ROOT}/examples/custom-scenes/` has two complete scenes.
+
+## Music
+
+Music is composed for each video, so there's nothing to license or credit. It builds up at the
+start, changes when the scenes do, gets quieter while the voice speaks and ends with the video.
+
+| Track | Sounds like | Good for |
+|---|---|---|
+| `calm` | Soft and slow (the default) | Anything |
+| `warm` | Electric piano, medium pace | Personal stories |
+| `upbeat` | Bright and quick, with a beat | Launches, demos |
+| `focused` | Steady, a little serious | Code and how things work |
+| `dreamy` | Slow bells, lots of echo | Ideas, slow scenes with pictures |
+| `playful` | Marimba and finger snaps | Light or funny topics |
+| `dramatic` | Dark strings, deep drums | Problems, big reveals |
+
+- `tempo` is 50 to 150 beats a minute, and moves a little so that the music fits the video. Each
+  track has its own.
+- `energy` is `low` (never drums), `medium` or `high`. When people have to follow something hard,
+  use `low`.
+- `variation`, from 1 to 99, gives the same track another tune. Change it when the user likes the
+  mood but not the melody.
+- You can't hear the result, so say so, and let the user listen in the preview. When they can't
+  choose, suggest two that fit the topic.
 
 ## Themes
 
