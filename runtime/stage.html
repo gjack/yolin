@@ -56,6 +56,7 @@
   }
 
   async function start() {
+    document.documentElement.classList.toggle("clear", options.get("clear") === "1");
     const timeline = await (await fetch(`/project/cache/${options.get("timeline") || "timeline"}.json`)).json();
     const name = options.get("shape") || timeline.shape;
     shape = { name, ...timeline.shapes[name] };
@@ -64,7 +65,7 @@
     fit();
     if (timeline.style) styleLink = await addStyles("/project/style.css");
     await setTheme(options.get("theme") || timeline.theme);
-    const player = await createPlayer(stage, timeline, shape);
+    const player = await createPlayer(stage, timeline, shape, options.get("only"));
     player.captions.setVisible(options.get("captions") !== "0");
     return {
       ...player,

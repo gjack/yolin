@@ -66,7 +66,8 @@ def render(args) -> None:
     from yolin import record
 
     options = record.Options(theme=args.theme, shape=args.shape, resolution=args.resolution,
-                             fps=args.fps, quality=args.quality, captions=args.captions)
+                             fps=args.fps, quality=args.quality, captions=args.captions,
+                             format=args.format, scene=args.scene, start=args.start, end=args.end)
     started = time.time()
 
     def report(done, total):
@@ -78,9 +79,14 @@ def render(args) -> None:
         print("\r", end="")
     print(f"Saved in {time.time() - started:.0f} seconds:")
     for file in files:
-        print(f"  {file}")
-    if args.check:
+        size = file.stat().st_size / 1e6
+        print(f"  {file}" + (f" ({size:.1f} MB)" if size >= 0.1 else ""))
+    if not args.check:
+        return
+    if record.reviewable(args.project, files[0]):
         review(args)
+    else:
+        print("Only whole videos with sound and a background are checked, so look through this one yourself")
 
 
 def review(args) -> None:
@@ -126,8 +132,14 @@ def main() -> None:
     save = command("render", render, "Save as a video")
     save.add_argument("--theme", choices=storyboard.THEMES, help="default: the storyboard's theme")
     save.add_argument("--shape", choices=SHAPES, help="default: the storyboard's shape")
-    save.add_argument("--resolution", choices=("720p", "1080p", "4k"), default="1080p")
-    save.add_argument("--fps", type=int, choices=(30, 60), default=30)
+    save.add_argument("--resolution", choices=("540p", "720p", "1080p", "4k"), help="default: 1080p, or 540p for a GIF")
+    save.add_argument("--fps", type=int, choices=(15, 30, 60), help="default: 30, or 15 for a GIF")
+    save.add_argument("--format", choices=("mp4", "hevc", "webm", "gif", "mov"), default="mp4",
+                      help="mp4 plays everywhere, hevc is smaller, webm is for web pages, gif is silent, "
+                           "and mov has a clear background, for video editors")
+    save.add_argument("--scene", help="save only this scene")
+    save.add_argument("--from", dest="start", type=float, metavar="SECONDS", help="save only a part, from here")
+    save.add_argument("--to", dest="end", type=float, metavar="SECONDS", help="and up to here")
     save.add_argument("--quality", choices=("draft", "standard", "high"), default="standard",
                       help="draft is a quick check at 720p and 15 fps")
     save.add_argument("--captions", choices=("both", "burned", "srt", "off"), default="both",

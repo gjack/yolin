@@ -105,13 +105,14 @@ def same_video(first: dict, second: dict) -> bool:
     return shown(first) == shown(second)
 
 
-def to_srt(timeline: dict) -> str:
-    """Return the narration as subtitles."""
+def to_srt(timeline: dict, start: float = 0, end: float = math.inf) -> str:
+    """Return the narration as subtitles, for the whole video or a part of it."""
     def stamp(seconds: float) -> str:
         ms = round(seconds * 1000)
         return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
 
-    sentences = [s for scene in timeline["scenes"] for s in scene["sentences"]]
+    sentences = [{**s, "start": max(s["start"], start) - start, "end": min(s["end"], end) - start}
+                 for scene in timeline["scenes"] for s in scene["sentences"] if s["end"] > start and s["start"] < end]
     return "\n".join(
         f"{n}\n{stamp(s['start'])} --> {stamp(s['end'])}\n{s['text']}\n"
         for n, s in enumerate(sentences, 1)
