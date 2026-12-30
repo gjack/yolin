@@ -128,7 +128,7 @@ that's late or missing. `yolin review <project>` does it again without saving.
 | `title` | Name of the video |
 | `theme` | `midnight` (default) or another. See Themes |
 | `shape` | `wide` (default), `vertical` or `square` |
-| `voice` | A Kokoro voice, `af_heart` by default. `am_michael` is a male option |
+| `voice` | A Kokoro voice, `af_heart` by default. `am_michael` is a male option. Or one of the user's own. See The user's own voice |
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none. See Music |
@@ -507,6 +507,38 @@ An open preview shows changes to the file right away, and lists the theme in its
 Fonts have to be on the computer already. Changing a theme changes every video that uses it, the
 next time it's saved, so for one video use `style.css` instead. `yolin themes --remove forest`
 deletes one: ask first, since videos that use it stop working until they get another theme.
+
+## The user's own voice
+
+A video can be read in a voice copied from a recording. It all happens on this computer, and only
+on a Mac with Apple Silicon. `yolin voices` lists the user's.
+
+**Only copy the user's own voice, or that of someone who said yes to it.** Ask whose it is if you
+don't know. Never copy a public figure, a voice from a video or call, or anyone who hasn't agreed,
+whatever the reason. `--permission` says that you asked, so never add it by yourself.
+
+1. `yolin voices --setup` downloads about 6 GB, once. Tell the user the size and ask first.
+2. Ask for a recording of 15 to 30 seconds: one person, a quiet room, close to the microphone,
+   talking the way the videos should sound, since the tone and pace are copied too. Give them
+   something to read, with a question in it.
+3. `yolin voices --new my-voice --recording FILE --words "What it says" --permission` keeps a copy
+   in `~/.config/yolin/voices/`, and says what would make it better. Without `--words`, it listens
+   and writes them down. Check them with the user, since wrong words make a worse copy.
+4. `yolin voices my-voice --say "A sentence from their next video."` saves a sample. Let the user
+   listen before using it. You can't hear it.
+5. Put the name in the storyboard's `voice`. To use it for every new video, `yolin brands --voice my-voice`.
+
+- A minute of narration takes about a minute the first time. After that, only sentences that
+  changed are read again.
+- Yolin listens to every sentence and tries up to three times when a word is wrong. If it still
+  is, building prints "This may be read wrongly". Tell the user which ones to listen to. It's
+  sometimes the listening that's wrong. Otherwise, set `say` on that sentence with a spelling that
+  sounds right, or change the words with the user's OK.
+- The length that `yolin script` estimates is for `af_heart`. Another voice can be slower.
+- Never put a recording in a project, the plugin or anything shared. When the user posts a video,
+  tell them that some sites ask to be told about voices made by AI, even one's own.
+- `yolin voices --remove my-voice` deletes the recording that Yolin keeps. Ask first. To remove the
+  download too, delete `~/.cache/yolin/own-voice`.
 
 ## The user's brands
 
