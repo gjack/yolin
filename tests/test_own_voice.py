@@ -237,7 +237,30 @@ class OwnVoiceTest(unittest.TestCase):
                         page.wait_for_timeout(100)
 
                 until(lambda: chosen.input_value() == "other" and page.locator("#message").is_hidden())
+                # A stand-in for the microphone: it's blocked the first time, then hums.
+                page.evaluate("""() => { let asked = 0; navigator.mediaDevices.getUserMedia = async () => {
+                    if (!asked++) throw new DOMException("No", "NotAllowedError");
+                    const context = new AudioContext(), tone = context.createOscillator(), out = context.createMediaStreamDestination();
+                    tone.connect(out); tone.start(); return out.stream; } }""")
                 page.get_by_role("button", name="Add a voice").click()
+                page.get_by_role("button", name="Record", exact=True).click()
+                with mock.patch.object(choose.webbrowser, "open", return_value=True) as opened:
+                    server.saver.voices.address = server.url
+                    page.get_by_role("button", name="Record in your browser").click()
+                    page.get_by_text("Carry on in the page").wait_for()
+                    opened.assert_called_once_with(f"{server.url}/#add-voice")
+                self.assertFalse(page.get_by_role("button", name="Record", exact=True).is_visible())
+                page.goto("about:blank")
+                page.add_init_script("""navigator.mediaDevices.getUserMedia = async () => {
+                    const context = new AudioContext(), tone = context.createOscillator(), out = context.createMediaStreamDestination();
+                    tone.connect(out); tone.start(); return out.stream; }""")
+                page.goto(f"{server.url}/#add-voice")  # as it opens in the browser
+                page.get_by_role("button", name="Record", exact=True).click()
+                page.get_by_text("Recording. Read the text").wait_for()
+                page.wait_for_timeout(700)
+                page.get_by_role("button", name="Stop").click()
+                page.get_by_role("alert").get_by_text("It needs 6 to 40").wait_for()  # too short
+                self.assertFalse(page.get_by_text("Recording. Read the text").is_visible())
                 page.get_by_label("Recording", exact=True).set_input_files(self.recording)
                 add = page.get_by_role("button", name="Add the voice")
                 add.wait_for()
