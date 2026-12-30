@@ -10,7 +10,7 @@ scenes written for one video, in five themes. Private details in screenshots and
 be blurred. Videos can be wide, vertical or square, with eight transitions between
 scenes, camera moves, and effects such as typewriter text, highlighter strokes and rings
 timed to the narration, with their own sound effects. The music is composed for each video,
-in seven moods. Progress is tracked in the issues.
+in seven moods, or comes from a file of yours. Progress is tracked in the issues.
 
 ## Try the sample
 

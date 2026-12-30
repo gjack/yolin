@@ -396,7 +396,7 @@ export default function (scene, { data, media }) {
 
 ## Music
 
-Music is composed for each video, so there's nothing to license or credit. It builds up at the
+Usually, music is composed for each video, so there's nothing to license or credit. It builds up at the
 start, changes when the scenes do, gets quieter while the voice speaks and ends with the video.
 
 | Track | Sounds like | Good for |
@@ -417,6 +417,17 @@ start, changes when the scenes do, gets quieter while the voice speaks and ends 
   mood but not the melody.
 - You can't hear the result, so say so, and let the user listen in the preview. When they can't
   choose, suggest two that fit the topic.
+
+To use the user's own music, put the file in `inputs/`:
+`{"file": "inputs/song.mp3", "start": 12, "credit": "Song by Ada Fern, CC BY 4.0"}`. It gets as loud
+as the composed tracks, and repeats if it's shorter than the video.
+
+- `start` is where in the file to begin, in seconds, and `volume` works as usual. `track`, `tempo`,
+  `energy` and `variation` don't go with a file.
+- Ask where the music comes from, and whether they may use it in a video they post. Owning a song or
+  paying to stream it isn't enough. Don't download music yourself.
+- `yolin inspect` shows what the file says about its title, artist and license. Use it to write the
+  `credit`, and show it to the user. Never guess a license. The credit goes in `description.txt`.
 
 ## Themes
 
@@ -490,6 +501,7 @@ Check for overflowing text, overlaps and colors that are hard to read.
 | `--extras` | Makes what `yolin publish` does too | Off |
 | `--quality` | `draft` (720p, 15 fps), `standard`, `high` | `standard` |
 | `--captions` | `both`, `burned`, `srt`, `off` | `both` |
+| `--music` | `on`, `quieter` (half as loud), `off` | `on` |
 
 A preset is a named set of these choices. `yolin presets` lists them: `youtube`, `blog`, `shorts`
 and the user's own. `yolin render <project> --preset youtube blog` saves the video once for each,
@@ -516,7 +528,8 @@ saving a wide video as `shorts`, look at it in that shape with `yolin frames --s
 
 - `thumbnail.jpg`, in 4K and small enough for YouTube. By default it's the first scene, with
   larger text and no captions.
-- `description.txt`, to paste under the video: the storyboard's `description`, then the chapters.
+- `description.txt`, to paste under the video: the storyboard's `description`, the chapters and any
+  music credit.
 - `transcript.md`, the narration under the name of each chapter, for a blog post.
 
 Before running it:
