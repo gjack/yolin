@@ -514,7 +514,7 @@ deletes one: ask first, since videos that use it stop working until they get ano
 The user can read the script themself. Yolin finds each sentence in the recording, so captions and
 animations follow it. It happens on this computer, and needs a Mac with Apple Silicon.
 
-The easiest way is **Record it yourself** in the preview. It shows the script scene by scene, with a
+The easiest way is **Read the script yourself** in the preview. It shows the script scene by scene, with a
 button to record each one, and takes a file with the whole script too. It offers the download if it's
 needed (about 1 GB, once, and nothing more if copied voices are set up). With files instead:
 
@@ -557,7 +557,7 @@ whatever the reason. `--permission` says that you asked, so never add it by your
 5. Put the name in the storyboard's `voice`. To use it for every new video, `yolin brands --voice my-voice`.
 
 The user can do all of this in the preview too: the **Voice** menu has their voices and Yolin's
-English ones, and **Your voices** removes one, or takes a recording from the microphone or a file, and offers the
+English ones, and **Add a voice** takes a recording from the microphone or a file, removes voices, and offers the
 download if it's needed. Choosing a voice changes `voice` in the storyboard, so read the file again
 before you edit it. A preview inside another app, such as Claude's own browser pane, usually can't
 use the microphone, so there the page offers to open itself in the user's browser.
