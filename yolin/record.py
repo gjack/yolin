@@ -41,6 +41,7 @@ class Options:
     scene: str | None = None  # save only this scene
     start: float | None = None  # or only a part, in seconds
     end: float | None = None
+    name: str | None = None  # the preset's, which goes in the file's name
     workers: int = 4
 
     def __post_init__(self):
@@ -201,6 +202,8 @@ def render(project: Path, options: Options, report=lambda done, total: None) -> 
         name += "_draft"
     elif options.fps != 30:
         name += f"_{options.fps}fps"
+    if options.name:  # two presets can differ in something that the name doesn't show
+        name += f"_{options.name}"
     video = out / f"{name}.{FORMATS[options.format]}"
     partial = out / f"{name}.part.{'mkv' if options.format == 'gif' else video.suffix[1:]}"
     burned = options.captions in ("both", "burned")
