@@ -1,6 +1,7 @@
 // The "Your voices" panel in the preview. The server does the work (yolin/choose.py), all on this computer.
 
 import { ask, element, title } from "./parts.js";
+import { createRecorder, isBlocked } from "./recorder.js";
 import { button, field } from "./save-panel.js";
 
 const LONGEST = 38; // seconds
@@ -8,7 +9,7 @@ const TO_READ = "Last weekend, I finally fixed something that had been bothering
   + "hidden where nobody would think to look. Have you ever had that happen? I tried three different ideas, and the last one worked. "
   + "So today, I'll show you what went wrong, how I found it, and what I'd do differently next time.";
 
-function hidden(el, ...inside) {
+export function hidden(el, ...inside) {
   el.append(...inside);
   el.hidden = true;
   return el;
@@ -42,9 +43,8 @@ export function createVoicePanel(root, opener, page) {
   setup.classList.add("steps");
 
   // Record or choose a file
-  let recorder;
-  let asked = 0; // so that a microphone that answers too late isn't used
-  const record = button("Record", () => (recorder ? recorder.stop() : startRecording()));
+  const recorder = createRecorder();
+  const record = button("Record", () => (recorder.active ? recorder.stop() : startRecording()));
   const picker = element("input");
   picker.type = "file";
   picker.accept = "audio/*,.aifc,.m4a,.caf";
@@ -58,7 +58,7 @@ export function createVoicePanel(root, opener, page) {
   const elsewhere = button("Record in your browser", async () => {
     tell();
     try {
-      await ask("/voice/open", {});
+      await ask("/voice/open", { page: "add-voice" });
       say("Carry on in the page that opened in your browser. The voice shows up here too when it's added.");
     } catch (error) {
       tell(error);
@@ -72,9 +72,9 @@ export function createVoicePanel(root, opener, page) {
   meter.max = 1;
   meter.setAttribute("aria-label", "How loud you are");
   const live = hidden(element("div", "live"), element("strong", "", "Recording. Read the text above, then press Stop."), meter);
-  const showBlocked = (isBlocked) => {
-    blocked.hidden = elsewhere.hidden = !isBlocked;
-    record.hidden = isBlocked;
+  const showBlocked = (yes) => {
+    blocked.hidden = elsewhere.hidden = !yes;
+    record.hidden = yes;
   };
   const give = hidden(element("div"),
     element("p", "", "Give it 15 to 30 seconds of one person talking, in a quiet room and close to the microphone. The voice copies the tone too, so talk the way your videos should sound. You can read this:"),
@@ -137,59 +137,40 @@ export function createVoicePanel(root, opener, page) {
 
   async function startRecording() {
     tell();
-    const mine = ++asked;
     record.disabled = true;
     details.hidden = true;
     say("Waiting for the microphone. Allow it if you're asked. If nothing happens, record with another app and choose the file.");
-    let stream;
+    let file;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+      file = await recorder.record({
+        longest: LONGEST,
+        began() {
+          say();
+          record.disabled = false;
+          record.classList.add("recording");
+          choose.disabled = true;
+          live.hidden = false;
+        },
+        tick(seconds, loudness) {
+          record.textContent = `Stop (${seconds} s)`;
+          meter.value = loudness;
+        },
+      });
     } catch {
-      if (mine !== asked) return;
       say();
       record.disabled = false;
       return showBlocked(true);
     }
-    if (mine !== asked) return stream.getTracks().forEach((track) => track.stop());
-    say();
-    record.disabled = false;
-    const parts = [];
-    const sound = new AudioContext();
-    const analyser = sound.createAnalyser();
-    sound.createMediaStreamSource(stream).connect(analyser);
-    const wave = new Float32Array(analyser.fftSize);
-    const began = Date.now();
-    recorder = new MediaRecorder(stream, { audioBitsPerSecond: 256000 });
-    recorder.ondataavailable = ({ data }) => parts.push(data);
-    const count = () => {
-      analyser.getFloatTimeDomainData(wave);
-      meter.value = Math.min(1, Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length) * 8);
-      const seconds = Math.floor((Date.now() - began) / 1000);
-      record.textContent = `Stop (${seconds} s)`;
-      if (seconds >= LONGEST && recorder.state === "recording") recorder.stop();
-    };
-    const timer = setInterval(count, 100);
-    recorder.onstop = () => {
-      clearInterval(timer);
-      stream.getTracks().forEach((track) => track.stop());
-      sound.close();
-      live.hidden = true;
-      const { mimeType } = recorder;
-      recorder = null;
-      record.textContent = "Record again";
-      record.classList.remove("recording");
-      choose.disabled = false;
-      check(new Blob(parts, { type: mimeType }));
-    };
-    recorder.start();
-    record.classList.add("recording");
-    choose.disabled = true;
-    live.hidden = false;
-    count();
+    if (!file) return;
+    live.hidden = true;
+    record.textContent = "Record again";
+    record.classList.remove("recording");
+    choose.disabled = false;
+    check(file);
   }
 
   async function check(file) {
-    asked += 1;
+    recorder.forget();
     tell();
     details.hidden = true;
     record.disabled = choose.disabled = true;
@@ -244,9 +225,9 @@ export function createVoicePanel(root, opener, page) {
   function close() {
     root.hidden = true;
     opener.setAttribute("aria-expanded", "false");
-    asked += 1;
+    recorder.forget();
     record.disabled = false;
-    recorder?.stop();
+    recorder.stop();
   }
 
   opener.onclick = async () => {
@@ -259,8 +240,7 @@ export function createVoicePanel(root, opener, page) {
       const answer = await ask("/voice");
       showVoices(answer);
       showSetup(answer);
-      const allowed = await navigator.permissions?.query({ name: "microphone" }).catch(() => null);
-      showBlocked(!navigator.mediaDevices || allowed?.state === "denied");
+      showBlocked(await isBlocked());
       root.scrollIntoView({ block: "nearest", behavior: "smooth" });
     } catch (error) {
       tell(error);
