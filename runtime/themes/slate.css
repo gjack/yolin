@@ -1,0 +1,48 @@
+:root {
+  --font: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --heading-font: var(--font);
+  --heading-weight: 700;
+  --bounce: 0; /* how far things overshoot as they arrive: 0 for none, 1 for a lot */
+  --background: linear-gradient(180deg, #f2f2f4 0%, #e4e6ea 100%);
+  --surface: #f8f8f9;
+  --grain: 0.03;
+  --text: #1d2731;
+  --muted: #4d5e6e;
+  --accent: #0b3c5d;
+  --highlight: #0b3c5d;
+  --highlight-text: #f4f6f8;
+  --marker: #bcd9ec;
+  --radius: 10px;
+  --frame-border: rgb(11 60 93 / 0.16);
+  --frame-shadow: 0 24px 60px rgb(11 60 93 / 0.2);
+  --caption-text: #eaeaec;
+  --caption-background: rgb(11 60 93 / 0.94);
+
+  /* Chart colors, in a fixed order that stays distinct for color-blind viewers. */
+  --chart-1: #0b3c5d;
+  --chart-2: #e8641f;
+  --chart-3: #00a383;
+  --chart-4: #d98f00;
+  --on-chart-1: #ffffff;
+  --on-chart: #17202e;
+  --chart-muted: #a5aeb8;
+  --track: rgb(11 60 93 / 0.12);
+  --grid: rgb(11 60 93 / 0.18);
+  --good: #0a8f1e;
+  --bad: #dc3c3d;
+  --on-good: #fff;
+  --on-bad: #fff;
+
+  /* Code */
+  --code-font: ui-monospace, Menlo, monospace;
+  --code-background: #f8f8f9;
+  --code-keyword: #c2255c;
+  --code-string: #1a7431;
+  --code-number: #a34700;
+  --code-comment: #5a6c7d;
+  --code-function: #1a56c4;
+  --code-type: #7a3fc0;
+}
+
+/* Titles are navy too */
+h1 { color: var(--accent); }

@@ -1,0 +1,45 @@
+:root {
+  --font: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --heading-font: var(--font);
+  --heading-weight: 700;
+  --bounce: 0; /* how far things overshoot as they arrive: 0 for none, 1 for a lot */
+  --background: radial-gradient(ellipse 95% 100% at 50% 38%, #24499c 0%, #173075 48%, #0d1c4a 100%);
+  --surface: #122760;
+  --grain: 0.05;
+  --text: #fff9e6;
+  --muted: #bfd3ee;
+  --accent: #ffd34d;
+  --highlight: #ffd34d;
+  --highlight-text: #13204d;
+  --marker: rgb(255 200 60 / 0.38); /* a highlighter, behind words */
+  --radius: 22px;
+  --frame-border: rgb(191 211 238 / 0.28);
+  --frame-shadow: 0 32px 90px rgb(5 11 36 / 0.55);
+  --caption-text: #fff9e6;
+  --caption-background: rgb(8 16 46 / 0.86);
+
+  /* Chart colors, in a fixed order that stays distinct for color-blind viewers. */
+  --chart-1: #ffc933;
+  --chart-2: #6cabe8;
+  --chart-3: #e8803f;
+  --chart-4: #7fc49a;
+  --on-chart-1: #0d1c4a;
+  --on-chart: #0d1c4a;
+  --chart-muted: #7089c4;
+  --track: rgb(191 211 238 / 0.2);
+  --grid: rgb(191 211 238 / 0.25);
+  --good: #5dab6e;
+  --bad: #d9512f;
+  --on-good: #0b1a30;
+  --on-bad: #fff;
+
+  /* Code */
+  --code-font: ui-monospace, Menlo, monospace;
+  --code-background: #0d1c4a;
+  --code-keyword: #ffd34d;
+  --code-string: #9bd6a8;
+  --code-number: #ffab6b;
+  --code-comment: #93a8d6;
+  --code-function: #8cc4f5;
+  --code-type: #f3e6a8;
+}

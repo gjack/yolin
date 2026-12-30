@@ -9,7 +9,7 @@ from pydantic import AfterValidator
 
 from yolin import RUNTIME, YolinError
 
-BUILT_IN = ("midnight", "daylight", "paper", "mono", "aurora")
+BUILT_IN = ("midnight", "daylight", "paper", "mono", "aurora", "slate", "starry-night")
 FOLDER = Path.home() / ".config" / "yolin" / "themes"  # the user's own, for all their videos
 
 # What has to be readable on what, and the least contrast it needs. Large text and shapes need less.
