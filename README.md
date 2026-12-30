@@ -52,7 +52,8 @@ bin/yolin render examples/plant-bot --preset youtube blog shorts
 ```
 
 A closing screen can show your name, logo and links. Set them up once, for all your videos. You
-can have several brands, and choose one in the preview. They're kept in `~/.config/yolin/brands/`
+can have several brands. The **Brand** menu in the preview creates one, changes it, or shows it in a
+video. They're kept in `~/.config/yolin/brands/`
 on your computer, and aren't part of the plugin:
 
 ```bash
