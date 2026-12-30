@@ -10,7 +10,10 @@ let player;
 let version;
 let reloading = false;
 let problem = ""; // why the current build can't be shown
+let ready = { text: "", until: 0 }; // said for a moment when a new voice can be heard
 let changing = ""; // what went wrong with the last change of voice, music or brand
+let applying = null; // the choice the video is being built with: { what, name, since }
+let reading = null; // when the voice started, to say how long is left
 let playOn = false; // keep playing when the new voice, music or brand arrives
 
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
@@ -24,12 +27,18 @@ const panel = createPanel($("save"), $("open-save"), {
 
 const voicePanel = createVoicePanel($("add-voice"), $("open-voice"), {
   added: (answer) => fillVoice(answer),
-  use: (name) => { $("voice").value = name; return choose("voice", fillVoice); },
+  use: (name) => {
+    $("voice").value = name;
+    $("voice").focus();
+    return choose("voice", fillVoice);
+  },
 });
 
-function show(message, isError = false) {
+function show(message, isError = false, share = null) {
   $("message").hidden = !message;
-  $("message").textContent = message;
+  if ($("words").textContent !== message) $("words").textContent = message;
+  $("progress").hidden = share === null;
+  if (share !== null) $("progress").value = share;
   $("message").classList.toggle("error", isError);
 }
 
@@ -143,6 +152,27 @@ async function fillBrand(asked) {
   $("hint").firstElementChild.textContent = shown ? "voice, music and brand" : "voice and music";
 }
 
+// What's being done while the video is built again.
+function building({ building, reading: count }) {
+  if (count && !(reading && applying?.since > reading.since)) { // otherwise it's still stopping what it was reading
+    const [done, total] = count;
+    const now = Date.now();
+    reading ??= { since: now, done, end: now + 6000 + (total - done) * 3000 }; // it needs a moment to start
+    if (done !== reading.done) {
+      reading.first ??= { at: now, done }; // the first one isn't measured, since it includes the start
+      const read = done - reading.first.done;
+      reading.end = now + (total - done) * (read ? (now - reading.first.at) / read : 3000);
+      reading.done = done;
+    }
+    const left = Math.max(5, Math.ceil((reading.end - now) / 5000) * 5);
+    const who = applying?.what === "voice" ? `Switching to ${applying.name}` : "Reading the new sentences";
+    return [`${who}: ${done} of ${total} sentences read, about ${left} seconds left. Until then, you'll hear the video as it was.`, false, done / total];
+  }
+  if (!count) reading = null;
+  if (applying && (building || Date.now() - applying.since < 3000)) return [`Changing the ${applying.what} to ${applying.name}…`];
+  return [building ? "Updating…" : Date.now() < ready.until ? ready.text : ""];
+}
+
 // Pick up changes to the storyboard as they're saved.
 async function watch() {
   if (reloading) return;
@@ -158,11 +188,14 @@ async function watch() {
       problem = "";
       await load().catch((error) => (problem = error.message));
       if (playOn && player) audio.play().catch(() => {});
+      if (applying?.what === "voice" && !playOn && !problem) ready = { text: `${applying.name} is ready. Press Play to hear it.`, until: Date.now() + 8000 };
+      applying = null;
       playOn = false;
     }
+    if (status.error) applying = null;
     panel.update(status.saving);
     const error = (status.error ?? problem) || changing;
-    show(error || (!status.building ? "" : status.reading ? `Reading the sentences: ${status.reading[0]} of ${status.reading[1]}…` : "Updating…"), Boolean(error));
+    show(...(error ? [error, true] : building(status)));
   } catch (error) {
     show(error instanceof TypeError ? "The preview server has stopped." : error.message, true);
   } finally {
@@ -196,14 +229,18 @@ $("shape").onchange = () => {
 // These choices are written in the storyboard, so the video is built again.
 async function choose(what, refill) {
   playOn = !audio.paused;
+  applying = { what, name: $(what).selectedOptions[0].text, since: Date.now() };
   try {
     const answer = await (await fetch(`/${what}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [what]: $(what).value }),
     })).json();
     changing = answer.error ?? "";
-    if (changing) playOn = false;
+    if (changing) {
+      playOn = false;
+      applying = null;
+    }
     await refill(answer.error ? undefined : answer);
-    show(changing || `Changing the ${what}…`, Boolean(changing));
+    show(...(changing ? [changing, true] : [`Changing the ${what} to ${applying?.name ?? "it"}…`]));
   } catch {
     playOn = false; // the page says when the server has stopped
   }
