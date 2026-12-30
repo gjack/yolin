@@ -75,7 +75,7 @@ bin/yolin voices --setup
 bin/yolin voices --new my-voice --recording me.m4a --permission --say "Hello, this is a test."
 ```
 
-The preview can do this as well, with its **Voice** menu and **Add a voice** button.
+The preview can do this as well, with its **Voice** menu and **Your voices** button.
 
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
