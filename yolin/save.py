@@ -180,4 +180,4 @@ def checked(choices: dict) -> presets.Preset:
         return presets.Preset.model_validate(choices)
     except ValidationError as error:
         first = error.errors()[0]
-        raise YolinError(f"{'.'.join(map(str, first['loc'])) or 'choices'}: {first['msg']}") from None
+        raise YolinError(f"{'.'.join(map(str, first['loc'])) or 'choices'}: {first['msg'].removeprefix('Value error, ')}") from None

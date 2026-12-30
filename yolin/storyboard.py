@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from yolin import YolinError, custom, media, music, sounds
+from yolin import YolinError, custom, media, music, sounds, themes
 from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
 
@@ -18,7 +18,6 @@ ATTENTION = ("highlight", "underline", "ring", "glow", "shine", "shake", "focus"
 CAMERA = ("drift", "pan", "tilt")
 APPEARING = ("typewriter", "words", "pop", "slide-in", "reveal")
 MOTIONS = ("calm", "normal", "lively")
-THEMES = ("midnight", "daylight", "paper", "mono", "aurora")
 
 
 class Sentence(Model):
@@ -181,7 +180,7 @@ class Blur(Model):
 
 class Storyboard(Model):
     title: str
-    theme: Literal[THEMES] = "midnight"
+    theme: themes.Theme = "midnight"
     shape: Literal[tuple(SHAPES)] = "wide"
     voice: str = "af_heart"
     speed: float = Field(1.0, ge=0.5, le=2)
@@ -239,14 +238,7 @@ def check_style(project: Path) -> bool:
     path = project / "style.css"
     if not path.is_file():
         return False
-    css = re.sub(r"/\*.*?\*/", "", path.read_text(), flags=re.S)
-    if re.search(r"(?<![\w-])(animation|transition)[\w-]*\s*:|@keyframes", css):
-        raise YolinError(
-            "style.css can't use CSS animations or transitions, because they wouldn't match "
-            "between the preview and the saved video. Use cues in the storyboard instead."
-        )
-    if re.search(r"@import|url\(\s*['\"]?\s*(https?:)?//", css, re.I):
-        raise YolinError("style.css can't load anything from the web. Put files in inputs instead.")
+    themes.check_css(path.read_text(), "style.css")
     return True
 
 
