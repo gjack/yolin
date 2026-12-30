@@ -1,0 +1,119 @@
+{
+ "title": "Git stash leaves files behind",
+ "theme": "starry-night",
+ "shape": "vertical",
+ "motion": "lively",
+ "music": {
+  "track": "playful"
+ },
+ "scenes": [
+  {
+   "id": "hook",
+   "component": "title",
+   "props": {
+    "heading": "Git stash leaves files behind"
+   },
+   "sentences": [
+    {
+     "text": "Git stash doesn't put everything away."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "component": "code",
+   "props": {
+    "heading": "A new file stays",
+    "title": "Terminal",
+    "language": "bash",
+    "code": "$ git stash\n$ git status --short\n?? notes.py",
+    "steps": [
+     {
+      "lines": "1"
+     },
+     {
+      "lines": "3",
+      "note": "Still here"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Say you stash your work, to try something else.",
+     "cue": "item-1"
+    },
+    {
+     "text": "A new file, like this one, stays right where it was.",
+     "cue": "item-2",
+     "cue_at": 0.3
+    }
+   ],
+   "effects": [
+    {
+     "effect": "shake",
+     "on": "notes.py",
+     "when": "stays"
+    }
+   ]
+  },
+  {
+   "id": "fix",
+   "component": "code",
+   "props": {
+    "heading": "Take it along",
+    "title": "Terminal",
+    "language": "bash",
+    "code": "$ git stash -u\n$ git status --short",
+    "steps": [
+     {
+      "lines": "1",
+      "note": "Add -u"
+     },
+     {
+      "lines": "2",
+      "note": "Nothing left behind"
+     }
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Add dash U, and your new files go too.",
+     "cue": "item-1"
+    },
+    {
+     "text": "The U is for untracked: files that Git doesn't know yet.",
+     "cue": "item-2"
+    }
+   ]
+  },
+  {
+   "id": "remember",
+   "component": "title",
+   "props": {
+    "heading": "git stash -u",
+    "subheading": "Takes new files too"
+   },
+   "sentences": [
+    {
+     "text": "So next time, stash with dash U."
+    }
+   ]
+  },
+  {
+   "id": "closing",
+   "component": "closing",
+   "props": {
+    "name": "Ada Fern",
+    "message": "Thanks for watching",
+    "links": [
+     "ada.example"
+    ]
+   },
+   "sentences": [
+    {
+     "text": "Thanks for watching."
+    }
+   ]
+  }
+ ]
+}
