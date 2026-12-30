@@ -28,6 +28,7 @@ MODELS = {
     "listener": ("mlx-community/whisper-small.en-asr-fp16", "0184174e26a8143e8bc4289394006bd37aeed7c4"),
 }
 SHORTEST, LONGEST = 6, 40  # seconds of recording
+READING = 2  # goes up when sentences are read in a better way, so they're all read again
 LONGEST_READ = 350  # letters in one go, about 25 seconds
 progress = None  # how many sentences are read, and of how many, for the preview to show
 SETUP = "Copied voices need an extra download of about 6 GB. Get it with: yolin voices --setup"
@@ -197,9 +198,9 @@ def load(name: str) -> dict:
 
 
 def fingerprint(name: str) -> str:
-    """Changes when the recording, its words or the model do, so everything is read again."""
+    """Changes when the recording, its words, the model or the way of reading do, so everything is read again."""
     voice = load(name)
-    return hashlib.sha256(Path(voice["recording"]).read_bytes() + json.dumps([voice["words"], MODELS["speaker"]]).encode()).hexdigest()
+    return hashlib.sha256(Path(voice["recording"]).read_bytes() + json.dumps([voice["words"], MODELS["speaker"], READING]).encode()).hexdigest()
 
 
 def together(texts: list[str]) -> list[list[str]]:

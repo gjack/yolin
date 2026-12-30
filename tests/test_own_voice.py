@@ -338,13 +338,15 @@ class OwnVoiceTest(unittest.TestCase):
         for (start, end), (first, last) in zip(spans, ((0.4, 2.4), (2.9, 7.7), (8.3, 9.3)), strict=True):
             self.assertAlmostEqual(start / RATE, first, delta=0.03)
             self.assertAlmostEqual(end / RATE, last, delta=0.03)
-        pieces = copier.cut(audio, RATE, spans, texts)
+        pieces = copier.cut(audio, RATE, spans, texts, len(audio))
         for piece, speech, pause in zip(pieces, (2, 4.8, 1), (0.54, 0.65, 0.64), strict=True):  # with the pause that Yolin adds
             self.assertAlmostEqual(len(piece) / RATE + copier.GAP, speech + pause, delta=0.05)
         self.assertIsNone(copier.split(hum(3), RATE, ["One.", "Two."]))  # there's no pause to cut at
         self.assertIsNone(copier.split(rest(3), RATE, ["One."]))
-        self.assertTrue(copier.finished(audio, RATE))
-        self.assertFalse(copier.finished(hum(1), RATE))
+        comma = np.concatenate([hum(1), rest(0.12), hum(1)])
+        self.assertIsNone(copier.split(comma, RATE, ["One,", "two."]))
+        self.assertAlmostEqual(copier.split(comma, RATE, ["One,", "two."], copier.SHORTEST_DIP)[1][0] / RATE, 1.12, delta=0.03)
+        self.assertLessEqual(len(copier.cut(audio, RATE, spans, texts, spans[-1][1] + 100)[-1]), spans[-1][1] - spans[-1][0] + 0.05 * RATE)
 
 
 class CopierTest(unittest.TestCase):

@@ -16,7 +16,10 @@ SMALL = ("zero one two three four five six seven eight nine ten eleven twelve th
          "seventeen eighteen nineteen").split()
 TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
 TOGETHER = 0.7  # the same, below which sentences are read one by one instead
+EXTRA = "Thank you."  # read after the last sentence and thrown away, since the voice tends to cut off whatever comes last
+RUSHED = 18.5  # letters a second, above which a slower try is better
 SHORTEST_PAUSE, LONGEST_PAUSE = 0.2, 0.7  # seconds between sentences
+SHORTEST_DIP = 0.08  # the same after a comma, when there's no real pause
 BREATH = 0.65  # the shortest rest after a full sentence, so it doesn't sound rushed
 LEAD, GAP = 0.04, 0.3  # what's kept before a sentence, and the pause that Yolin adds (SENTENCE_GAP in timeline.py)
 LEVEL, PEAK = 0.09, 0.4  # how loud the speech is on average, and at most
@@ -59,7 +62,7 @@ def level(audio: np.ndarray, rate: int) -> np.ndarray:
     return np.where(size > knee, np.sign(audio) * (knee + (PEAK - knee) * np.tanh((size - knee) / (PEAK - knee))), audio).astype(np.float32)
 
 
-def split(audio: np.ndarray, rate: int, texts: list[str]) -> list[tuple[int, int]] | None:
+def split(audio: np.ndarray, rate: int, texts: list[str], shortest: float = SHORTEST_PAUSE) -> list[tuple[int, int]] | None:
     """Where each sentence's speech starts and ends, or None when there's no telling.
 
     A sentence ends at a pause, near the point where its share of the letters is over.
@@ -69,7 +72,7 @@ def split(audio: np.ndarray, rate: int, texts: list[str]) -> list[tuple[int, int
     if not len(voiced):
         return None
     first, last = voiced[0], voiced[-1] + 1
-    pauses = [(voiced[i] + 1, voiced[i + 1]) for i in np.flatnonzero(np.diff(voiced) > SHORTEST_PAUSE * 50)]
+    pauses = [(voiced[i] + 1, voiced[i + 1]) for i in np.flatnonzero(np.diff(voiced) > shortest * 50)]
     pauses = sorted(sorted(pauses, key=lambda p: p[0] - p[1])[: len(texts) + 6])
     letters = np.cumsum([len(text) for text in texts])
     shares = letters[:-1] / letters[-1]
@@ -85,9 +88,9 @@ def split(audio: np.ndarray, rate: int, texts: list[str]) -> list[tuple[int, int
             zip([first, *(end for _, end in ends)], [*(start for start, _ in ends), last])]
 
 
-def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[str]) -> list[np.ndarray]:
+def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[str], limit: int) -> list[np.ndarray]:
     """One clip for each sentence. The pause after it is in its clip, except for the part that Yolin adds,
-    so together they sound as they were read. The last sounds of a sentence fade by themselves."""
+    so together they sound as they were read. The limit is where the last one has to end. The last sounds of a sentence fade by themselves."""
     pieces = []
     for i, (start, end) in enumerate(spans):
         start = max(0, start - round(LEAD * rate))
@@ -97,19 +100,13 @@ def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[
             after = spans[i + 1][0] - round((LEAD + GAP) * rate)
             until = min(max(after, end + round(0.12 * rate)), spans[i + 1][0], end + round(LONGEST_PAUSE * rate))
         else:
-            until = min(len(audio), end + round(0.3 * rate))
+            until = min(limit, end + round(0.3 * rate))
         piece = audio[start:until].copy()
         fade_in, fade_out = min(rate // 100, len(piece)), min(rate // 10, max(1, until - end))
         piece[:fade_in] *= np.linspace(0, 1, fade_in)
         piece[-fade_out:] *= np.linspace(1, 0, fade_out)
         pieces.append(np.pad(piece, (0, max(0, end + round(rest * rate) - until))))
     return pieces
-
-
-def finished(audio: np.ndarray, rate: int) -> bool:
-    """Whether the last word was read to its end, instead of being cut off."""
-    loud, _ = loudness(audio, rate)
-    return len(loud) > 2 and loud[-2:].mean() < loud.max() * 0.06
 
 
 def natural(text: str, seconds: float) -> bool:
@@ -139,19 +136,24 @@ def main() -> None:
         best = None
         for take in range(TAKES):
             mx.random.seed(take + 1)
-            made = list(model.generate(text=" ".join(texts), ref_audio=request["recording"], ref_text=request["words"], lang_code="english"))
+            made = list(model.generate(text=" ".join([*texts, EXTRA]), ref_audio=request["recording"], ref_text=request["words"], lang_code="english"))
             rate = made[0].sample_rate
             audio = np.concatenate([np.array(r.audio, dtype=np.float32).reshape(-1) for r in made])
-            spans = split(audio, rate, texts)
+            spans = split(audio, rate, [*texts, EXTRA])
+            if spans is None and any(text.rstrip()[-1:] not in (".", "!", "?") for text in texts):
+                spans = split(audio, rate, [*texts, EXTRA], SHORTEST_DIP)
             if spans is None:
                 continue
+            *spans, (limit, _) = spans
             results = []
-            pieces = cut(level(audio, rate), rate, spans, texts)
+            pieces = cut(level(audio, rate), rate, spans, texts, limit)
             for text, path, piece, (start, end) in zip(texts, paths, pieces, spans):
                 sf.write(path, piece, rate, format="WAV", subtype="FLOAT")
                 heard = listener.generate(path).text.strip()
-                results.append((alike(text, heard) - (0 if natural(text, (end - start) / rate) else 0.2), heard))
-            score = min(score for score, _ in results) - (0 if finished(audio, rate) else 0.2)
+                seconds = (end - start) / rate
+                rush = max(0, len(text) / seconds - RUSHED) * 0.04
+                results.append((alike(text, heard) - rush - (0 if natural(text, seconds) else 0.2), heard))
+            score = min(score for score, _ in results)
             if best is None or score > best[0]:
                 best = score, results, pieces, rate
             if score >= GOOD:
