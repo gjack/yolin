@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from yolin import YolinError, brand, custom, media, music, sounds, themes
+from yolin import YolinError, brand, custom, media, music, own_voice, sounds, themes
 from yolin.brand import CORNERS
 from yolin.components import COMPONENTS, Model
 from yolin.shapes import SHAPES
@@ -208,6 +208,8 @@ class Storyboard(Model):
 
     def prepare(self, project: Path) -> None:
         """Turn the props of scenes that need it into what the page draws."""
+        if own_voice.is_own(self.voice):
+            own_voice.known(self.voice)
         blur = self.find_blurs(project)
         for scene in filter(None, (*self.scenes, self.thumbnail)):
             component = COMPONENTS[scene.component]

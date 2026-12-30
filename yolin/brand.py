@@ -27,7 +27,7 @@ class Brand(BaseModel):
     links: list[str] = Field([], max_length=3)
     # The usual choices for a new video. A storyboard says what it uses, so these never change an old one.
     theme: str | None = None
-    voice: str | None = Field(None, pattern=r"^[a-z]{2}_[a-z]+$")
+    voice: str | None = Field(None, pattern=r"^[a-z0-9][a-z0-9_-]*$")
     music: Literal[tuple(MOODS)] | None = None
     corner: Literal[CORNERS] | None = None
 
