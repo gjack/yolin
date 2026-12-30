@@ -89,6 +89,18 @@ def review(args) -> None:
     print("\n".join(review.run(args.project)))
 
 
+def publish(args) -> None:
+    from yolin import publish
+
+    files, notes = publish.run(args.project, args.theme, args.shape)
+    for file in files:
+        print(f"Saved {file}")
+    if notes:
+        print("Before you post it:")
+        for note in notes:
+            print(f"  {note}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="yolin", description="Make narrated, animated videos.")
     commands = parser.add_subparsers(required=True, metavar="command")
@@ -122,6 +134,9 @@ def main() -> None:
                       help="in the picture, in a separate .srt file, both or off")
     save.add_argument("--no-check", dest="check", action="store_false", help="don't check the video afterwards")
     command("review", review, "Check the last saved video for cut-off text, private details and timing")
+    post = command("publish", publish, "Make the thumbnail, description and transcript to post with the video")
+    post.add_argument("--theme", choices=storyboard.THEMES, help="for the thumbnail. Default: the storyboard's theme")
+    post.add_argument("--shape", choices=SHAPES, help="for the thumbnail. Default: the storyboard's shape")
     args = parser.parse_args()
     try:
         args.run(args)
