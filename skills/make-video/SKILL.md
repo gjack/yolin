@@ -10,7 +10,8 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 
 ## Steps
 
-1. **Gather.** Run `yolin brands` to see the user's usual choices (see The user's brands). Put the project in the user's own folder, never inside the plugin:
+1. **Gather.** Run `yolin brands` to see the user's usual choices (see The user's brands). If a
+   template fits, start with `yolin new` (see Templates). Put the project in the user's own folder, never inside the plugin:
    `<name>/inputs/` for screenshots, GIFs and recordings, `<name>/storyboard.json`, and
    optionally `<name>/style.css` and `<name>/scenes/`. Run `yolin inspect <project>`, then
    look at every image and at the pictures it saves of each clip. Read the notes, and the
@@ -61,6 +62,38 @@ What's on screen, which files from `inputs` it uses, and what moves.
 `yolin script <project>` writes the estimated length under the title, and lists how long each
 scene takes and sentences too long for one caption. The estimate is for `af_heart` at normal
 speed. The real length comes from the preview.
+
+## Templates
+
+A template is an outline for a kind of video: its scenes, what each one says and how long it takes.
+
+| Template | For |
+|---|---|
+| `project-story` | Something the user built |
+| `feature-demo` | One thing in action, with a recording or screenshots |
+| `how-it-works` | An idea or a system, one piece at a time |
+| `quick-tip` | One short lesson. Vertical |
+| `bug-story` | Something that broke, and the fix |
+
+1. Pick the one that fits and tell the user which, or use the one they name. When none does, write
+   the script without one. A video never has to follow a template.
+2. `yolin new <project> --template quick-tip` makes the folder, `script.md` with the outline, and
+   `storyboard.json` with the brand's usual choices and no scenes. `--theme`, `--shape` and
+   `--brand` choose something else. It never replaces a video that's there.
+3. Run `yolin templates quick-tip` to read the notes in `<!-- -->`: which components suit each
+   scene, and about how long it should be.
+4. Replace every blank in `[brackets]` with what the user gave you. Ask for what's missing, or drop
+   the scene. Never fill one in with something made up, such as a number or a reason. Rename, add,
+   merge and reorder scenes when that tells it better. `yolin script` lists the blanks left in the
+   title and narration. Look for the others yourself.
+5. Go on with the steps above, from the user reading the script. Add the scenes to the
+   storyboard once they approve it, and update its `title`.
+
+`examples/quick-tip` was made this way. Users can have templates of their own, for all their videos:
+`yolin templates --new book-review --like how-it-works` copies one to `~/.config/yolin/templates/`.
+Change it there, and run `yolin templates` to check that it can be read. When the user likes how one
+of their videos went and plans more like it, offer to make a template from its script.
+`--remove` deletes one of theirs. Ask first.
 
 ## The final check
 

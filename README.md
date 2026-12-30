@@ -30,7 +30,7 @@ an MP4 and subtitles in `examples/plant-bot/out/`. Add `--help` to see the optio
 `examples/code-and-diagrams` and `examples/custom-scenes` show more of some of them,
 `examples/transitions` shows every way to go from one to the next, `examples/effects`
 has every effect, and `examples/camera` has the camera moves and confetti.
-`examples/sounds` has the sound effects.
+`examples/sounds` has the sound effects, and `examples/quick-tip` is a vertical video made from a template.
 `bin/yolin frames` saves pictures of every scene, to check them quickly, and
 `bin/yolin inspect` shows what's in a project's screenshots and recordings. `bin/yolin script`
 estimates how long a script will take, and compares it with the video's narration.
@@ -57,6 +57,13 @@ on your computer, and aren't part of the plugin:
 
 ```bash
 bin/yolin brands --name "Ada Fern" --logo fern.png --links ada.example
+```
+
+Templates are outlines for common kinds of videos, such as a project story, a feature demo or a quick
+tip. `new` starts a video from one, with your brand's usual choices, and `bin/yolin templates` lists them:
+
+```bash
+bin/yolin new ~/Movies/my-tip --template quick-tip
 ```
 
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
