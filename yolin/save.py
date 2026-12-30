@@ -15,7 +15,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from yolin import YolinError, presets, publish, record, review
-from yolin.choose import BrandMenu, MusicMenu
+from yolin.choose import BrandMenu, MusicMenu, VoiceMenu
 from yolin.record import Options
 
 NOT_CHECKED = "Only whole videos with sound and a background are checked, so look through this one yourself"
@@ -86,10 +86,12 @@ class Saver:
         self.starting = threading.Lock()
         self.thread = None
         self.stop_asked = False
-        music, brands = MusicMenu(project, self), BrandMenu(project, self)
+        music, brands, voices = MusicMenu(project, self), BrandMenu(project, self), VoiceMenu(project, self)
         self.actions = {"/save": self.start, "/save/stop": lambda _: self.stop(), "/save/reveal": lambda _: self.reveal(),
-                        "/presets": self.keep_preset, "/music": music.choose, "/brand": brands.choose}
-        self.views = {"/presets": self.presets, "/music": music.listed, "/brand": brands.listed}
+                        "/presets": self.keep_preset, "/music": music.choose, "/brand": brands.choose, "/voice": voices.choose,
+                        "/voice/setup": voices.download, "/voice/add": voices.add}
+        self.uploads = {"/voice/recording": voices.receive}
+        self.views = {"/presets": self.presets, "/music": music.listed, "/brand": brands.listed, "/voice": voices.listed}
 
     def presets(self, _=None) -> dict:
         return {"presets": presets.listed()}

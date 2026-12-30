@@ -3,11 +3,13 @@
 import json
 import os
 import re
+import tempfile
+import threading
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from yolin import YolinError, brand, media, music, storyboard
+from yolin import YolinError, brand, media, music, own_voice, storyboard, voice
 
 SPACE = re.compile(r"\s*")
 
@@ -63,6 +65,80 @@ class BrandMenu:
         if storyboard.load(self.project).brand != wanted:
             write(self.project, "brand", wanted)
         return self.listed()
+
+
+class VoiceMenu:
+    """Yolin's voices and the user's own, and adding one of theirs from a recording."""
+
+    def __init__(self, project: Path, saver):
+        self.project = project
+        self.saver = saver
+        self.recording = None  # one that's been checked, until it's added. It's not on the disk
+        self.lock = threading.Lock()
+        self.setup = {"running": False, "step": "", "error": None}
+
+    def listed(self, _=None) -> dict:
+        return {"chosen": storyboard.load(self.project).voice, "groups": voice.groups(), "yours": own_voice.names(),
+                "possible": own_voice.is_possible(), "ready": own_voice.is_ready(), "setup": self.setup}
+
+    def choose(self, request: dict) -> dict:
+        wanted = request.get("voice")
+        if wanted not in (*own_voice.names(), *(name for group in voice.groups() for name in group["voices"])):
+            raise YolinError("That voice isn't there")
+        if own_voice.is_own(wanted) and not own_voice.is_ready():
+            raise YolinError("Your own voices need an extra download first. See Add a voice")
+        if self.saver.state["running"]:
+            raise YolinError("A video is being saved. Change the voice when it's done")
+        if storyboard.load(self.project).voice != wanted:
+            write(self.project, "voice", wanted)
+        return self.listed()
+
+    def download(self, _=None) -> dict:
+        """Get what copies voices, while the page shows how it's going."""
+        if not own_voice.is_possible():
+            raise YolinError("Copied voices need a Mac with Apple Silicon")
+        with self.lock:
+            if not self.setup["running"] and not own_voice.is_ready():
+                self.setup = {"running": True, "step": "Starting", "error": None}
+                threading.Thread(target=self.run_setup, daemon=True).start()
+        return self.listed()
+
+    def run_setup(self) -> None:
+        error = None
+        try:
+            own_voice.setup(lambda what: self.setup.update(step=what))
+        except (YolinError, OSError) as problem:
+            error = str(problem)
+        self.setup = {"running": False, "step": "", "error": error}
+
+    def receive(self, data: bytes) -> dict:
+        """Check a recording and write down what it says. It isn't kept until it's added."""
+        if not own_voice.is_ready():
+            raise YolinError("Your own voices need an extra download first")
+        with self.lock, tempfile.TemporaryDirectory() as folder:
+            self.recording = None
+            given, kept = Path(folder) / "recording", Path(folder) / "checked.wav"
+            given.write_bytes(data)
+            seconds, notes = own_voice.prepare(given, kept)
+            words = own_voice.transcribe(kept)
+            self.recording = kept.read_bytes()
+            return {"seconds": round(seconds), "notes": notes, "words": words}
+
+    def add(self, request: dict) -> dict:
+        name = re.sub(r"[^a-z0-9]+", "-", str(request.get("name", "")).lower()).strip("-")
+        words = str(request.get("words", "")).strip()
+        if not name:
+            raise YolinError("Give the voice a name")
+        if not words:
+            raise YolinError("Write what the recording says")
+        with self.lock, tempfile.TemporaryDirectory() as folder:
+            if not self.recording:
+                raise YolinError("Choose a recording first")
+            kept = Path(folder) / "checked.wav"
+            kept.write_bytes(self.recording)
+            own_voice.add(name, str(kept), words, request.get("permission") is True)
+            self.recording = None
+        return {**self.listed(), "added": name}
 
 
 class MusicMenu:
