@@ -343,6 +343,12 @@ class OwnVoiceTest(unittest.TestCase):
             self.assertAlmostEqual(len(piece) / RATE + copier.GAP, speech + pause, delta=0.05)
         self.assertIsNone(copier.split(hum(3), RATE, ["One.", "Two."]))  # there's no pause to cut at
         self.assertIsNone(copier.split(rest(3), RATE, ["One."]))
+        gap = np.concatenate([hum(1), rest(0.3), hum(1), rest(0.14), hum(0.5), rest(0.3), hum(1)])
+        said = [("The", 0.5), (" computer", 1.02), (" that", 2.3), (" built", 2.9), (" it", 4.2)]
+        self.assertEqual(len(copier.odd_pauses(gap, RATE, "The computer that built it.", said)), 2)
+        self.assertEqual(len(copier.odd_pauses(gap, RATE, "The computer, that built it.", said)), 1)
+        self.assertEqual(copier.odd_pauses(gap, RATE, "The computer (that built) it.", said), [])
+        self.assertEqual(copier.odd_pauses(gap, RATE, "The computer.", []), [])
         comma = np.concatenate([hum(1), rest(0.12), hum(1)])
         self.assertIsNone(copier.split(comma, RATE, ["One,", "two."]))
         self.assertAlmostEqual(copier.split(comma, RATE, ["One,", "two."], copier.SHORTEST_DIP)[1][0] / RATE, 1.12, delta=0.03)

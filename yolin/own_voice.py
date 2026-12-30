@@ -28,7 +28,7 @@ MODELS = {
     "listener": ("mlx-community/whisper-small.en-asr-fp16", "0184174e26a8143e8bc4289394006bd37aeed7c4"),
 }
 SHORTEST, LONGEST = 6, 40  # seconds of recording
-READING = 2  # goes up when sentences are read in a better way, so they're all read again
+READING = 3  # goes up when sentences are read in a better way, so they're all read again
 LONGEST_READ = 350  # letters in one go, about 25 seconds
 progress = None  # how many sentences are read, and of how many, for the preview to show
 SETUP = "Copied voices need an extra download of about 6 GB. Get it with: yolin voices --setup"
