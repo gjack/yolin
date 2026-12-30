@@ -6,7 +6,7 @@ with free, open-source software.
 
 **Status:** early development. The core engine works, with titles, big numbers,
 screenshots, clips, nine kinds of chart or list, code panels, diagrams, summaries and
-scenes written for one video, in five themes or your own. Private details in screenshots and clips can
+scenes written for one video, in seven themes or your own. Private details in screenshots and clips can
 be blurred. Videos can be wide, vertical or square, with eight transitions between
 scenes, camera moves, and effects such as typewriter text, highlighter strokes and rings
 timed to the narration, with their own sound effects. The music is composed for each video,

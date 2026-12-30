@@ -442,6 +442,8 @@ as the composed tracks, and repeats if it's shorter than the video.
 | `paper` | Warm off-white, serif headings, muted inks | Stories, blog explainers |
 | `mono` | Black and white with yellow, square corners | High contrast, code, minimal videos |
 | `aurora` | Dark with colorful gradients, livelier motion | Launches, YouTube |
+| `slate` | Light gray with navy, small round corners | Blog posts, calm explainers |
+| `starry-night` | Night blues with star gold and cream | Stories, talks, anything warm but dark |
 
 The user's own themes work in the same way, and `yolin themes` lists them. Suggest one that fits
 the content, and let the user choose. They can switch themes in the
@@ -516,7 +518,7 @@ Check for overflowing text, overlaps and colors that are hard to read.
 
 | Option | Choices | Default |
 |---|---|---|
-| `--theme` | `midnight`, `daylight`, `paper`, `mono`, `aurora` | The storyboard's theme |
+| `--theme` | `midnight`, `daylight`, `paper`, `mono`, `aurora`, `slate`, `starry-night`, or the user's own | The storyboard's theme |
 | `--shape` | `wide`, `vertical`, `square` | The storyboard's shape |
 | `--resolution` | `540p`, `720p`, `1080p`, `4k` | `1080p`, or `540p` for a GIF |
 | `--fps` | `15`, `30`, `60` | `30`, or `15` for a GIF |
