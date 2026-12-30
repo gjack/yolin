@@ -529,13 +529,13 @@ whatever the reason. `--permission` says that you asked, so never add it by your
 5. Put the name in the storyboard's `voice`. To use it for every new video, `yolin brands --voice my-voice`.
 
 The user can do all of this in the preview too: the **Voice** menu has their voices and Yolin's
-English ones, and **Add a voice** takes a recording from the microphone or a file, and offers the
+English ones, and **Your voices** removes one, or takes a recording from the microphone or a file, and offers the
 download if it's needed. Choosing a voice changes `voice` in the storyboard, so read the file again
 before you edit it. A preview inside another app, such as Claude's own browser pane, usually can't
 use the microphone, so there the page offers to open itself in the user's browser.
 
-- A minute of narration takes about a minute the first time. After that, only sentences that
-  changed are read again.
+- A minute of narration takes about a minute the first time. After that, only scenes whose
+  words changed are read again, since the sentences of a scene are read together to sound natural.
 - Yolin listens to every sentence and tries up to three times when a word is wrong. If it still
   is, building prints "This may be read wrongly". Tell the user which ones to listen to. It's
   sometimes the listening that's wrong. Otherwise, set `say` on that sentence with a spelling that
