@@ -97,6 +97,14 @@ def build(project: Path, speak=voice.synthesize) -> dict:
     return timeline
 
 
+def same_video(first: dict, second: dict) -> bool:
+    """Whether two timelines look and sound the same. Chapters don't show."""
+    def shown(timeline):
+        # One that was saved as JSON has lists where a new one has tuples.
+        return json.dumps({**timeline, "scenes": [{**scene, "chapter": None} for scene in timeline["scenes"]]}, sort_keys=True)
+    return shown(first) == shown(second)
+
+
 def to_srt(timeline: dict) -> str:
     """Return the narration as subtitles."""
     def stamp(seconds: float) -> str:
