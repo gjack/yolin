@@ -147,6 +147,29 @@ def list_themes(args) -> None:
         print("\n".join(themes.describe()))
 
 
+def list_voices(args) -> None:
+    from yolin import own_voice
+
+    if args.setup:
+        own_voice.setup()
+        print("Ready to copy voices")
+    if args.new:
+        if not args.recording:
+            raise YolinError("Add --recording and a file with the voice to copy")
+        notes = own_voice.add(args.new, args.recording, args.words, args.permission)
+        print(f"Added '{args.new}'. The recording says: {own_voice.load(args.new)['words']}")
+        print("\n".join(notes))
+    elif args.remove:
+        own_voice.remove(args.remove)
+    if args.say:
+        name = args.new or args.voice
+        if not name:
+            raise YolinError("Say which of your voices should read it: yolin voices VOICE --say TEXT")
+        print(f"Saved {own_voice.sample(name, args.say)}")
+    elif not args.new:
+        print("\n".join(own_voice.describe()))
+
+
 def list_brands(args) -> None:
     from yolin import brand
 
@@ -255,6 +278,15 @@ def main() -> None:
     outlines.add_argument("--new", metavar="NAME", help="make a template to change, for all your videos")
     outlines.add_argument("--like", metavar="TEMPLATE", default="project-story", help="the one it starts as a copy of. Default: project-story")
     outlines.add_argument("--remove", metavar="NAME", help="remove one of yours")
+    voices = command("voices", list_voices, "List your voices, or copy one from a recording, all on this computer", project=False)
+    voices.add_argument("voice", nargs="?", help="one of yours, for --say")
+    voices.add_argument("--setup", action="store_true", help="download what copies voices, about 6 GB")
+    voices.add_argument("--new", metavar="NAME", help="what to call the voice")
+    voices.add_argument("--recording", metavar="FILE", help="6 to 40 seconds of one person talking. 15 to 30 is best")
+    voices.add_argument("--words", metavar="TEXT", help="what the recording says. Default: worked out by listening")
+    voices.add_argument("--permission", action="store_true", help="it's your voice, or the person said yes to copying it")
+    voices.add_argument("--say", metavar="TEXT", help="save a sentence, to hear what the voice is like")
+    voices.add_argument("--remove", metavar="NAME", help="remove one of yours, with its recording")
     mine = command("brands", list_brands, "List your brands (a name, logo and links for closing screens), or make and change them", project=False)
     mine.add_argument("brand", nargs="?", help="what you call it, such as knitting. Default: the usual one")
     mine.add_argument("--name", help="the name to show: yours, or your site's or company's")
