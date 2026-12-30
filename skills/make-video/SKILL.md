@@ -10,7 +10,7 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
 
 ## Steps
 
-1. **Gather.** Put the project in the user's own folder, never inside the plugin:
+1. **Gather.** Run `yolin brand` to see the user's usual choices (see The user's brand). Put the project in the user's own folder, never inside the plugin:
    `<name>/inputs/` for screenshots, GIFs and recordings, `<name>/storyboard.json`, and
    optionally `<name>/style.css` and `<name>/scenes/`. Run `yolin inspect <project>`, then
    look at every image and at the pictures it saves of each clip. Read the notes, and the
@@ -93,13 +93,14 @@ that's late or missing. `yolin review <project>` does it again without saving.
 | Field | Meaning |
 |---|---|
 | `title` | Name of the video |
-| `theme` | `midnight` (default), `daylight`, `paper`, `mono` or `aurora` |
+| `theme` | `midnight` (default) or another. See Themes |
 | `shape` | `wide` (default), `vertical` or `square` |
 | `voice` | A Kokoro voice, `af_heart` by default. `am_michael` is a male option |
 | `speed` | 0.5 to 2, normally 1 |
 | `pronunciations` | Word to spelling, for example `{"GIF": "jif"}` |
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none. See Music |
 | `sounds` | `{"pack": "subtle"}`, or `null` for none. See Sound effects |
+| `corner` | `top-left` or `top-right`, to keep the user's logo there. See The user's brand |
 | `private` | Names and other words that must never show. See The final check |
 | `description` | What goes under the video where it's posted. See Posting it |
 | `thumbnail` | `component` and `props`, like a scene. See Posting it |
@@ -116,6 +117,8 @@ far into the sentence), `pause` (seconds of silence afterwards) and `say`.
 | `stats` | `items` (2 or 3 of `to`, `label`, `from`, `prefix`, `suffix`, `decimals`), `heading`, `note` | `count-up`, `item-1`..., `note` |
 | `summary` | `items` (1 to 5 of `text`, `note`), `heading`, `next` (a link or next step) | `item-1`..., `next` |
 | `media` | `media`, `heading`, `zoom` (`x` and `y` from 0 to 1, and `scale`) | `zoom`, `zoom-out` |
+
+| `closing` | Nothing, to use the user's brand, or `name`, `logo`, `message`, `links`. See The user's brand | `links` |
 
 End most videos with a `summary` or a `title`. A summary repeats the main points in a few
 words each, and adds nothing new. `${CLAUDE_PLUGIN_ROOT}/examples/everything` has every kind
@@ -470,6 +473,33 @@ An open preview shows changes to the file right away, and lists the theme in its
 Fonts have to be on the computer already. Changing a theme changes every video that uses it, the
 next time it's saved, so for one video use `style.css` instead. `yolin themes --remove forest`
 deletes one: ask first, since videos that use it stop working until they get another theme.
+
+## The user's brand
+
+`yolin brand` shows the user's name, logo, message and links, and their usual `theme`, `voice`,
+`music` and `corner`. For a new video, write those usual choices in its storyboard, unless the
+user asks for something else or the video isn't for them. When there's no brand yet, don't bring
+it up before their first video is done. Then offer to set one up:
+
+`yolin brand --name "Ada Fern" --logo fern.png --links ada.example --message "Thanks for watching"`
+
+- Only what you name changes. An empty text, or `--links` with nothing after it, removes a detail.
+- `--ring` puts a thin ring in the theme's color around a round logo. Use it when the logo is hard
+  to see on the theme's background. A picture with a clear background works best.
+- Ask before adding a logo, address or name that the user didn't give you for this.
+
+A `closing` scene with no `props` shows the brand. Its `message` and `links` can be changed for
+one video. One with a `name` is for somebody else, so it takes nothing from the brand, and its
+`logo` is a file in `inputs`. Offer a closing scene for videos that will be posted, after the
+`summary`, with one short sentence such as "Thanks for watching." The cue `links` brings in the
+links. It stays 2.5 seconds after the last word, or as long as that sentence's `pause`. For
+YouTube's own end screen, which needs 5 to 20 seconds, use a longer `pause`.
+
+Set `corner` only if the user wants the logo there all the time. It leaves during the closing scene.
+
+The brand is kept in `~/.config/yolin/brand/`, only on the user's computer. Never copy it into the
+plugin, an example or anything shared. Changing it changes the closing scene of every video that
+uses it, the next time it's saved.
 
 ## Shapes
 
