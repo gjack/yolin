@@ -34,6 +34,8 @@ setup steps in `${CLAUDE_PLUGIN_ROOT}/README.md`, after telling the user what th
    a few frames yourself before saying it's done. Give the user the path to the file in `out/`,
    and tell them about anything the check found that you left.
 
+7. **Get it ready to post**, if the user plans to. See Posting it.
+
 ## The script
 
 `script.md` is for the user to read, so describe what they'd see in plain words, without
@@ -95,6 +97,8 @@ that's late or missing. `yolin review <project>` does it again without saving.
 | `music` | `{"track": "calm", "volume": 0.12}`, or `null` for none |
 | `sounds` | `{"pack": "subtle"}`, or `null` for none. See Sound effects |
 | `private` | Names and other words that must never show. See The final check |
+| `description` | What goes under the video where it's posted. See Posting it |
+| `thumbnail` | `component` and `props`, like a scene. See Posting it |
 | `motion` | `calm`, `normal` (default) or `lively` |
 | `scenes` | A list of scenes with `id`, `component`, `props`, `sentences` and optional `chapter`, `transition` and `effects` |
 
@@ -453,3 +457,30 @@ Check for overflowing text, overlaps and colors that are hard to read.
 | `--fps` | `30`, `60` | `30` |
 | `--quality` | `draft` (720p, 15 fps), `standard`, `high` | `standard` |
 | `--captions` | `both`, `burned`, `srt`, `off` | `both` |
+
+## Posting it
+
+`yolin publish <project>` writes three files in `out/publish/`, and lists what to look at first:
+
+- `thumbnail.jpg`, in 4K and small enough for YouTube. By default it's the first scene, with
+  larger text and no captions.
+- `description.txt`, to paste under the video: the storyboard's `description`, then the chapters.
+- `transcript.md`, the narration under the name of each chapter, for a blog post.
+
+Before running it:
+
+- Give a `chapter` to the first scene and to each one that starts a new part, in a few words.
+  YouTube needs at least three chapters, of 10 seconds or more each. Otherwise they're left out
+  of the description, and the command says why. A video under 30 seconds can't have any.
+- Write the `description`: two or three sentences in the user's own voice that say only what the
+  video says, then any links. Ask for links you don't have. Use no `<` or `>`.
+- Write a `thumbnail` with 3 to 6 words, not the whole title, and one picture if there's a good
+  one: `{"component": "title", "props": {"heading": "Can AI read this?", "media": "inputs/chart.png"}}`.
+  Never promise something the video doesn't show. Any component works, and a scene of its own
+  (`custom`) can look like anything. `[data-scene="thumbnail"]` styles it in `style.css`.
+
+Look at the thumbnail, also at a small size. YouTube covers its bottom right corner with the
+video's length. Show the user the thumbnail and the description, and let them change either.
+They post the video themselves. The `.srt` file from saving goes in YouTube's subtitles. If the
+video already has captions in the picture, viewers who turn on subtitles see both, so offer to
+save it with `--captions srt` instead.

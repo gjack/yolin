@@ -34,6 +34,8 @@ has every effect, and `examples/camera` has the camera moves and confetti.
 estimates how long a script will take, and compares it with the video's narration.
 After saving a video, Yolin checks it for cut-off text, private details and timing problems. The
 text in pictures is read by macOS on your computer, and isn't sent anywhere.
+`bin/yolin publish` makes what goes with a video when you post it: a thumbnail, a description
+with chapters, and a transcript.
 
 Custom scenes are scripts that run in your browser. They can't load anything from the web, but
 look through the `scenes` folder of a project from someone else before you preview it.
