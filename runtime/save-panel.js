@@ -1,6 +1,6 @@
 // The "Save as video" panel in the preview. The server does the work (yolin/save.py).
 
-import { element } from "./parts.js";
+import { ask, element, title as plain } from "./parts.js";
 
 const TITLES = { youtube: "YouTube", blog: "Blog", shorts: "Shorts" };
 const LABELS = {
@@ -14,17 +14,10 @@ const LABELS = {
 const NAMES = { format: "Format", resolution: "Size", fps: "Frames", quality: "Quality", theme: "Theme", shape: "Shape", captions: "Captions", music: "Music in this file" };
 const USUAL = { format: "mp4", resolution: "1080p", fps: "30", quality: "standard", captions: "both", music: "on" };
 
-const title = (name) => TITLES[name] ?? (name[0].toUpperCase() + name.slice(1)).replaceAll("-", " ");
+const title = (name) => TITLES[name] ?? plain(name);
 const size = (bytes) => (bytes >= 1e5 ? ` (${(bytes / 1e6).toFixed(1)} MB)` : "");
 
-async function ask(path, body) {
-  const request = body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const answer = await (await fetch(path, request)).json();
-  if (answer.error) throw new Error(answer.error);
-  return answer;
-}
-
-function field(name, control) {
+export function field(name, control) {
   const label = element("label", "field");
   label.append(element("span", "", name), control);
   return label;
@@ -36,7 +29,7 @@ function menu(options) {
   return select;
 }
 
-function button(text, action, kind = "") {
+export function button(text, action, kind = "") {
   const el = element("button", kind, text);
   el.type = "button";
   el.onclick = action;

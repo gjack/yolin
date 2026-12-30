@@ -117,7 +117,7 @@ class BrandTest(unittest.TestCase):
                 self.assertTrue(page.locator("#brand").is_hidden())
                 brand.save("club", {"name": "Fern Club"})
                 until(page.locator("#brand").is_visible)
-                self.assertIn("music and brand you choose are kept", " ".join(page.inner_text("#hint").split()))
+                self.assertIn("voice, music and brand you choose are kept", " ".join(page.inner_text("#hint").split()))
                 page.locator("#brand").select_option(label="Fern Club")
                 until(lambda: name() == "Fern Club")
         finally:

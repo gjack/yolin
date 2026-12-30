@@ -9,10 +9,11 @@ from pathlib import Path
 from socketserver import TCPServer
 from urllib.parse import unquote, urlsplit
 
-from yolin import RUNTIME, YolinError, brand, themes, timeline
+from yolin import RUNTIME, YolinError, brand, own_voice, themes, timeline
 from yolin.shapes import SHAPES
 
 LONGEST_REQUEST = 10_000  # bytes
+LONGEST_UPLOAD = 100_000_000
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("video/webm", ".webm")
@@ -65,7 +66,7 @@ class Server(ThreadingHTTPServer):
 
     def fingerprint(self) -> tuple:
         """Changes whenever the storyboard, the styles, a scene, an input file, or the user's brand or themes do."""
-        files = [self.project / "storyboard.json", self.project / "style.css", *map(themes.path, themes.own()), *brand.files(),
+        files = [self.project / "storyboard.json", self.project / "style.css", *map(themes.path, themes.own()), *brand.files(), *own_voice.files(),
                  *sorted((self.project / "inputs").rglob("*")),
                  *sorted((self.project / "scenes").rglob("*"))]
         found = []
@@ -113,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         path = unquote(urlsplit(self.path).path)
         if path == "/status":
-            return self.answer({**self.server.status, "themes": themes.names(), "saving": self.server.saver and self.server.saver.state})
+            return self.answer({**self.server.status, "themes": themes.names(), "reading": own_voice.progress, "saving": self.server.saver and self.server.saver.state})
         if view := self.server.saver and self.server.saver.views.get(path):
             return self.attempt(view, {})
         name = path.removeprefix("/runtime/themes/").removesuffix(".css")
@@ -130,23 +131,28 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         """What the buttons in the preview ask for. Other websites can't: a browser says where a request
-        comes from, and only lets a page send JSON to its own server."""
+        comes from, and only lets a page send JSON or files to its own server."""
+        path = urlsplit(self.path).path
+        upload = self.server.saver and self.server.saver.uploads.get(path)
         if (not self.is_local() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}"
-                or self.headers.get_content_type() != "application/json"):
+                or self.headers.get_content_type() != ("application/octet-stream" if upload else "application/json")):
             return self.send_error(403)
-        action = self.server.saver and self.server.saver.actions.get(urlsplit(self.path).path)
+        action = upload or self.server.saver and self.server.saver.actions.get(path)
         try:
             length = int(self.headers.get("Content-Length", 0))
-            if not action or not 0 < length <= LONGEST_REQUEST:
+            if not action or not 0 < length <= (LONGEST_UPLOAD if upload else LONGEST_REQUEST):
                 return self.send_error(404 if not action else 413)
-            request = json.loads(self.rfile.read(length))
+            body = self.rfile.read(length)
+            if upload:
+                return self.attempt(upload, body)
+            request = json.loads(body)
             if not isinstance(request, dict):
                 raise ValueError
         except ValueError:
             return self.send_error(400)
         self.attempt(action, request)
 
-    def attempt(self, action, request: dict) -> None:
+    def attempt(self, action, request: dict | bytes) -> None:
         try:
             self.answer(action(request) or {})
         except YolinError as error:

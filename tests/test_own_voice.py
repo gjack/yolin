@@ -6,14 +6,20 @@ import json
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import numpy as np
 import soundfile as sf
 
-from yolin import YolinError, cli, copier, own_voice, storyboard, timeline, voice
+from yolin import YolinError, choose, cli, copier, own_voice, save, storyboard, timeline, voice
+from yolin.server import Server
 
 RATE = 24_000
 
@@ -123,6 +129,133 @@ class OwnVoiceTest(unittest.TestCase):
         self.assertNotEqual(voice.place("One.", "me", 1, self.project), before)
         self.assertEqual(voice.place("One.", "af_heart", 1, self.project), voice.place("One.", "af_heart", 1, self.project))
         storyboard.Storyboard.model_validate({"title": "T", "scenes": [{"id": "a", "component": "title", "props": {"heading": "Hi"}, "sentences": [{"text": "Hi."}]}]})
+
+    def get_ready(self):
+        own_voice.HOME.mkdir(exist_ok=True)
+        (own_voice.HOME / "ready").write_text(json.dumps(own_voice.MODELS))
+
+    def test_choosing_a_voice(self):
+        self.add()
+        self.build("One.")
+        board = self.project / "storyboard.json"
+        saver = SimpleNamespace(state={"running": False})
+        menu = choose.VoiceMenu(self.project, saver)
+        listed = menu.listed()
+        self.assertEqual((listed["chosen"], listed["yours"], listed["ready"]), ("me", ["me"], False))
+        self.assertEqual(menu.choose({"voice": "bm_george"})["chosen"], "bm_george")
+        before = board.read_text()
+        for wrong, message in (("me", "extra download"), ("af_nobody", "isn't there"), (None, "isn't there"), (["me"], "isn't there")):
+            with self.subTest(wrong), self.assertRaisesRegex(YolinError, message):
+                menu.choose({"voice": wrong})
+        self.get_ready()
+        saver.state["running"] = True
+        with self.assertRaisesRegex(YolinError, "being saved"):
+            menu.choose({"voice": "me"})
+        self.assertEqual(board.read_text(), before)
+        saver.state["running"] = False
+        self.assertEqual(menu.choose({"voice": "me"})["chosen"], "me")
+
+    def test_adding_a_recording(self):
+        self.add("other")
+        self.build("One.", voice="other")
+        menu = choose.VoiceMenu(self.project, SimpleNamespace(state={"running": False}))
+        with self.assertRaisesRegex(YolinError, "extra download"):
+            menu.receive(b"x")
+        self.get_ready()
+        new = {"name": "My  Voice!", "words": "What it says.", "permission": True}
+        with self.assertRaisesRegex(YolinError, "Choose a recording"):
+            menu.add(new)
+        with self.assertRaises(YolinError):
+            menu.receive(b"not a sound")
+        self.assertEqual(menu.receive(self.recording.read_bytes()), {"seconds": 15, "notes": [], "words": "What it says."})
+        for changes, message in (({"permission": False}, "said yes"), ({"permission": "yes"}, "said yes"), ({"name": " ?"}, "a name"),
+                                 ({"words": ""}, "what the recording says"), ({"name": "Other"}, "already a voice")):
+            with self.subTest(changes), self.assertRaisesRegex(YolinError, message):
+                menu.add({**new, **changes})
+        self.assertEqual(menu.add(new)["added"], "my-voice")
+        self.assertEqual(own_voice.names(), ["my-voice", "other"])
+        self.assertIsNone(menu.recording)
+
+    def test_the_download(self):
+        self.add()
+        self.build("One.")
+        menu = choose.VoiceMenu(self.project, SimpleNamespace(state={"running": False}))
+        go = threading.Event()
+
+        def setup(report):
+            report("Downloading the speaker")
+            go.wait(5)
+            raise YolinError("No internet")
+
+        with mock.patch.object(own_voice, "setup", side_effect=setup) as called, mock.patch.object(own_voice, "is_possible", return_value=True):
+            menu.download()
+            menu.download()  # a second click doesn't start another
+            deadline = time.time() + 5
+            while menu.setup["step"] != "Downloading the speaker" and time.time() < deadline:
+                time.sleep(0.01)
+            self.assertTrue(menu.listed()["setup"]["running"])
+            go.set()
+            while menu.setup["running"] and time.time() < deadline:
+                time.sleep(0.01)
+            self.assertEqual(menu.setup, {"running": False, "step": "", "error": "No internet"})
+            self.assertEqual(called.call_count, 1)
+        with mock.patch.object(own_voice, "is_possible", return_value=False), self.assertRaisesRegex(YolinError, "Apple Silicon"):
+            menu.download()
+
+    def test_the_page(self):
+        from playwright.sync_api import sync_playwright
+
+        self.get_ready()
+        self.add("other")
+        self.build("One.", voice="other")
+        server = Server(self.project)
+        server.saver = save.Saver(server.project, server.busy)
+        stop = threading.Event()
+        watcher = threading.Thread(target=server.watch, args=(stop,), daemon=True)
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        server.start()
+        watcher.start()
+        try:
+            for headers in ({"Content-Type": "application/octet-stream", "Origin": "http://elsewhere.example"},
+                            {"Content-Type": "text/plain", "Origin": server.url}):
+                with self.assertRaises(urllib.error.HTTPError) as refused:
+                    urllib.request.urlopen(urllib.request.Request(f"{server.url}/voice/recording", b"x", headers))
+                self.assertEqual(refused.exception.code, 403)
+                refused.exception.close()
+            with sync_playwright() as playwright:
+                page = playwright.chromium.launch().new_page()
+                problems = []
+                page.on("pageerror", lambda error: problems.append(str(error)))
+                page.goto(server.url)
+                chosen = page.locator("#voice")
+
+                def until(check):
+                    deadline = time.time() + 15
+                    while not check():
+                        self.assertLess(time.time(), deadline)
+                        page.wait_for_timeout(100)
+
+                until(lambda: chosen.input_value() == "other" and page.locator("#message").is_hidden())
+                page.get_by_role("button", name="Add a voice").click()
+                page.get_by_label("Recording", exact=True).set_input_files(self.recording)
+                add = page.get_by_role("button", name="Add the voice")
+                add.wait_for()
+                self.assertEqual(page.get_by_label("What it says").input_value(), "What it says.")
+                page.get_by_label("Name").fill("My voice")
+                self.assertTrue(add.is_disabled())
+                page.get_by_label("This is my voice").check()
+                add.click()
+                page.get_by_role("button", name="Use it in this video").click()
+                until(lambda: chosen.input_value() == "my-voice" and page.locator("#message").is_hidden())
+                self.assertEqual(json.loads((self.project / "storyboard.json").read_text())["voice"], "my-voice")
+                self.assertEqual(problems, [])
+        finally:
+            stop.set()
+            watcher.join(10)
+            server.shutdown()
+            server.server_close()
+            quiet.__exit__(None, None, None)
 
     def test_judging_a_take(self):
         for written, heard in (("Twenty-three builds, at 5%.", "23 builds at five percent"), ("My web site.", "my website"),

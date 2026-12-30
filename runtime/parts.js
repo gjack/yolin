@@ -19,6 +19,20 @@ export function element(tag, className, text) {
   return el;
 }
 
+// For names in menus, such as "starry-night".
+export const title = (name) => (name[0].toUpperCase() + name.slice(1)).replaceAll("-", " ");
+
+// Ask the preview's server for something.
+export async function ask(path, body) {
+  const file = body instanceof Blob;
+  const request = body && {
+    method: "POST", headers: { "Content-Type": file ? "application/octet-stream" : "application/json" }, body: file ? body : JSON.stringify(body),
+  };
+  const answer = await (await fetch(path, request)).json();
+  if (answer.error) throw new Error(answer.error);
+  return answer;
+}
+
 export function addHeading(scene, text) {
   if (!text) return;
   const h2 = scene.add(scene.el, "h2", "", text);

@@ -1,6 +1,8 @@
 // The live preview: plays the same stage page that the recorder captures.
 
+import { title } from "./parts.js";
 import { createPanel } from "./save-panel.js";
+import { createVoicePanel } from "./voice-panel.js";
 
 const $ = (id) => document.getElementById(id);
 const audio = new Audio();
@@ -8,8 +10,8 @@ let player;
 let version;
 let reloading = false;
 let problem = ""; // why the current build can't be shown
-let changing = ""; // what went wrong with the last change of music or brand
-let playOn = false; // keep playing when the new music or brand arrives
+let changing = ""; // what went wrong with the last change of voice, music or brand
+let playOn = false; // keep playing when the new voice, music or brand arrives
 
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
@@ -18,6 +20,11 @@ const panel = createPanel($("save"), $("open-save"), {
   timeline: () => player?.timeline,
   look: () => ({ theme: $("theme").value, shape: $("shape").value }),
   names: (id) => [...$(id).options].map(({ value }) => value),
+});
+
+const voicePanel = createVoicePanel($("add-voice"), $("open-voice"), {
+  added: (answer) => fillVoice(answer),
+  use: (name) => { $("voice").value = name; return choose("voice", fillVoice); },
 });
 
 function show(message, isError = false) {
@@ -89,20 +96,31 @@ async function load() {
 function fill(select, names) {
   if ([...select.options].map(({ value }) => value).join() === names.join()) return;
   const now = select.value;
-  select.replaceChildren(...names.map((name) => new Option((name[0].toUpperCase() + name.slice(1)).replaceAll("-", " "), name)));
+  select.replaceChildren(...names.map((name) => new Option(title(name), name)));
   if (names.includes(now)) select.value = now;
   else delete select.dataset.chosen; // it's been removed
+}
+
+const group = (label, options) => {
+  const el = document.createElement("optgroup");
+  el.label = label;
+  el.append(...options);
+  return el;
+};
+
+async function fillVoice(asked) {
+  const { chosen, groups, yours, error } = asked ?? await (await fetch("/voice")).json();
+  if (error) return;
+  const every = [...(yours.length ? [{ name: "Yours", voices: yours }] : []), ...groups];
+  if (!every.some(({ voices }) => voices.includes(chosen))) every.push({ name: "Other", voices: [chosen] });
+  $("voice").replaceChildren(...every.map(({ name, voices }) =>
+    group(name, voices.map((voice) => new Option(title(voice.replace(/^[a-z]{2}_/, "")), voice)))));
+  $("voice").value = chosen;
 }
 
 async function fillMusic(asked) {
   const { chosen, files, moods, error } = asked ?? await (await fetch("/music")).json();
   if (error) return; // the storyboard needs fixing, and the page already says so
-  const group = (label, options) => {
-    const el = document.createElement("optgroup");
-    el.label = label;
-    el.append(...options);
-    return el;
-  };
   const help = new Option("Add a music file to the inputs folder", "");
   help.disabled = true;
   $("music").replaceChildren(
@@ -122,9 +140,7 @@ async function fillBrand(asked) {
   $("brand").replaceChildren(...brands.map(({ id, name }) => new Option(same(name) ? `${name} (${id})` : name, id)));
   $("brand").value = chosen;
   $("brand").parentElement.hidden = !shown;
-  const [and, verb] = $("hint").children;
-  and.hidden = !shown;
-  verb.textContent = shown ? "are" : "is";
+  $("hint").firstElementChild.textContent = shown ? "voice, music and brand" : "voice and music";
 }
 
 // Pick up changes to the storyboard as they're saved.
@@ -135,8 +151,8 @@ async function watch() {
     const status = await (await fetch("/status")).json();
     fill($("theme"), status.themes);
     fill($("shape"), status.shapes);
-    if (!$("music").options.length || (status.version && status.version !== version)) await Promise.all([fillMusic(), fillBrand()]);
-    $("music").disabled = $("brand").disabled = Boolean(status.saving?.running);
+    if (!$("music").options.length || (status.version && status.version !== version)) await Promise.all([fillVoice(), fillMusic(), fillBrand()]);
+    $("voice").disabled = $("music").disabled = $("brand").disabled = Boolean(status.saving?.running);
     if (status.version && status.version !== version) {
       version = status.version;
       problem = "";
@@ -146,7 +162,7 @@ async function watch() {
     }
     panel.update(status.saving);
     const error = (status.error ?? problem) || changing;
-    show(error || (status.building ? "Updating…" : ""), Boolean(error));
+    show(error || (!status.building ? "" : status.reading ? `Reading the sentences: ${status.reading[0]} of ${status.reading[1]}…` : "Updating…"), Boolean(error));
   } catch (error) {
     show(error instanceof TypeError ? "The preview server has stopped." : error.message, true);
   } finally {
@@ -192,10 +208,11 @@ async function choose(what, refill) {
     playOn = false; // the page says when the server has stopped
   }
 }
+$("voice").onchange = () => choose("voice", fillVoice);
 $("music").onchange = () => choose("music", fillMusic);
 $("brand").onchange = () => choose("brand", fillBrand);
 addEventListener("keydown", (event) => {
-  if (event.target.closest("button, select, summary, input:not(#scrubber)")) return;
+  if (event.target.closest("button, select, summary, textarea, audio, input:not(#scrubber)")) return;
   if (event.key === " ") { event.preventDefault(); toggle(); }
 });
 
