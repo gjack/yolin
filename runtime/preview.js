@@ -40,6 +40,15 @@ const narrationPanel = createNarrationPanel($("narration"), $("open-narration"),
   quiet: () => audio.pause(),
 });
 
+// One panel at a time, so that what was just opened is next to the controls.
+const openers = [$("open-voice"), $("open-narration"), $("open-save")];
+const isOpen = (opener) => opener.getAttribute("aria-expanded") === "true";
+for (const opener of openers) {
+  opener.addEventListener("click", () => {
+    if (isOpen(opener)) openers.filter((other) => other !== opener && isOpen(other)).forEach((other) => other.click());
+  });
+}
+
 function show(message, isError = false, share = null) {
   $("message").hidden = !message;
   if ($("words").textContent !== message) $("words").textContent = message;
