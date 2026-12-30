@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -155,6 +156,15 @@ class TimelineTest(Project):
         self.save(board())
         self.assertTrue(timeline.to_srt(self.build()).startswith(
             "1\n00:00:00,700 --> 00:00:01,300\nFirst.\n\n2\n"))
+
+
+class TogetherTest(Project):
+    def test_two_can_build_at_the_same_time(self):
+        self.save(board())
+        with ThreadPoolExecutor(4) as pool:
+            for made in [pool.submit(self.build) for _ in range(12)]:
+                made.result()
+        self.assertEqual(list((self.project / "cache").glob("*.part")), [])
 
 
 class SoundTest(unittest.TestCase):
