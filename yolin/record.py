@@ -16,6 +16,7 @@ QUALITIES = {  # x264 quality (lower is better), x264 speed, JPEG quality of eac
     "standard": ("18", "medium", 95),
     "high": ("14", "slow", 100),
 }
+EXACT = "flags=bicubic+accurate_rnd+full_chroma_int"  # or colors come out a little darker
 CAPTIONS = ("both", "burned", "srt", "off")
 
 
@@ -96,7 +97,7 @@ def render(project: Path, options: Options, report=lambda done, total: None) -> 
         "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(options.fps), "-i", "-",
         "-i", str(project / "cache" / "audio.wav"),
         # JPEG frames use older color rules than HD video, so convert them explicitly.
-        "-vf", "scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p",
+        "-vf", f"scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709:{EXACT},format=yuv420p",
         "-c:v", "libx264", "-crf", crf, "-preset", preset,
         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
