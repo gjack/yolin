@@ -56,7 +56,7 @@
   }
 
   async function start() {
-    const timeline = await (await fetch("/project/cache/timeline.json")).json();
+    const timeline = await (await fetch(`/project/cache/${options.get("timeline") || "timeline"}.json`)).json();
     const name = options.get("shape") || timeline.shape;
     shape = { name, ...timeline.shapes[name] };
     setShape(shape);
