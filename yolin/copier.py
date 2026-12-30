@@ -9,7 +9,7 @@ from itertools import combinations
 
 import numpy as np
 
-TAKES = 3  # how many times to try a sentence that comes out wrong
+TAKES = 4  # how many times to try a sentence that comes out wrong
 GOOD = 0.95  # how much of a sentence has to be heard as written
 PACE = 6, 22  # characters a second that sound natural
 SMALL = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -19,6 +19,7 @@ TOGETHER = 0.7  # the same, below which sentences are read one by one instead
 EXTRA = "Thank you."  # read after the last sentence and thrown away, since the voice tends to cut off whatever comes last
 RUSHED = 18.5  # letters a second, above which a slower try is better
 SHORTEST_PAUSE, LONGEST_PAUSE = 0.2, 0.7  # seconds between sentences
+ODD_PAUSE = 0.17  # the longest that sounds right in the middle of a phrase. The rests between sounds are shorter
 SHORTEST_DIP = 0.08  # the same after a comma, when there's no real pause
 BREATH = 0.65  # the shortest rest after a full sentence, so it doesn't sound rushed
 LEAD, GAP = 0.04, 0.3  # what's kept before a sentence, and the pause that Yolin adds (SENTENCE_GAP in timeline.py)
@@ -109,6 +110,22 @@ def cut(audio: np.ndarray, rate: int, spans: list[tuple[int, int]], texts: list[
     return pieces
 
 
+def odd_pauses(audio: np.ndarray, rate: int, text: str, said: list[tuple[str, float]]) -> list[float]:
+    """The pauses inside a sentence that no punctuation explains. What was said comes with when each word ends."""
+    if not said:
+        return []
+    step = rate // 100
+    loud = np.sqrt((audio[: len(audio) // step * step].reshape(-1, step) ** 2).mean(1))
+    voiced = np.flatnonzero(loud > loud.max(initial=0) * 0.05)
+    marked = {word for part in re.findall(r"(\S+?)[\"'”’)]*(?:[,;:.!?…—–)]|\s[-—–(])", text) for word in words(part)[-1:]}
+    found = []
+    for i in np.flatnonzero(np.diff(voiced) > ODD_PAUSE * 100):
+        before = min(said, key=lambda word: abs(word[1] * 100 - voiced[i]))[0]
+        if words(before)[-1:] and words(before)[-1] not in marked:
+            found.append(float(np.diff(voiced)[i]) / 100)
+    return found
+
+
 def natural(text: str, seconds: float) -> bool:
     """Whether a sentence is neither rushed nor dragged out. A short one can take its time."""
     return len(text) / PACE[1] <= seconds <= len(text) / PACE[0] + 1.5
@@ -131,9 +148,24 @@ def main() -> None:
         return answer(text=listener.generate(request["transcribe"]).text.strip())
     model = load_voice(request["model"])
 
+    misheard = set()
+
+    def judge(text: str, path: str, seconds: float) -> tuple[float, str]:
+        """How well a sentence was read, up to 1, and what's heard in it."""
+        heard = listener.generate(path, word_timestamps=True)
+        said = [(word["word"], word["end"]) for segment in heard.segments for word in segment.get("words", [])]
+        audio, rate = sf.read(path, dtype="float32")
+        match = alike(text, heard.text)
+        if match < GOOD and (text, *words(heard.text)) in misheard:
+            match = GOOD + 0.04  # it's heard like this every time, so trying again won't help
+        misheard.add((text, *words(heard.text)))
+        score = match - (0 if natural(text, seconds) else 0.2)
+        score -= max(0, len(text) / seconds - RUSHED) * 0.04
+        return score - sum(0.05 + pause - ODD_PAUSE for pause in odd_pauses(audio, rate, text, said)), heard.text.strip()
+
     def read(texts: list[str], paths: list[str]) -> list[tuple[float, str]] | None:
-        """Read sentences together, as they'd be said, and keep the best try. Returns how well each went."""
-        best = None
+        """Read sentences together, as they'd be said, until there's a good try of each. Returns how well they went."""
+        best = [None] * len(texts)
         for take in range(TAKES):
             mx.random.seed(take + 1)
             made = list(model.generate(text=" ".join([*texts, EXTRA]), ref_audio=request["recording"], ref_text=request["words"], lang_code="english"))
@@ -145,24 +177,21 @@ def main() -> None:
             if spans is None:
                 continue
             *spans, (limit, _) = spans
-            results = []
             pieces = cut(level(audio, rate), rate, spans, texts, limit)
-            for text, path, piece, (start, end) in zip(texts, paths, pieces, spans):
-                sf.write(path, piece, rate, format="WAV", subtype="FLOAT")
-                heard = listener.generate(path).text.strip()
-                seconds = (end - start) / rate
-                rush = max(0, len(text) / seconds - RUSHED) * 0.04
-                results.append((alike(text, heard) - rush - (0 if natural(text, seconds) else 0.2), heard))
-            score = min(score for score, _ in results)
-            if best is None or score > best[0]:
-                best = score, results, pieces, rate
-            if score >= GOOD:
+            for n, (piece, (start, end)) in enumerate(zip(pieces, spans)):
+                if best[n] and best[n][0] >= GOOD:
+                    continue
+                sf.write(paths[n], piece, rate, format="WAV", subtype="FLOAT")
+                score, heard = judge(texts[n], paths[n], (end - start) / rate)
+                if best[n] is None or score > best[n][0]:
+                    best[n] = score, heard, piece, rate
+            if min(score for score, *_ in best) >= GOOD:
                 break
-        if best is None:
+        if best[0] is None:
             return None
-        for path, piece in zip(paths, best[2]):
-            sf.write(path, piece, best[3], format="WAV", subtype="FLOAT")
-        return best[1]
+        for path, (_, _, piece, rate) in zip(paths, best):
+            sf.write(path, piece, rate, format="WAV", subtype="FLOAT")
+        return [(score, heard) for score, heard, *_ in best]
 
     for job in request["jobs"]:
         texts, paths = job["texts"], job["paths"]
