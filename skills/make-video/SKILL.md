@@ -528,6 +528,12 @@ whatever the reason. `--permission` says that you asked, so never add it by your
    listen before using it. You can't hear it.
 5. Put the name in the storyboard's `voice`. To use it for every new video, `yolin brands --voice my-voice`.
 
+The user can do all of this in the preview too: the **Voice** menu has their voices and Yolin's
+English ones, and **Add a voice** takes a recording from the microphone or a file, and offers the
+download if it's needed. Choosing a voice changes `voice` in the storyboard, so read the file again
+before you edit it. The microphone may not work in a preview inside another app. The same address
+in their usual browser does the same.
+
 - A minute of narration takes about a minute the first time. After that, only sentences that
   changed are read again.
 - Yolin listens to every sentence and tries up to three times when a word is wrong. If it still
