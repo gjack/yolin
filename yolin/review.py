@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from yolin import YolinError, frames, inspect, media, ocr
+from yolin import YolinError, frames, inspect, media, ocr, timeline as timelines
 from yolin.server import Server
 from yolin.shapes import SHAPES
 
@@ -292,7 +292,7 @@ def run(project: Path) -> list[str]:
     if not video.is_file():
         raise YolinError(f"{saved['video']} isn't there any more. Save it again to check it")
     current = json.loads((project / "cache" / "timeline.json").read_text())
-    if current != saved["timeline"]:
+    if not timelines.same_video(current, saved["timeline"]):
         raise YolinError(f"The video has changed since {saved['video']} was saved. Save it again to check it")
     pictures, rate = inspect.look(video, media.probe(video))
     found = [*layout(project, saved), *privacy(project, video, saved, saved["private"], pictures, rate),
