@@ -86,7 +86,7 @@ def load(which: str) -> Brand:
 def needed(what: str, which: str | None) -> str:
     """The brand a video asks for, or the usual one."""
     if not (which := which or usual()):
-        raise YolinError(f"{what} needs your name or logo. Set them up with: yolin brands --name NAME --logo FILE")
+        raise YolinError(f"{what} needs your name or logo. Create a brand in the preview, or with: yolin brands --name NAME --logo FILE")
     return known(which)
 
 

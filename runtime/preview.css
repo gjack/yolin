@@ -88,3 +88,8 @@ button:disabled, select:disabled { opacity: 0.5; }
 .script .changed .head .note, .script .part .head .note, .script .warning { color: #f0c674; }
 .script .now { padding-left: 14px; border-left: 3px solid #ff5c6b; }
 .script .now .words { font-size: 20px; }
+
+/* The brand panel */
+.panel .logo { width: 64px; height: 64px; object-fit: contain; border-radius: 8px; background: #11151c; }
+#brand-panel h3 { margin-top: 4px; }
+#brand-panel .steps:not([hidden]) + .steps { padding-top: 16px; border-top: 1px solid #333b49; }

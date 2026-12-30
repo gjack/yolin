@@ -81,9 +81,10 @@ class BrandTest(unittest.TestCase):
         brand.save("ada", {"name": "Ada Fern"})
         brand.save("club", {"name": "Fern Club"})
         self.write({"name": "Someone"})
-        self.assertFalse(menu.listed()["used"])
+        self.assertEqual((menu.listed()["chosen"], menu.listed()["closing"]), ("", False))
         self.write({})
-        self.assertEqual(menu.listed(), {"chosen": "ada", "used": True, "brands": [{"id": "ada", "name": "Ada Fern"}, {"id": "club", "name": "Fern Club"}]})
+        listed = menu.listed()
+        self.assertEqual((listed["chosen"], listed["closing"], [b["id"] for b in listed["brands"]]), ("ada", True, ["ada", "club"]))
         self.assertEqual(menu.choose({"brand": "club"})["chosen"], "club")
         self.assertEqual(storyboard.load(self.project).brand, "club")
         for wrong in ("forest", None, ["club"]):
@@ -114,10 +115,9 @@ class BrandTest(unittest.TestCase):
                         page.wait_for_timeout(100)
 
                 until(lambda: page.locator("#message").is_hidden() and name() == "Ada Fern")
-                self.assertTrue(page.locator("#brand").is_hidden())
+                self.assertEqual(page.locator("#brand option").all_inner_texts(), ["None", "Ada Fern", "Create another brand…"])
                 brand.save("club", {"name": "Fern Club"})
-                until(page.locator("#brand").is_visible)
-                self.assertIn("voice, music and brand you choose are kept", " ".join(page.inner_text("#hint").split()))
+                until(lambda: page.locator("#brand option").count() == 4)
                 page.locator("#brand").select_option(label="Fern Club")
                 until(lambda: name() == "Fern Club")
         finally:
@@ -125,6 +125,89 @@ class BrandTest(unittest.TestCase):
             watcher.join(10)
             server.shutdown()
             server.server_close()
+
+    def test_making_one_in_the_preview(self):
+        from playwright.sync_api import sync_playwright
+
+        board = {"title": "T", "music": None, "sounds": None, "scenes": [
+            {"id": "one", "component": "title", "props": {"heading": "Hi"}, "sentences": [{"text": "Hi."}]}]}
+        path = self.project / "storyboard.json"
+        path.write_text(json.dumps(board, indent=4))
+        server = Server(self.project)
+        server.saver = save.Saver(server.project, server.busy)
+        server.start()
+        timeline.build(self.project, lambda *_: np.zeros(voice.RATE, np.float32))
+        try:
+            with sync_playwright() as playwright:
+                page = playwright.chromium.launch().new_page()
+                problems = []
+                page.on("pageerror", lambda error: problems.append(str(error)))
+                page.goto(server.url)
+                page.locator("#open-brand", has_text="Create a brand").wait_for()
+                page.locator("#brand").select_option("+")
+                panel = page.locator("#brand-panel")
+                panel.get_by_label("Name", exact=True).fill("Ada Fern")
+                panel.get_by_label("Up to 3 links").fill("ada.example, @ada")
+                panel.get_by_label("Logo", exact=True).set_input_files(self.picture)
+                panel.get_by_text("Choose another logo").wait_for()
+                panel.get_by_role("button", name="Create and use in this video").click()
+                panel.get_by_text("Details of Ada Fern").wait_for()
+                self.assertEqual(page.locator("#brand").input_value(), "ada-fern")
+                self.assertEqual(brand.load("ada-fern"), brand.Brand(name="Ada Fern", logo="logo.png", links=["ada.example", "@ada"]))
+                self.assertEqual([s["component"] for s in json.loads(path.read_text())["scenes"]], ["title", "closing"])
+                panel.get_by_label("Logo in the corner").select_option("top-right")
+                panel.get_by_label("End with a closing scene").uncheck()
+                deadline = time.time() + 10
+                while (now := storyboard.load(self.project)).corner != "top-right" or len(now.scenes) > 1:
+                    self.assertLess(time.time(), deadline)
+                    page.wait_for_timeout(50)
+                panel.get_by_label("Message (optional)").fill("Bye")
+                panel.get_by_role("button", name="Save changes").click()
+                while brand.load("ada-fern").message != "Bye":
+                    self.assertLess(time.time(), deadline + 10)
+                    page.wait_for_timeout(50)
+                self.assertEqual(brand.load("ada-fern").logo, "logo.png")
+                self.assertEqual(problems, [])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_showing_it_in_a_video_that_didnt(self):
+        menu = choose.BrandMenu(self.project, SimpleNamespace(state={"running": False}))
+        path = self.project / "storyboard.json"
+        one = '{"id": "one", "component": "title", "props": {"heading": "Hi"}, "sentences": [{"text": "Hi."}]}'
+        with self.assertRaisesRegex(YolinError, "Create a brand first"):
+            menu.show({"closing": True})
+        brand.save("ada", {"name": "Ada Fern"})
+        for text in ('{"title": "T",\n  "scenes": [\n    %s\n  ],\n "music" : null}\n' % one, '{"scenes": [%s], "title": "T"}' % one):
+            with self.subTest(text):
+                path.write_text(text)
+                self.assertEqual(menu.listed()["chosen"], "")
+                self.assertEqual(menu.choose({"brand": "ada"})["chosen"], "ada")
+                board = json.loads(path.read_text())
+                self.assertEqual([s["id"] for s in board["scenes"]], ["one", "closing"])
+                # Its words come back when it does
+                path.write_text(path.read_text().replace("Thanks for watching.", "See you."))
+                self.assertEqual(menu.choose({"brand": ""})["chosen"], "")
+                self.assertEqual(json.loads(path.read_text())["scenes"], json.loads(text)["scenes"])
+                self.assertIn(one, path.read_text())  # as it was written
+                menu.show({"closing": True})
+                self.assertIn("See you.", path.read_text())
+                (self.project / "cache" / "closing.json").unlink()
+        with self.assertRaisesRegex(YolinError, "no logo yet"):
+            menu.show({"corner": "top-left"})
+        board = json.loads(path.read_text())
+        path.write_text(json.dumps({**board, "scenes": board["scenes"][-1:]}))
+        with self.assertRaisesRegex(YolinError, "only one"):
+            menu.choose({"brand": ""})
+        for wrong in ({"name": " "}, {"name": 3}, {"links": "a"}, {"brand": "../x"}, {"logo": "new"}):
+            with self.subTest(wrong), self.assertRaises(YolinError):
+                menu.save({"brand": None, "name": "B", "message": "", "links": [], "logo": "none", **wrong})
+        with self.assertRaisesRegex(YolinError, "has to be a picture"):
+            menu.receive(b"x", {"name": "logo.svg"})
+        with self.assertRaises(YolinError):
+            menu.receive(b"not a picture", {"name": "logo.png"})
+        self.assertEqual(brand.names(), ["ada"])
 
     def test_mistakes_are_explained(self):
         notes = self.folder / "notes.txt"
