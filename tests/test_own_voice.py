@@ -362,7 +362,7 @@ class CopierTest(unittest.TestCase):
                 own_voice.ask({"jobs": []})
             (Path(folder) / "ready").write_text(json.dumps(own_voice.MODELS))
             with mock.patch.object(own_voice, "PYTHON", Path(sys.executable)):  # which doesn't have what it needs
-                with self.assertRaisesRegex(YolinError, "couldn't be copied:\n(.|\n)*mlx_audio"):
+                with self.assertRaisesRegex(YolinError, "couldn't be copied:\n(.|\n)*No module named 'mlx"):
                     own_voice.ask({"jobs": []})
             self.assertEqual(os.listdir(folder), ["ready"])  # nothing is left behind
 
