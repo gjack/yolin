@@ -85,12 +85,12 @@ def place(text: str, voice: str, speed: float, cache_dir: Path) -> Path:
     return cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.wav"
 
 
-def copy(texts: list[str], voice: str, speed: float, cache_dir: Path) -> None:
+def copy(texts: list[str], voice: str, speed: float, cache_dir: Path, stale=lambda: False) -> None:
     """Read what isn't cached yet in one of the user's voices, all together, since its model is slow to load."""
     jobs = {text: path for text in texts if not (path := place(text, voice, speed, cache_dir)).exists()}
     if jobs:
         cache_dir.mkdir(parents=True, exist_ok=True)
-        own_voice.speak(voice, list(jobs.items()), speed)
+        own_voice.speak(voice, list(jobs.items()), speed, stale)
 
 
 def clip(text: str, voice: str, speed: float, cache_dir: Path, speak=synthesize) -> np.ndarray:

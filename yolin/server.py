@@ -89,10 +89,12 @@ class Server(ThreadingHTTPServer):
                 seen = current
                 self.status = {**self.status, "building": True}
                 try:
-                    timeline.build(self.project)
+                    timeline.build(self.project, stale=lambda: self.fingerprint() != current)
                     version += 1
                     result = {"version": version, "error": None}
                     print(f"Built version {version}", flush=True)
+                except own_voice.Interrupted:
+                    continue  # with the change, and what's been read is kept
                 except YolinError as error:
                     result = {"error": str(error)}
                     print(error, flush=True)

@@ -103,9 +103,10 @@ def write_sound(path: Path, audio: np.ndarray) -> None:
     os.replace(part, path)
 
 
-def build(project: Path, speak=voice.synthesize, music_level: str = "on") -> dict:
+def build(project: Path, speak=voice.synthesize, music_level: str = "on", stale=lambda: False) -> dict:
     """Voice what changed, then write cache/timeline.json and cache/audio.wav.
 
+    The preview says when a build is stale, so that a slow voice doesn't read the rest for nothing.
     With another music level, there's a second soundtrack, and the preview keeps the first.
     """
     project = project.resolve()
@@ -115,7 +116,7 @@ def build(project: Path, speak=voice.synthesize, music_level: str = "on") -> dic
     if board.music and board.music.file:
         media.find(project, board.music.file)  # before spending time on the voice
     if own_voice.is_own(board.voice):
-        voice.copy([board.spoken(s) for scene in board.scenes for s in scene.sentences], board.voice, board.speed, project / "cache" / "voice")
+        voice.copy([board.spoken(s) for scene in board.scenes for s in scene.sentences], board.voice, board.speed, project / "cache" / "voice", stale)
     clips = [
         [voice.clip(board.spoken(s), board.voice, board.speed, project / "cache" / "voice", speak)
          for s in scene.sentences]
