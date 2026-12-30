@@ -51,8 +51,9 @@ class OwnVoiceTest(unittest.TestCase):
         if "transcribe" in request:
             return [{"text": "What  it says."}]
         for job in request["jobs"]:
-            sf.write(job["path"], tone(1), RATE, format="WAV", subtype="FLOAT")
-            report({"path": job["path"], "heard": self.heard})
+            for path in job["paths"]:
+                sf.write(path, tone(1), RATE, format="WAV", subtype="FLOAT")
+                report({"path": path, "heard": self.heard})
 
     def add(self, name="me", **changes):
         return own_voice.add(**{"name": name, "recording": str(self.recording), "words": "Hello there.", "permission": True, **changes})
@@ -105,28 +106,30 @@ class OwnVoiceTest(unittest.TestCase):
             self.build("One.")
         self.add()
         made, out = self.build("One.", "Two.", "One.")
-        self.assertEqual([job["text"] for job in self.asked[-1]["jobs"]], ["One.", "Two."])  # all at once, and none twice
+        self.assertEqual([job["texts"] for job in self.asked[-1]["jobs"]], [["One.", "Two.", "One."]])  # together, as they'd be said
         self.assertEqual(self.asked[-1]["words"], "Hello there.")
-        self.assertIn("Voiced 2 of 2", out)
+        self.assertIn("Voiced 3 of 3", out)
         self.assertAlmostEqual(made["scenes"][0]["sentences"][0]["end"] - made["scenes"][0]["sentences"][0]["start"], 1, places=2)
         self.heard = "Tree."
         _, out = self.build("One.", "Three.")
-        self.assertEqual([job["text"] for job in self.asked[-1]["jobs"]], ["Three."])
+        self.assertEqual([job["texts"] for job in self.asked[-1]["jobs"]], [["One.", "Three."]])
         self.assertIn("This may be read wrongly: 'Three.'\n  It sounds like: 'Tree.'", out)
+        self.build("Three.")
         count = len(self.asked)
         self.build("Three.")
         self.assertEqual(len(self.asked), count)
         made, _ = self.build("Three.", speed=2)
         self.assertAlmostEqual(made["scenes"][0]["sentences"][0]["end"] - made["scenes"][0]["sentences"][0]["start"], 0.5, delta=0.05)
-        self.assertEqual([f.suffix for f in (self.project / "cache" / "voice").iterdir()], [".wav"] * 4)
+        self.assertEqual([f.suffix for f in (self.project / "cache" / "voice").iterdir()], [".wav"] * 7)
         self.assertNotIn(str(own_voice.FOLDER), (self.project / "cache" / "timeline.json").read_text())
 
     def test_a_change_stops_the_reading(self):
         self.add()
         with self.assertRaises(own_voice.Interrupted), contextlib.redirect_stdout(io.StringIO()):
             self.build("Zero.")
-            (self.project / "storyboard.json").write_text((self.project / "storyboard.json").read_text().replace(
-                '{"text": "Zero."}', '{"text": "One."}, {"text": "Two."}, {"text": "Three."}'))
+            board = json.loads((self.project / "storyboard.json").read_text())
+            board["scenes"] = [{**board["scenes"][0], "id": text.lower(), "sentences": [{"text": f"{text}."}]} for text in ("One", "Two", "Three")]
+            (self.project / "storyboard.json").write_text(json.dumps(board))
             timeline.build(self.project, stale=lambda: True)
         self.assertEqual(len(list((self.project / "cache" / "voice").iterdir())), 2)  # what was read is kept, and no parts
         self.assertIsNone(own_voice.progress)
@@ -185,6 +188,17 @@ class OwnVoiceTest(unittest.TestCase):
         self.assertEqual(menu.add(new)["added"], "my-voice")
         self.assertEqual(own_voice.names(), ["my-voice", "other"])
         self.assertIsNone(menu.recording)
+
+    def test_removing_a_voice(self):
+        self.add("one")
+        self.add("two")
+        self.build("One.", voice="one")
+        menu = choose.VoiceMenu(self.project, SimpleNamespace(state={"running": False}))
+        for wrong, message in (("one", "This video uses"), ("af_heart", "isn't there"), ("../two", "isn't there"), (None, "isn't there")):
+            with self.subTest(wrong), self.assertRaisesRegex(YolinError, message):
+                menu.remove({"voice": wrong})
+        self.assertEqual(menu.remove({"voice": "two"})["yours"], ["one"])
+        self.assertFalse((own_voice.FOLDER / "two").exists())
 
     def test_the_download(self):
         self.add()
@@ -252,7 +266,7 @@ class OwnVoiceTest(unittest.TestCase):
                     if (!asked++) throw new DOMException("No", "NotAllowedError");
                     const context = new AudioContext(), tone = context.createOscillator(), out = context.createMediaStreamDestination();
                     tone.connect(out); tone.start(); return out.stream; } }""")
-                page.get_by_role("button", name="Add a voice").click()
+                page.get_by_role("button", name="Your voices").click()
                 page.get_by_role("button", name="Record", exact=True).click()
                 with mock.patch.object(choose.webbrowser, "open", return_value=True) as opened:
                     server.saver.voices.address = server.url
@@ -282,6 +296,14 @@ class OwnVoiceTest(unittest.TestCase):
                 page.get_by_text("My voice is ready. Press Play").wait_for()
                 self.assertEqual(chosen.input_value(), "my-voice")
                 self.assertTrue(page.locator("#add-voice").is_hidden())
+                page.get_by_role("button", name="Your voices").click()
+                self.assertTrue(page.get_by_role("button", name="Remove My voice").is_disabled())  # it's in the video
+                page.get_by_role("button", name="Remove Other").click()
+                page.get_by_role("button", name="Keep it").click()
+                self.assertEqual(own_voice.names(), ["my-voice", "other"])
+                page.get_by_role("button", name="Remove Other").click()
+                page.get_by_role("button", name="Remove it").click()
+                until(lambda: own_voice.names() == ["my-voice"] and "Other" not in chosen.inner_text())
                 self.assertEqual(json.loads((self.project / "storyboard.json").read_text())["voice"], "my-voice")
                 self.assertEqual(problems, [])
         finally:
@@ -301,10 +323,28 @@ class OwnVoiceTest(unittest.TestCase):
         self.assertFalse(copier.natural("Thanks for watching.", 9))
         loud = tone(2, 0.05)
         loud[RATE : RATE + 40] = 1
-        made = copier.trim(np.concatenate([np.zeros(RATE), loud, np.zeros(RATE)]).astype(np.float32), RATE)
-        self.assertAlmostEqual(len(made) / RATE, 2.1, delta=0.15)
-        self.assertLessEqual(np.abs(made).max(), copier.PEAK)
-        self.assertEqual(copier.trim(np.zeros(RATE, np.float32), RATE).max(), 0)
+        self.assertLessEqual(np.abs(copier.level(loud, RATE)).max(), copier.PEAK)
+        self.assertEqual(copier.level(np.zeros(RATE, np.float32), RATE).max(), 0)
+
+    def test_splitting_what_was_read_together(self):
+        self.assertEqual(own_voice.together(["a" * 200, "b" * 100, "c" * 100]), [["a" * 200, "b" * 100], ["c" * 100]])
+        self.assertEqual(copier.GAP, timeline.SENTENCE_GAP)
+        hum = lambda seconds: (np.sin(2 * np.pi * 220 * np.arange(round(seconds * RATE)) / RATE) * 0.3).astype(np.float32)
+        rest = lambda seconds: np.zeros(round(seconds * RATE), np.float32)
+        # The longest pause is inside the second sentence, far from where either ends.
+        audio = np.concatenate([rest(0.4), hum(2), rest(0.5), hum(2), rest(0.8), hum(2), rest(0.6), hum(1), rest(0.5)])
+        texts = ["a" * 20 + ",", "b" * 40 + ".", "c" * 10 + "."]
+        spans = copier.split(audio, RATE, texts)
+        for (start, end), (first, last) in zip(spans, ((0.4, 2.4), (2.9, 7.7), (8.3, 9.3)), strict=True):
+            self.assertAlmostEqual(start / RATE, first, delta=0.03)
+            self.assertAlmostEqual(end / RATE, last, delta=0.03)
+        pieces = copier.cut(audio, RATE, spans, texts)
+        for piece, speech, pause in zip(pieces, (2, 4.8, 1), (0.54, 0.65, 0.64), strict=True):  # with the pause that Yolin adds
+            self.assertAlmostEqual(len(piece) / RATE + copier.GAP, speech + pause, delta=0.05)
+        self.assertIsNone(copier.split(hum(3), RATE, ["One.", "Two."]))  # there's no pause to cut at
+        self.assertIsNone(copier.split(rest(3), RATE, ["One."]))
+        self.assertTrue(copier.finished(audio, RATE))
+        self.assertFalse(copier.finished(hum(1), RATE))
 
 
 class CopierTest(unittest.TestCase):

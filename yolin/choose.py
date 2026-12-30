@@ -88,11 +88,20 @@ class VoiceMenu:
         if wanted not in (*own_voice.names(), *(name for group in voice.groups() for name in group["voices"])):
             raise YolinError("That voice isn't there")
         if own_voice.is_own(wanted) and not own_voice.is_ready():
-            raise YolinError("Your own voices need an extra download first. See Add a voice")
+            raise YolinError("Your own voices need an extra download first. See Your voices")
         if self.saver.state["running"]:
             raise YolinError("A video is being saved. Change the voice when it's done")
         if storyboard.load(self.project).voice != wanted:
             write(self.project, "voice", wanted)
+        return self.listed()
+
+    def remove(self, request: dict) -> dict:
+        name = request.get("voice")
+        if name not in own_voice.names():
+            raise YolinError("That voice isn't there")
+        if storyboard.load(self.project).voice == name:
+            raise YolinError("This video uses that voice. Choose another in the Voice menu first")
+        own_voice.remove(name)
         return self.listed()
 
     def open_page(self, _=None) -> None:

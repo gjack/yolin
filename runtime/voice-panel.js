@@ -1,6 +1,6 @@
-// The "Add a voice" panel in the preview. The server does the work (yolin/choose.py), all on this computer.
+// The "Your voices" panel in the preview. The server does the work (yolin/choose.py), all on this computer.
 
-import { ask, element } from "./parts.js";
+import { ask, element, title } from "./parts.js";
 import { button, field } from "./save-panel.js";
 
 const LONGEST = 38; // seconds
@@ -14,7 +14,7 @@ function hidden(el, ...inside) {
   return el;
 }
 
-// page has added(answer), called when there's a new voice, and use(name), which puts it in the video.
+// page has added(answer), called when the voices change, and use(name), which puts it in the video.
 export function createVoicePanel(root, opener, page) {
   const problem = hidden(element("p", "problem"));
   problem.setAttribute("role", "alert");
@@ -102,7 +102,38 @@ export function createVoicePanel(root, opener, page) {
   const details = hidden(element("div"), player, notes, wordsField, field("Name", name), agree, add);
   details.classList.add("steps");
 
-  root.append(element("h2", "", "Add a voice"), setup, give, status, problem, details);
+  // The voices that are there, with a way to remove each
+  const list = element("ul", "voices");
+  function showVoices({ yours, chosen }) {
+    list.hidden = !yours.length;
+    list.replaceChildren(...yours.map((voice) => {
+      const row = element("li");
+      const text = element("span", "", title(voice) + (voice === chosen ? " (in this video)" : ""));
+      const remove = button("Remove", () => {
+        const sure = button("Remove it", async () => {
+          tell();
+          try {
+            const answer = await ask("/voice/remove", { voice });
+            await page.added(answer);
+            showVoices(answer);
+          } catch (error) {
+            tell(error);
+          }
+        }, "recording");
+        const keep = button("Keep it", () => showVoices({ yours, chosen }));
+        row.replaceChildren(element("span", "", `Remove ${title(voice)} and Yolin's copy of its recording? This can't be undone, and other videos that use it will need another voice.`), sure, keep);
+        keep.focus();
+      });
+      remove.setAttribute("aria-label", `Remove ${title(voice)}`);
+      if (voice === chosen) {
+        remove.disabled = true;
+        remove.title = "Choose another voice for this video first";
+      }
+      row.append(text, remove);
+      return row;
+    }));
+  }
+  root.append(element("h2", "", "Your voices"), list, element("h3", "", "Add a voice"), setup, give, status, problem, details);
 
   async function startRecording() {
     tell();
@@ -222,9 +253,12 @@ export function createVoicePanel(root, opener, page) {
     if (!root.hidden) return close();
     root.hidden = false;
     opener.setAttribute("aria-expanded", "true");
+    list.replaceChildren();
     tell();
     try {
-      showSetup(await ask("/voice"));
+      const answer = await ask("/voice");
+      showVoices(answer);
+      showSetup(answer);
       const allowed = await navigator.permissions?.query({ name: "microphone" }).catch(() => null);
       showBlocked(!navigator.mediaDevices || allowed?.state === "denied");
       root.scrollIntoView({ block: "nearest", behavior: "smooth" });

@@ -73,3 +73,7 @@ button:disabled, select:disabled { opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .live strong::before { animation: none; } }
 .steps > * + * { margin-top: 12px; }
 .steps > .field:not(.wide) { max-width: 412px; }
+.voices { list-style: none; padding: 0; max-width: 70ch; }
+.voices li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px solid #333b49; }
+.voices li span { flex: 1 1 260px; }
+.voices .recording { padding: 6px 14px; }
