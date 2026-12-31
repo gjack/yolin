@@ -36,7 +36,7 @@ Tell Claude what you want, in your own words, and where your screenshots, record
 > Make a 60-second video about this project, from the README and the screenshots in this folder.
 
 Claude writes a script for you to approve, then opens a preview that updates as you ask for changes.
-From there, you can choose the voice, music and theme, and save the video. Everything is made on your
+From there, you can choose the voice, music and theme. Nothing is saved until you say so. Everything is made on your
 computer. Claude sees what you give it to make the video, as with anything else you share with it.
 
 ## From the command line
@@ -127,6 +127,15 @@ python3 -m venv .venv
 bin/yolin setup
 .venv/bin/python -m unittest
 ```
+
+## Update it
+
+```bash
+claude plugin marketplace update gjack
+claude plugin update yolin@gjack
+```
+
+Then start a new session.
 
 ## Remove it
 
