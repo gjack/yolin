@@ -38,6 +38,16 @@ class PresetsTest(unittest.TestCase):
         for name in presets.BUILT_IN:
             presets.options(name, {})
 
+    def test_a_draft_is_quick_unless_you_choose_otherwise(self):
+        look = lambda name=None, **chosen: (lambda o: (o.resolution, o.fps))(presets.options(name, {"quality": "draft", **chosen}))
+        self.assertEqual(look(), ("720p", 15))
+        self.assertEqual(look(resolution="540p"), ("540p", 15))
+        self.assertEqual(look(fps=60), ("720p", 60))
+        self.assertEqual(look("youtube"), ("720p", 15))  # not the preset's 60
+        self.assertEqual(look(format="gif"), ("540p", 15))
+        presets.save("mine", Preset(quality="draft", resolution="1080p"))
+        self.assertEqual(presets.options("mine", {}).resolution, "1080p")
+
     def test_your_own_are_kept_and_come_first(self):
         presets.save("blog", Preset(theme="paper"))
         out = self.run_yolin("presets", "--save", "top-gif", "--format", "gif", "--about", "For the top of a post")

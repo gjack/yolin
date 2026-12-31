@@ -73,6 +73,7 @@ export function createPanel(root, opener, page) {
   }
   const extras = element("input");
   extras.type = "checkbox";
+  let quick = false; // whether it was a draft before the last change
   let wanted = false; // whether the extras were asked for, apart from any preset
   extras.onchange = () => (wanted = extras.checked);
   const withExtras = element("label", "check");
@@ -116,10 +117,9 @@ export function createPanel(root, opener, page) {
     about.textContent = chosen.map((p) => `${title(p.name)}: ${p.about ?? describe(p)}.`).join(" ") || "Choose one or more, or make your own choices:";
     go.textContent = chosen.length > 1 ? `Save ${chosen.length} versions` : "Save";
     times.hidden = part.value !== "times";
-    const gif = controls.format.value === "gif", draft = controls.quality.value === "draft";
+    const gif = controls.format.value === "gif";
     controls.fps.querySelector('[value="60"]').disabled = gif;
     if (gif && controls.fps.value === "60") controls.fps.value = "30";
-    controls.fps.disabled = controls.resolution.disabled = draft && !gif;
     controls.quality.disabled = controls.music.disabled = gif;
     extras.disabled = chosen.some((p) => p.extras);
     extras.checked = extras.disabled || wanted;
@@ -145,11 +145,13 @@ export function createPanel(root, opener, page) {
       controls[key] = menu(options);
       if (USUAL[key]) controls[key].value = USUAL[key];
       controls[key].onchange = () => {
-        // A GIF has its own usual size and speed.
-        if (key === "format") {
-          const gif = controls.format.value === "gif";
-          controls.resolution.value = gif ? "540p" : USUAL.resolution;
-          controls.fps.value = gif ? "15" : USUAL.fps;
+        // A GIF and a draft have their own usual size and speed, which can still be changed.
+        const gif = controls.format.value === "gif", draft = controls.quality.value === "draft";
+        const was = quick;
+        quick = draft;
+        if (key === "format" || (key === "quality" && was !== draft)) {
+          controls.resolution.value = gif ? "540p" : draft ? "720p" : USUAL.resolution;
+          controls.fps.value = gif || draft ? "15" : USUAL.fps;
         }
         refresh();
       };

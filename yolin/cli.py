@@ -75,10 +75,10 @@ def add_choices(parser) -> None:
     """The options that a preset can have too. Without a default, so a preset's choice can be told apart."""
     parser.add_argument("--theme", choices=themes.names(), help="default: the storyboard's theme")
     parser.add_argument("--shape", choices=SHAPES, help="default: the storyboard's shape")
-    parser.add_argument("--resolution", choices=("540p", "720p", "1080p", "4k"), help="default: 1080p, or 540p for a GIF")
-    parser.add_argument("--fps", type=int, choices=(15, 30, 60), help="default: 30, or 15 for a GIF")
+    parser.add_argument("--resolution", choices=("540p", "720p", "1080p", "4k"), help="default: 1080p, 720p for a draft, or 540p for a GIF")
+    parser.add_argument("--fps", type=int, choices=(15, 30, 60), help="default: 30, or 15 for a GIF or a draft")
     parser.add_argument("--quality", choices=("draft", "standard", "high"),
-                        help="default: standard. draft is a quick check at 720p and 15 fps")
+                        help="default: standard. draft is a quick check, at 720p and 15 fps unless you choose others")
     parser.add_argument("--format", choices=("mp4", "hevc", "webm", "gif", "mov"),
                         help="default: mp4, which plays everywhere. hevc is smaller, webm is for web pages, gif is "
                              "silent, and mov has a clear background, for video editors")
