@@ -43,7 +43,7 @@ const narrationPanel = createNarrationPanel($("narration"), $("open-narration"),
     const scene = player?.timeline.scenes.find((one) => one.id === id);
     if (!scene) return;
     audio.pause();
-    audio.currentTime = Math.min(scene.start + 1.5, (scene.start + scene.end) / 2); // when what's in it has arrived
+    audio.currentTime = scene.start + 0.01; // just inside it, since players round the time
   },
 });
 
