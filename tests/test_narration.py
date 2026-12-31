@@ -192,7 +192,9 @@ class NarrationTest(unittest.TestCase):
                     panel.get_by_role("button", name="Show the whole script").click()
                     self.assertEqual(panel.locator(".line .words").all_inner_texts(), ["The first sentence is here.", "This is the end of it."])
                     panel.get_by_role("button", name="two", exact=True).click()
-                    page.get_by_text("Scene 2: two").wait_for()  # the video goes there too
+                    page.get_by_text("Scene 2: two").wait_for()  # the video goes to its start too
+                    start = json.loads((self.project / "cache" / "timeline.json").read_text())["scenes"][1]["start"]
+                    self.assertAlmostEqual(float(page.locator("#scrubber").input_value()), start, delta=0.05)
                     panel.get_by_role("button", name="Previous").click()
                     panel.get_by_role("button", name="Record: one").wait_for()
                     panel.get_by_role("button", name="Next").click()
