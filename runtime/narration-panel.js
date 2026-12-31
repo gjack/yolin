@@ -1,4 +1,4 @@
-// The "Read the script yourself" panel in the preview: the script, scene by scene. The server matches what's
+// The "Read the script yourself" panel in the preview: the script, one scene at a time. The server matches what's
 // recorded to its sentences (yolin/narration.py), on this computer.
 
 import { ask, element, title } from "./parts.js";
@@ -7,15 +7,20 @@ import { button } from "./save-panel.js";
 import { hidden } from "./voice-panel.js";
 
 const LONGEST = 180; // seconds for a scene
+const MANY = 10; // scenes, above which their names don't fit in a row
 const STATES = { recorded: "Recorded", part: "Partly recorded", changed: "Words changed, record again", none: "Not recorded" };
 
-// page has changed(), called when there's something new to hear, and quiet(), which stops the video.
+// page has changed(), called when there's something new to hear, quiet(), which stops
+// the video, and show(id), which goes to a scene in it.
 export function createNarrationPanel(root, opener, page) {
   const recorder = createRecorder();
   let busy = null; // the scene that's being recorded or matched
   let blocked = false;
   let notes = {}; // what to say about each scene's last recording
   let drawn = "";
+  let known; // what the server last said
+  let current = null; // the scene that's showing
+  let whole = false; // the whole script instead, to read it through
 
   const problem = hidden(element("p", "problem"));
   problem.setAttribute("role", "alert");
@@ -61,9 +66,19 @@ export function createNarrationPanel(root, opener, page) {
   };
   const choose = button("Choose a file with the whole script", () => picker.click());
   const about = element("p");
-  const list = element("ol", "script");
+  const count = element("p", "note");
+  const wholeScript = button("Show the whole script", () => {
+    whole = !whole;
+    redraw();
+    wholeScript.focus();
+  });
+  const bar = element("div", "bar");
+  bar.append(count, wholeScript);
+  const steps = element("ol", "scenes");
+  steps.setAttribute("aria-label", "Scenes");
+  const list = element("div", "script");
   const player = new Audio();
-  const main = hidden(element("div", "steps"), about, blockedNote, list, choose, picker);
+  const main = hidden(element("div", "steps"), about, blockedNote, bar, steps, list, choose, picker);
   root.append(element("h2", "", "Read the script yourself"), setup, main, status, problem);
 
   function stopPlaying() {
@@ -71,53 +86,108 @@ export function createNarrationPanel(root, opener, page) {
     list.querySelectorAll("[data-listen]").forEach((el) => (el.textContent = "Listen"));
   }
 
-  function draw({ scenes, voice, on }) {
-    const now = JSON.stringify([scenes, voice, on, busy, blocked, notes]);
+  const needsLook = (scene) => Boolean(notes[scene.id]) || scene.state === "part" || scene.state === "changed";
+  const words = (scene) => element("p", "words", scene.sentences.map((sentence) => sentence.text).join(" "));
+
+  // Show another scene, here and in the video. pick finds what gets the focus, since everything is drawn again.
+  function go(id, pick) {
+    if (busy || recorder.active) return;
+    tell();
+    current = id;
+    whole = false;
+    redraw();
+    page.show(id);
+    const found = pick?.();
+    (found && !found.disabled ? found : list.querySelector("button"))?.focus({ preventScroll: true });
+  }
+  const redraw = () => {
+    drawn = "";
+    draw(known);
+  };
+
+  function draw(answer) {
+    const { scenes, voice, on } = answer;
+    const now = JSON.stringify([scenes, voice, on, busy, blocked, notes, current, whole]);
     if (now === drawn || recorder.active) return;
     drawn = now;
+    known = answer;
     stopPlaying();
-    const left = scenes.filter(({ state }) => state !== "recorded").length;
+    // Start at the first one that needs recording
+    if (!scenes.some(({ id }) => id === current)) current = (scenes.find((scene) => scene.state !== "recorded") ?? scenes[0]).id;
+    const done = scenes.filter(({ state }) => state === "recorded").length;
     const reader = title(voice.replace(/^[a-z]{2}_/, ""));
     about.textContent = "Read each scene aloud, the way you'd say it. The captions and animations follow you. If you make a mistake, just say that sentence again. "
-      + (left ? `Scenes you don't record are read by ${reader}.` : on ? "Every scene is in your voice." : "Every scene is recorded. Choose Your recording in the Voice menu to use it.");
-    list.replaceChildren(...scenes.map((scene) => {
-      const row = element("li", scene.state);
-      row.dataset.scene = scene.id;
-      const head = element("p", "head");
-      head.append(element("strong", "", scene.id), element("span", "note", busy === scene.id ? "Matching it to the script…" : STATES[scene.state]));
-      const text = element("p", "words", scene.sentences.map((sentence) => sentence.text).join(" "));
-      const buttons = element("div", "ways");
-      const record = button(scene.state === "none" ? "Record" : "Record again", () => (recorder.active ? recorder.stop() : start(scene.id, row, record)));
-      record.setAttribute("aria-label", `${record.textContent}: ${scene.id}`);
-      record.disabled = Boolean(busy);
-      if (!blocked) buttons.append(record);
-      if (scene.state !== "none") {
-        const listen = button("Listen", () => {
-          const playing = listen.textContent === "Stop";
-          stopPlaying();
-          if (playing) return;
-          page.quiet();
-          player.src = `/project/narration/${scene.id}.wav?${Date.now()}`;
-          player.onended = stopPlaying;
-          player.play().catch(tell);
-          listen.textContent = "Stop";
-        });
-        listen.dataset.listen = "";
-        const remove = button("Remove", attempt(async () => {
-          delete notes[scene.id];
-          draw(await ask("/narration/remove", { scene: scene.id }));
-          page.changed();
-        }));
-        remove.setAttribute("aria-label", `Remove the recording of ${scene.id}`);
-        remove.disabled = Boolean(busy);
-        buttons.append(listen, remove);
-      }
-      row.append(head, text);
-      for (const note of notes[scene.id] ?? []) row.append(element("p", "warning", note));
-      row.append(buttons);
-      return row;
+      + (done < scenes.length ? `Scenes you don't record are read by ${reader}.` : on ? "Every scene is in your voice." : "Every scene is recorded. Choose Your recording in the Voice menu to use it.");
+    count.textContent = `${done} of ${scenes.length} scenes recorded`;
+    wholeScript.textContent = whole ? "Show one scene at a time" : "Show the whole script";
+    steps.replaceChildren(...scenes.map((scene, i) => {
+      const look = needsLook(scene);
+      const mark = look ? "!" : scene.state === "recorded" ? "✓" : "○";
+      const step = button(`${mark} ${scenes.length > MANY ? i + 1 : scene.id}`, () => go(scene.id, () => steps.children[i].firstChild), look ? "look" : scene.state);
+      step.title = scene.id;
+      step.setAttribute("aria-label", `Scene ${i + 1}, ${scene.id}: ${look ? "Needs another look" : STATES[scene.state]}`);
+      if (scene.id === current && !whole) step.setAttribute("aria-current", "step");
+      step.disabled = Boolean(busy);
+      const item = element("li");
+      item.append(step);
+      return item;
     }));
-    choose.disabled = Boolean(busy);
+    const at = scenes.findIndex(({ id }) => id === current);
+    list.replaceChildren(...(whole ? scenes.map((scene) => {
+      const row = element("div", "line");
+      const name = button(scene.id, () => go(scene.id), "link");
+      name.title = "Go to this scene";
+      row.append(name, words(scene));
+      return row;
+    }) : [card(scenes, at)]));
+    choose.disabled = wholeScript.disabled = Boolean(busy);
+  }
+
+  function card(scenes, at) {
+    const scene = scenes[at];
+    const row = element("div", `scene ${scene.state}`);
+    row.dataset.scene = scene.id;
+    const head = element("p", "head");
+    head.append(element("strong", "", scene.id), element("span", "note", busy === scene.id ? "Matching it to the script…" : STATES[scene.state]));
+    const buttons = element("div", "ways");
+    const record = button(scene.state === "none" ? "Record" : "Record again", () => (recorder.active ? recorder.stop() : start(scene.id, row, record)), scene.state === "recorded" ? "" : "main");
+    record.setAttribute("aria-label", `${record.textContent}: ${scene.id}`);
+    record.disabled = Boolean(busy);
+    if (!blocked) buttons.append(record);
+    if (scene.state !== "none") {
+      const listen = button("Listen", () => {
+        const playing = listen.textContent === "Stop";
+        stopPlaying();
+        if (playing) return;
+        page.quiet();
+        player.src = `/project/narration/${scene.id}.wav?${Date.now()}`;
+        player.onended = stopPlaying;
+        player.play().catch(tell);
+        listen.textContent = "Stop";
+      });
+      listen.dataset.listen = "";
+      const remove = button("Remove", attempt(async () => {
+        delete notes[scene.id];
+        draw(await ask("/narration/remove", { scene: scene.id }));
+        page.changed();
+      }));
+      remove.setAttribute("aria-label", `Remove the recording of ${scene.id}`);
+      listen.disabled = remove.disabled = Boolean(busy);
+      buttons.append(listen, remove);
+    }
+    const move = element("div", "ways move");
+    for (const [text, to] of [["Previous", scenes[at - 1]], ["Next", scenes[at + 1]]]) {
+      const el = button(text, () => go(to.id, () => list.querySelector(`[data-move="${text}"]`)));
+      el.dataset.move = text;
+      el.disabled = !to || Boolean(busy);
+      move.append(el);
+    }
+    const below = element("div", "below");
+    below.append(buttons, move);
+    row.append(head, words(scene));
+    for (const note of notes[scene.id] ?? []) row.append(element("p", "warning", note));
+    row.append(below);
+    return row;
   }
 
   async function start(id, row, record) {
@@ -125,8 +195,7 @@ export function createNarrationPanel(root, opener, page) {
     stopPlaying();
     page.quiet();
     recorder.forget();
-    list.querySelectorAll("button").forEach((el) => (el.disabled = true));
-    choose.disabled = true;
+    main.querySelectorAll("button").forEach((el) => (el.disabled = true));
     say("Waiting for the microphone. Allow it if you're asked.");
     const meter = element("meter");
     meter.setAttribute("aria-label", "How loud you are");
@@ -142,7 +211,7 @@ export function createNarrationPanel(root, opener, page) {
           record.classList.add("recording");
           record.setAttribute("aria-label", `Stop recording ${id}`);
           row.classList.add("now");
-          record.parentElement.before(live);
+          row.lastChild.before(live);
         },
         tick(seconds, loudness) {
           record.textContent = `Stop (${seconds} s)`;
@@ -182,9 +251,10 @@ export function createNarrationPanel(root, opener, page) {
     say();
     await refresh(true);
     if (failed) tell(failed);
-    // On to the next one
-    const next = id && !failed && !notes[id] && [...list.children].find((el, i, all) => i > all.findIndex((one) => one.dataset.scene === id) && !el.classList.contains("recorded"));
-    (next || (id && list.querySelector(`[data-scene="${id}"]`)))?.querySelector("button")?.focus();
+    if (!id) return;
+    // When it went well, the next step is to go on. Otherwise, it's to record it again.
+    const next = list.querySelector('[data-move="Next"]');
+    (failed || notes[id] || next?.disabled ? list.querySelector("button") : next)?.focus({ preventScroll: true });
   }
 
   async function refresh(again = false) {
@@ -219,7 +289,10 @@ export function createNarrationPanel(root, opener, page) {
       return stopPlaying();
     }
     blocked = await isBlocked();
+    current = null;
+    whole = false;
     await refresh(true);
+    if (current) page.show(current);
     root.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   if (location.hash === "#narration") opener.click();
