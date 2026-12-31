@@ -33,8 +33,8 @@ CAPTIONS = ("both", "burned", "srt", "off")
 class Options:
     theme: str | None = None  # the storyboard's theme
     shape: str | None = None  # the storyboard's shape
-    resolution: str | None = None  # 1080p, or 540p for a GIF
-    fps: int | None = None  # 30, or 15 for a GIF
+    resolution: str | None = None  # 1080p, or 540p for a GIF and 720p for a draft
+    fps: int | None = None  # 30, or 15 for a GIF or a draft
     quality: str = "standard"
     captions: str = "both"
     format: str = "mp4"
@@ -47,10 +47,9 @@ class Options:
 
     def __post_init__(self):
         gif = self.format == "gif"
-        if self.quality == "draft" and not gif:  # a quick look at the whole video
-            self.resolution, self.fps = "720p", 15
-        self.resolution = self.resolution or ("540p" if gif else "1080p")
-        self.fps = self.fps or (15 if gif else 30)
+        draft = self.quality == "draft"  # a quick look at the whole video
+        self.resolution = self.resolution or ("540p" if gif else "720p" if draft else "1080p")
+        self.fps = self.fps or (15 if gif or draft else 30)
         if gif and self.fps > 30:
             raise YolinError("A GIF can't have more than 30 frames a second")
         if self.scene and (self.start is not None or self.end is not None):

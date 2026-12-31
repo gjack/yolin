@@ -666,14 +666,14 @@ Check for overflowing text, overlaps and colors that are hard to read.
 |---|---|---|
 | `--theme` | `midnight`, `daylight`, `paper`, `mono`, `aurora`, `slate`, `starry-night`, or the user's own | The storyboard's theme |
 | `--shape` | `wide`, `vertical`, `square` | The storyboard's shape |
-| `--resolution` | `540p`, `720p`, `1080p`, `4k` | `1080p`, or `540p` for a GIF |
-| `--fps` | `15`, `30`, `60` | `30`, or `15` for a GIF |
+| `--resolution` | `540p`, `720p`, `1080p`, `4k` | `1080p`, `720p` for a draft, or `540p` for a GIF |
+| `--fps` | `15`, `30`, `60` | `30`, or `15` for a GIF or a draft |
 | `--format` | `mp4`, `hevc`, `webm`, `gif`, `mov` | `mp4` |
 | `--scene` | The `id` of one scene | The whole video |
 | `--from`, `--to` | Seconds | The whole video |
 | `--preset` | One or more names | None |
 | `--extras` | Makes what `yolin publish` does too | Off |
-| `--quality` | `draft` (720p, 15 fps), `standard`, `high` | `standard` |
+| `--quality` | `draft` (720p and 15 fps, unless you choose others), `standard`, `high` | `standard` |
 | `--captions` | `both`, `burned`, `srt`, `off` | `both` |
 | `--music` | `on`, `quieter` (half as loud), `off` | `on` |
 

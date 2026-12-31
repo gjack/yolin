@@ -64,7 +64,10 @@ def find(name: str) -> Preset:
 def options(name: str | None, chosen: dict) -> Options:
     """The choices in a preset, with anything chosen by hand on top."""
     chosen = {key: value for key, value in chosen.items() if value is not None}
-    return Options(**{**(find(name).choices() if name else {}), **chosen}, name=name)
+    usual = find(name).choices() if name else {}
+    if chosen.get("quality") == "draft":  # a quick look, without the preset's own size and speed
+        usual = {key: value for key, value in usual.items() if key not in ("resolution", "fps")}
+    return Options(**{**usual, **chosen}, name=name)
 
 
 def write(every: dict[str, Preset]) -> None:
