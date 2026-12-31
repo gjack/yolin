@@ -4,6 +4,7 @@ import argparse
 import sys
 import threading
 import time
+import webbrowser
 from pathlib import Path
 
 from yolin import YolinError, script, storyboard, themes
@@ -42,15 +43,22 @@ def preview(args) -> None:
     from yolin import save
     from yolin.server import Server
 
-    try:
-        server = Server(args.project, args.port)
-    except OSError:
-        raise YolinError(f"Port {args.port} is in use. Choose another with --port") from None
+    server = None
+    for port in [args.port] if args.port else range(8765, 8785):  # there can be other previews open
+        try:
+            server = Server(args.project, port)
+            break
+        except OSError:
+            continue
+    if not server:
+        raise YolinError(f"Port {args.port} is in use. Choose another with --port" if args.port else "Too many previews are open. Close one first")
     server.saver = save.Saver(server.project, server.busy)
     server.saver.voices.address = f"http://localhost:{server.server_port}"
     stop = threading.Event()
     server.start()
     print(f"Preview: {server.url} (press Control-C to stop)", flush=True)
+    if args.open and not webbrowser.open(server.url):
+        print("Your browser couldn't be opened. Copy the address into it", flush=True)
     try:
         server.watch(stop)
     except KeyboardInterrupt:
@@ -275,8 +283,9 @@ def main() -> None:
     see.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="the moments to look at")
     command("script", read_script, "Estimate the script's length, and compare it with the storyboard")
     command("check", check, "Check the storyboard for mistakes")
-    command("preview", preview, "Open a live preview that updates as you edit").add_argument(
-        "--port", type=int, default=8765)
+    live = command("preview", preview, "Open a live preview that updates as you edit")
+    live.add_argument("--open", action="store_true", help="open it in your usual browser")
+    live.add_argument("--port", type=int, help="default: the first free one from 8765")
     look = command("frames", frames, "Save pictures of the scenes, to check them")
     look.add_argument("--scene", help="look closely at one scene, after each cue and at its end")
     look.add_argument("--at", type=float, nargs="+", metavar="SECONDS", help="choose the moments")
