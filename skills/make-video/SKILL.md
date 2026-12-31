@@ -1,6 +1,6 @@
 ---
 name: make-video
-description: Make a narrated, animated video with Yolin from a prompt, screenshots, GIFs, screen recordings or notes. Use when the user asks for an explainer, demo or walkthrough video, or wants to change one made with Yolin.
+description: Make a narrated, animated video with Yolin from a prompt, screenshots, GIFs, screen recordings or notes, with a live preview before saving. Use when the user asks for an explainer, demo or walkthrough video, or wants to change one made with Yolin.
 ---
 
 # Make a video with Yolin
@@ -23,19 +23,25 @@ or that it needs other libraries, use the setup skill first.
 3. **Build.** Read `script.md` again, since the user may have changed it. Write
    `storyboard.json`, then run `yolin check <project>`. It also reports narration that isn't
    what the script says.
-4. **Preview.** Run `yolin preview <project>` in the background and open the address it
-   prints in the browser pane. The page updates by itself when the storyboard changes.
-   Only changed sentences are voiced again. Then run `yolin frames <project>` and look at the
-   pictures it saves, one per scene in each theme.
-5. **Revise** until the user is happy. They may refer to times ("at 0:42") or scene names.
+4. **Check it yourself.** Run `yolin frames <project>`, look at the pictures it saves, one per
+   scene in each theme, and fix what's wrong.
+5. **Open the preview, and stop there.** Always do this without being asked, before saving anything.
+   Run `yolin preview <project>` in the background and leave it running. If you have a browser pane,
+   open the address it prints there and bring it into view. Otherwise, add `--open`, which shows it
+   in the user's own browser. Tell them that it's ready, that they can play it, ask you for changes or
+   use the menus under the video, and that you'll save it when they say so. Then end your turn and wait.
+   Asking for a video isn't asking to save it: only skip the wait if they said that they don't want
+   to see it first. The page updates by itself when the storyboard changes, and only changed
+   sentences are voiced again.
+6. **Revise** until the user is happy. They may refer to times ("at 0:42") or scene names.
    `cache/timeline.json` has the exact time of every scene, sentence and cue. When the
    narration changes, change `script.md` too. Never change approved words without saying so.
-6. **Save.** Run `yolin render <project>`. It also checks the result (see The final check).
+7. **Save, once they say it's good.** Run `yolin render <project>`. It also checks the result (see The final check).
    Look at the picture it saves of each finding, fix what's wrong and save again. Then look at
    a few frames yourself before saying it's done. Give the user the path to the file in `out/`,
    and tell them about anything the check found that you left.
 
-7. **Get it ready to post**, if the user plans to. See Posting it.
+8. **Get it ready to post**, if the user plans to. See Posting it.
 
 The user can also save by themselves, with **Save as video** in the preview. It has the same
 choices, checks the result and shows what it found. Tell them it's there. Their files are in

@@ -19,7 +19,7 @@ Run Yolin as `"${CLAUDE_PLUGIN_ROOT}/bin/yolin"`.
    It's safe to run again if it stops halfway. It ends by making a 3-second test video, and says where.
 4. Offer a first video. Ask what they'd like to explain or show, and use the make-video skill. Or
    show them the sample: copy `${CLAUDE_PLUGIN_ROOT}/examples/plant-bot` to a folder of theirs, such
-   as `~/Movies/plant-bot`, and run `yolin preview` on the copy.
+   as `~/Movies/plant-bot`, and open a preview of the copy, as the make-video skill says.
 
 Don't offer to copy the user's voice (6 GB more) or to match their recordings (1 GB more) during
 setup. Both can be added later, from the preview or with the make-video skill.
