@@ -39,6 +39,12 @@ const voicePanel = createVoicePanel($("add-voice"), $("open-voice"), {
 const narrationPanel = createNarrationPanel($("narration"), $("open-narration"), {
   changed: () => watch(),
   quiet: () => audio.pause(),
+  show(id) {
+    const scene = player?.timeline.scenes.find((one) => one.id === id);
+    if (!scene) return;
+    audio.pause();
+    audio.currentTime = Math.min(scene.start + 1.5, (scene.start + scene.end) / 2); // when what's in it has arrived
+  },
 });
 
 const brandPanel = createBrandPanel($("brand-panel"), $("open-brand"), {

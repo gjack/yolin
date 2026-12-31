@@ -79,15 +79,24 @@ button:disabled, select:disabled { opacity: 0.5; }
 .voices .recording { padding: 6px 14px; }
 
 /* The "Read the script yourself" panel */
-.script { padding: 0; list-style: none; max-width: 78ch; }
-.script li { padding: 14px 0 16px; border-top: 1px solid #333b49; }
-.script li > * + * { margin-top: 8px; }
+.panel .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.panel .scenes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+.scenes button { min-width: 0; padding: 4px 11px; border-radius: 99px; font-size: 13px; color: #a7b0c0; }
+.scenes .recorded { color: #7fd6a2; }
+.scenes .look { color: #f0c674; }
+.scenes [aria-current] { border-color: #4da3ff; background: #23405f; color: #fff; }
+.script { max-width: 78ch; }
+.script .scene { padding: 16px 18px; border-radius: 10px; background: #232a36; border-left: 3px solid transparent; }
+.script .scene > * + * { margin-top: 12px; }
 .script .head { display: flex; gap: 12px; align-items: baseline; }
-.script .words { font-size: 17px; line-height: 1.55; }
+.script .scene .words { font-size: 21px; line-height: 1.6; min-height: 4.8em; }
 .script .recorded .head .note { color: #7fd6a2; }
 .script .changed .head .note, .script .part .head .note, .script .warning { color: #f0c674; }
-.script .now { padding-left: 14px; border-left: 3px solid #ff5c6b; }
-.script .now .words { font-size: 20px; }
+.script .scene.now { border-left-color: #ff5c6b; }
+.script .below { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.script .line { display: grid; grid-template-columns: 110px 1fr; gap: 4px 14px; align-items: baseline; padding: 9px 0; border-top: 1px solid #333b49; }
+.script .line .words { line-height: 1.5; }
+button.link { min-width: 0; padding: 0; border: 0; background: none; color: #7dbbff; text-align: left; overflow-wrap: anywhere; }
 
 /* The brand panel */
 .panel .logo { width: 64px; height: 64px; object-fit: contain; border-radius: 8px; background: #11151c; }

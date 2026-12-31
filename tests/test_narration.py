@@ -187,12 +187,22 @@ class NarrationTest(unittest.TestCase):
                     page.goto(f"{server.url}/#narration")
                     panel, chosen = page.locator("#narration"), page.locator("#voice")
                     self.heard = [[" This", 0.0, 0.2], [" is", 0.2, 0.3], [" the", 0.3, 0.4], [" end", 0.4, 0.5], [" of", 0.5, 0.6], [" it", 0.6, 0.8]]
+                    panel.get_by_role("button", name="Record: one").wait_for()  # the first that isn't recorded
+                    self.assertTrue(panel.get_by_role("button", name="Previous").is_disabled())
+                    panel.get_by_role("button", name="Show the whole script").click()
+                    self.assertEqual(panel.locator(".line .words").all_inner_texts(), ["The first sentence is here.", "This is the end of it."])
+                    panel.get_by_role("button", name="two", exact=True).click()
+                    page.get_by_text("Scene 2: two").wait_for()  # the video goes there too
+                    panel.get_by_role("button", name="Previous").click()
+                    panel.get_by_role("button", name="Record: one").wait_for()
+                    panel.get_by_role("button", name="Next").click()
                     panel.get_by_role("button", name="Record: two").click()
                     panel.get_by_text("Recording. Read the text").wait_for()
-                    self.assertTrue(panel.get_by_role("button", name="Record: one").is_disabled())
+                    self.assertTrue(panel.get_by_role("button", name="Scene 1, one").is_disabled())
                     page.wait_for_timeout(1000)
                     panel.get_by_role("button", name="Stop recording two").click()
                     panel.locator("[data-scene=two].recorded").wait_for()
+                    self.assertTrue(panel.get_by_text("1 of 2 scenes recorded").is_visible())
                     deadline = time.time() + 15
                     while chosen.input_value() != "recorded":
                         self.assertLess(time.time(), deadline)
